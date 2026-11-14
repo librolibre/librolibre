@@ -135,6 +135,28 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PaginatedRatings' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /users/{user}/books:
+    get:
+      tags: [Users]
+      summary: Ver los libros publicados de otro usuario
+      description: |
+        RF-18. Biblioteca pública de un usuario (desde su perfil). Mismas reglas de visibilidad que el
+        catálogo: solo libros `available`, `locked` y `reserved` (los reservados con `status: reserved`).
+        Devuelve `404` si el usuario no existe, está eliminado o hay un bloqueo entre los dos (RN-15).
+        Para mis propios libros se usa `GET /me/books`.
+      security:
+        - {}
+        - sanctum: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Libros visibles del usuario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedBooks' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ------------------------------------------------------------------ Reference data
   /isbn/{isbn}:
