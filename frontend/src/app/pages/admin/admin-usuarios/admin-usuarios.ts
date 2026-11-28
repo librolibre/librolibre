@@ -9,9 +9,10 @@ import {ModalMotivo} from '../modal-motivo/modal-motivo';
 import {formatearValoracion} from '../admin-formato';
 import { UsuarioDetalle } from '../usuario-detalle/usuario-detalle';
 import { AvisoService } from '../../../core/aviso.service';
+import { AdminBuscador } from '../admin-buscador/admin-buscador';
 
 @Component({
-  imports: [AdminAvatar, AdminHeader, ModalMotivo,UsuarioDetalle, DatePipe],
+  imports: [AdminAvatar, AdminBuscador, AdminHeader, ModalMotivo,UsuarioDetalle, DatePipe],
   selector: 'app-admin-usuarios',
   styleUrl: './admin-usuarios.css',
   templateUrl: './admin-usuarios.html',
@@ -36,7 +37,6 @@ export class AdminUsuarios {
 
   protected readonly valoracion = formatearValoracion;
 
-  private temporizadorBusqueda?: ReturnType<typeof setTimeout>;
 
   constructor() {
     this.cargar();
@@ -68,12 +68,9 @@ export class AdminUsuarios {
 
 
   protected buscar(texto: string): void {
-    this.busqueda.set(texto.trim());
-    clearTimeout(this.temporizadorBusqueda);
-    this.temporizadorBusqueda = setTimeout(() => {
-      this.pagina.set(1);
-      this.cargar();
-    }, 300);
+    this.busqueda.set(texto);
+    this.pagina.set(1);
+    this.cargar();
   }
 
   protected filtrarEstado(valor: string): void {
