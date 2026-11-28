@@ -8,6 +8,7 @@ import {AdminHeader} from '../admin-header/admin-header';
 import {ModalMotivo} from '../modal-motivo/modal-motivo';
 import {formatearValoracion} from '../admin-formato';
 import { UsuarioDetalle } from '../usuario-detalle/usuario-detalle';
+import { AvisoService } from '../../../core/aviso.service';
 
 @Component({
   imports: [AdminAvatar, AdminHeader, ModalMotivo,UsuarioDetalle, DatePipe],
@@ -17,6 +18,7 @@ import { UsuarioDetalle } from '../usuario-detalle/usuario-detalle';
 })
 export class AdminUsuarios {
   private readonly admin = inject(AdminService);
+  private readonly avisos = inject(AvisoService);
 
   protected readonly busqueda = signal('');
   protected readonly estado = signal<AccountStatus | ''>('');
@@ -111,6 +113,11 @@ export class AdminUsuarios {
     peticion.subscribe({
       next: () => {
         this.enviando.set(false);
+        this.avisos.exito(
+          accion === 'suspender'
+            ? `Cuenta de ${usuario.username} suspendida correctamente.`
+            : `Cuenta de ${usuario.username} reactivada correctamente.`,
+        );
         this.accion.set(null);
         this.cargar();
       },
