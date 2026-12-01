@@ -3,36 +3,45 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CatalogBookResource;
+use App\Models\Block;
+use App\Models\Book;
 use Dedoc\Scramble\Attributes\Group;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
- * STUB: todos los métodos devuelven datos fijos. No hay lógica ni base de datos.
- * Los parámetros de ruta son escalares (no modelos) a propósito: con route model binding
- * Laravel iría a la base de datos y devolvería 404.
+ * The catalog. index is implemented; map is still a STUB with fixed data.
  */
 #[Group('Catalog')]
 class CatalogController extends Controller
 {
+    /** Book condition codes, best first: min_condition takes that one and the ones before it. */
+    private const CONDITIONS_BEST_FIRST = ['new', 'like_new', 'very_good', 'good', 'acceptable'];
+
     /**
      * Buscar en el catálogo
      *
      * RF-13 a RF-19. No incluye los libros propios ni de los otros usuarios bloqueados (en ambos sentidos)
-     * ni tampoco los pausados, ocultos, retirados o entregados. Los reservados se incluyen con
-     * `status: reserved`. Un visitante (sin token) recibe los resultados sin `distance_km` (RF-02).
+     * ni de usuarios suspendidos, ni tampoco los bloqueados por un trueque, pausados, ocultos, retirados
+     * o entregados. Los reservados se incluyen con `status: reserved`. La búsqueda `q` es por título o autor,
+     * sin distinguir mayúsculas. Orden por defecto: `newest`. Un visitante (sin token) recibe los resultados sin `distance_km` (RF-02).
      * Debe responder en menos de 3 segundos.
      */
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $request->validate([
-            /** Título, autor o ISBN. */
-            'q' => ['sometimes', 'string'],
+        $filters = $request->validate([
+            /** Título o autor. */
+            'q' => ['sometimes', 'string', 'max:255'],
             /** Código de la categoría. */
             'category' => ['sometimes', 'string'],
             /** Código ISO 639-1. */
             'language' => ['sometimes', 'string'],
             /** Estado mínimo; devuelve ese estado o mejores. */
-            'min_condition' => ['sometimes', 'in:new,like_new,very_good,good,acceptable'],
+            'min_condition' => ['sometimes', Rule::in(self::CONDITIONS_BEST_FIRST)],
             /** Excluye los libros con los defectos especificados(e.g., «sin subrayados»). */
             'exclude_defects' => ['sometimes', 'array'],
             'exclude_defects.*' => ['in:underlining,margin_notes,doodles,name_or_dedication,damaged_cover,damaged_spine,folded_pages,loose_pages,water_damage,yellowed_pages,odor,child_use,missing_material,library_stamp'],
@@ -42,75 +51,112 @@ class CatalogController extends Controller
             'year_min' => ['sometimes', 'integer'],
             'year_max' => ['sometimes', 'integer'],
             /** En km. Requiere ubicación en el perfil. */
-            'max_distance' => ['sometimes', 'numeric'],
+            'max_distance' => ['sometimes', 'numeric', 'gt:0'],
+            /** Por defecto `newest`. `distance` requiere ubicación en el perfil. */
             'sort' => ['sometimes', 'in:distance,newest,title'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        return response()->json([
-            'data' => [
-                [
-                    'id' => 42,
-                    'isbn' => '9788420412146',
-                    'title' => 'Cien años de soledad',
-                    'author' => 'Gabriel García Márquez',
-                    'publisher' => 'Alfaguara',
-                    'publication_year' => 1,
-                    'publication_place' => 'Madrid',
-                    'edition_name' => 'Edición conmemorativa',
-                    'page_count' => 3,
-                    'dimensions' => '21 x 14 cm',
-                    'weight' => 1,
-                    'cover_image_url' => 'https://example.com/storage/cover_image_url.jpg',
-                    'categories' => [
-                        [
-                            'code' => 'novel',
-                            'name' => 'Novela',
-                        ],
-                    ],
-                    'language' => 'es',
-                    'binding_type' => 'paperback',
-                    'condition' => 'new',
-                    'defects' => ['underlining'],
-                    'is_donation' => true,
-                    'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                    'photos' => [
-                        [
-                            'id' => 1,
-                            'url' => 'https://example.com/storage/url.jpg',
-                        ],
-                    ],
-                    'status' => 'available',
-                    'distance_km' => 1.2,
-                    'owner' => [
-                        'id' => 3,
-                        'username' => 'Ane',
-                        'photo_url' => 'https://example.com/storage/photo_url.jpg',
-                        'description' => 'Lectora de novela y ensayo.',
-                        'languages' => ['es', 'eu'],
-                        'average_rating' => 4.6,
-                        'ratings_count' => 5,
-                        'exchanges_count' => 7,
-                        'member_since' => '2026-11-15T10:00:00Z',
-                        'blocked_by_me' => false,
-                    ],
-                    'is_mine' => false,
-                    'created_at' => '2026-11-15T10:00:00Z',
-                ],
-            ],
-            'links' => [
-                'first' => 'http://localhost:8000/api/catalog?page=1',
-                'last' => 'http://localhost:8000/api/catalog?page=5',
-                'prev' => 'http://localhost:8000/api/catalog?page=1',
-                'next' => 'http://localhost:8000/api/catalog?page=3',
-            ],
-            'meta' => [
-                'current_page' => 1,
-                'last_page' => 5,
-                'per_page' => 20,
-                'total' => 93,
-            ],
-        ]);
+        $viewer = $request->user();
+        $sort = $filters['sort'] ?? 'newest';
+        $hasLocation = $viewer?->latitude !== null && $viewer?->longitude !== null;
+
+        // Without a location there is nothing to measure from (a visitor has none either)
+        if (! $hasLocation) {
+            $message = 'Necesitas una ubicación en tu perfil para buscar por distancia.';
+            if (isset($filters['max_distance'])) {
+                throw ValidationException::withMessages(['max_distance' => $message]);
+            }
+            if ($sort === 'distance') {
+                throw ValidationException::withMessages(['sort' => $message]);
+            }
+        }
+
+        // Haversine in km between the viewer and the owner; null if the owner has no location.
+        // least/greatest: rounding can push the cosine just past 1 and acos would fail.
+        // The case is needed because PostgreSQL's least/greatest skip nulls: without it a missing location gives -1 (20015 km).
+        $distanceSql = '(case when owners.latitude is null or owners.longitude is null then null'
+            .' else 6371 * acos(least(1, greatest(-1,'
+            .' cos(radians(?)) * cos(radians(owners.latitude)) * cos(radians(owners.longitude) - radians(?))'
+            .' + sin(radians(?)) * sin(radians(owners.latitude))))) end)';
+        $distanceBindings = $hasLocation ? [$viewer->latitude, $viewer->longitude, $viewer->latitude] : [];
+
+        $books = Book::query()
+            ->select('books.*')
+            ->join('users as owners', 'owners.id', '=', 'books.user_id')
+            // Reserved books are listed too, with status: reserved
+            ->whereIn('books.status', ['available', 'reserved'])
+            // Suspended owners' books are not shown
+            ->where('owners.status', 'active')
+            ->when($viewer, fn (Builder $query) => $query
+                ->where('books.user_id', '!=', $viewer->id)
+                // Blocks hide books both ways
+                ->whereNotExists(fn ($block) => $block
+                    ->selectRaw('1')
+                    ->from('blocks')
+                    ->where(fn ($w) => $w
+                        ->where('blocks.user_blocker_id', $viewer->id)
+                        ->whereColumn('blocks.user_blocked_id', 'books.user_id'))
+                    ->orWhere(fn ($w) => $w
+                        ->whereColumn('blocks.user_blocker_id', 'books.user_id')
+                        ->where('blocks.user_blocked_id', $viewer->id))))
+            // distance_km only for a logged-in user (RF-02); null if they have no location
+            ->when($viewer, fn (Builder $query) => $hasLocation
+                ? $query->selectRaw("{$distanceSql} as distance_km", $distanceBindings)
+                : $query->selectRaw('null as distance_km'))
+            ->when($filters['q'] ?? null, function (Builder $query, string $q) {
+                $like = '%'.addcslashes($q, '%_\\').'%';
+                $query->where(fn ($w) => $w
+                    ->where('books.title', 'ilike', $like)
+                    ->orWhere('books.author', 'ilike', $like));
+            })
+            ->when($filters['category'] ?? null, fn (Builder $query, string $code) => $query
+                ->whereHas('categories', fn ($c) => $c->where('code', $code)))
+            ->when($filters['language'] ?? null, fn (Builder $query, string $code) => $query
+                ->whereHas('language', fn ($l) => $l->where('code', $code)))
+            ->when($filters['min_condition'] ?? null, fn (Builder $query, string $code) => $query
+                ->whereHas('condition', fn ($c) => $c->whereIn('code', array_slice(
+                    self::CONDITIONS_BEST_FIRST, 0, array_search($code, self::CONDITIONS_BEST_FIRST) + 1,
+                ))))
+            ->when($filters['exclude_defects'] ?? null, fn (Builder $query, array $codes) => $query
+                ->whereDoesntHave('defects', fn ($d) => $d->whereIn('code', $codes)))
+            ->when($filters['binding_type'] ?? null, fn (Builder $query, string $code) => $query
+                ->whereHas('bindingType', fn ($b) => $b->where('code', $code)))
+            // false does not filter: every book can be swapped, donation books too
+            ->when($request->boolean('is_donation'), fn (Builder $query) => $query->where('books.is_donation', true))
+            ->when(isset($filters['year_min']), fn (Builder $query) => $query->where('books.publication_year', '>=', $filters['year_min']))
+            ->when(isset($filters['year_max']), fn (Builder $query) => $query->where('books.publication_year', '<=', $filters['year_max']))
+            // Owners without a location give a null distance and are left out
+            ->when(isset($filters['max_distance']), fn (Builder $query) => $query
+                ->whereRaw("{$distanceSql} <= ?", [...$distanceBindings, $filters['max_distance']]))
+            ->when($sort === 'distance', fn (Builder $query) => $query->orderByRaw('distance_km asc nulls last'))
+            ->when($sort === 'title', fn (Builder $query) => $query->orderBy('books.title'))
+            ->when($sort === 'newest', fn (Builder $query) => $query->orderByDesc('books.created_at'))
+            // Stable order between pages when the sort column ties
+            ->orderByDesc('books.id')
+            ->with([
+                'categories',
+                'defects',
+                'language',
+                'bindingType',
+                'condition',
+                'photos',
+                // The owner's counts in the same query, not several per owner (PublicUserResource)
+                'user' => fn ($owner) => $owner
+                    ->with('languages')
+                    ->withAvg('ratingsReceived', 'score')
+                    ->withCount('ratingsReceived')
+                    ->withExchangesCount()
+                    ->when($viewer, fn ($o) => $o->addSelect(['blocked_by_me' => Block::query()
+                        ->selectRaw('count(*) > 0')
+                        ->where('user_blocker_id', $viewer->id)
+                        ->whereColumn('user_blocked_id', 'users.id'),
+                    ])),
+            ])
+            ->paginate(20)
+            ->withQueryString();
+
+        return CatalogBookResource::collection($books);
     }
 
     /**
