@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -96,6 +97,19 @@ class User extends Authenticatable
     {
         return $this->hasMany(AdminAction::class, 'target_id')
             ->where('target_type', 'user');
+    }
+
+    // Same count as completedExchangesCount(), as an exchanges_count column in the same query:
+    // lists of users (the catalog's owners) avoid one query per user.
+    public function scopeWithExchangesCount(Builder $query): void
+    {
+        $query->addSelect(['exchanges_count' => Offer::query()
+            ->selectRaw('count(*)')
+            ->whereHas('status', fn ($status) => $status->where('code', 'completed'))
+            ->where(fn ($offer) => $offer
+                ->whereColumn('offers.requester_id', 'users.id')
+                ->orWhereHas('requestedBook', fn ($book) => $book->whereColumn('books.user_id', 'users.id'))),
+        ]);
     }
 
     // Completed exchanges, as requester or as owner of the requested book
