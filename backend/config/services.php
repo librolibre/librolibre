@@ -39,6 +39,14 @@ return [
         'key' => env('GOOGLE_MAPS_API_KEY'),
     ],
 
+    // Open Library books API for GET /isbn/{isbn} (#39). Free, no key: it only asks apps to identify themselves
+    'openlibrary' => [
+        'url' => env('OPENLIBRARY_URL', 'https://openlibrary.org'),
+        // Seconds. Better found: false and a form filled by hand than a user waiting
+        'timeout' => (int) env('OPENLIBRARY_TIMEOUT', 5),
+        'user_agent' => 'LibroLibre/1.0 (proyecto DAW, BIRT Vitoria-Gasteiz; https://github.com/librolibre/librolibre)',
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

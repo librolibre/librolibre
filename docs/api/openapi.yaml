@@ -140,8 +140,12 @@ paths:
         - name: isbn
           in: path
           required: true
-          description: ISBN-10 o ISBN-13, sin guiones.
-          schema: { type: string, pattern: '^(\d{9}[\dX]|\d{13})$', example: '9788420412146' }
+          # description: ISBN-10 o ISBN-13, sin guiones.
+          # schema: { type: string, pattern: '^(\d{9}[\dX]|\d{13})$', example: '9788420412146' }
+          description: |
+            ISBN-10 o ISBN-13. Se aceptan guiones y espacios (se eliminan) y la `x` minúscula final
+            (se convierte en `X`). Después se comprueba el dígito de control; si no es válido, `422`.
+          schema: { type: string, example: '978-84-204-1214-6' }
       responses:
         '200':
           description: Resultado de la búsqueda.

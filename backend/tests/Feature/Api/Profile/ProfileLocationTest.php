@@ -22,16 +22,16 @@ class ProfileLocationTest extends TestCase
         $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
             'location' => [
                 'latitude' => 23.232323,
-                'longitude' => 67.676767
-            ]
+                'longitude' => 67.676767,
+            ],
         ]);
 
         $response->assertOk();
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'latitude' => 23.23,
-            'longitude' => 67.68
-            ]);
+            'longitude' => 67.68,
+        ]);
     }
 
     public function test_negative_coordinates_are_rounded_to_two_decimals(): void
@@ -41,16 +41,16 @@ class ProfileLocationTest extends TestCase
         $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
             'location' => [
                 'latitude' => -23.232323,
-                'longitude' => -67.676767
-            ]
+                'longitude' => -67.676767,
+            ],
         ]);
 
         $response->assertOk();
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'latitude' => -23.23,
-            'longitude' => -67.68
-            ]);
+            'longitude' => -67.68,
+        ]);
     }
 
     public function test_location_needs_longitude(): void
@@ -59,8 +59,8 @@ class ProfileLocationTest extends TestCase
 
         $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
             'location' => [
-                'latitude' => 23.23
-            ]
+                'latitude' => 23.23,
+            ],
         ]);
 
         $response->assertJsonValidationErrors(['location.longitude']);
@@ -69,7 +69,7 @@ class ProfileLocationTest extends TestCase
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'latitude' => null,
-            'longitude' => null
+            'longitude' => null,
         ]);
     }
 
@@ -79,8 +79,8 @@ class ProfileLocationTest extends TestCase
 
         $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
             'location' => [
-                'longitude' => 67.67
-            ]
+                'longitude' => 67.67,
+            ],
         ]);
 
         $response->assertJsonValidationErrors(['location.latitude']);
@@ -89,7 +89,7 @@ class ProfileLocationTest extends TestCase
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'latitude' => null,
-            'longitude' => null
+            'longitude' => null,
         ]);
     }
 
@@ -164,6 +164,32 @@ class ProfileLocationTest extends TestCase
 
         $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
             'postal_code' => '00000',
+        ]);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors(['postal_code']);
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'postal_code' => null,
+            'latitude' => null,
+            'longitude' => null,
+        ]);
+    }
+
+    /**
+     * If Google Maps doesn't answer (timeout, no network), it is the same 422 as "not found", never a 500.
+     * Http throws a ConnectionException here instead of returning a failed response.
+     */
+    public function test_postal_code_when_google_maps_is_down(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'maps.googleapis.com/maps/api/geocode/*' => Http::failedConnection(),
+        ]);
+        $user = User::factory()->create();
+
+        $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
+            'postal_code' => '01005',
         ]);
 
         $response->assertUnprocessable();
