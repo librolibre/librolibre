@@ -9,6 +9,16 @@ use Illuminate\Translation\PotentiallyTranslatedString;
 class Isbn implements ValidationRule
 {
     /**
+     * The ISBN as it is validated and saved: no hyphens or spaces, and a final x in uppercase.
+     * The FormRequests that receive an ISBN (IsbnLookupRequest, StoreBookRequest) call it before validating,
+     * so the cleaning lives next to the rule and neither request depends on the other.
+     */
+    public static function normalize(string $isbn): string
+    {
+        return strtoupper(str_replace(['-', ' '], '', $isbn));
+    }
+
+    /**
      * Run the validation rule.
      *
      * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail

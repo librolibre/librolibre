@@ -3,11 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreBookRequest;
+use App\Http\Resources\CatalogBookResource;
+use App\Models\BindingType;
+use App\Models\BookCondition;
+use App\Models\Category;
+use App\Models\Defect;
+use App\Models\Language;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 /**
+ * store() (#39) is real. The rest are still STUBS (#45 and #49):
  * STUB: todos los métodos devuelven datos fijos. No hay lógica ni base de datos.
  * Los parámetros de ruta son escalares (no modelos) a propósito: con route model binding
  * Laravel iría a la base de datos y devolvería 404.
@@ -78,87 +88,123 @@ class BookController extends Controller
      *
      * RF-06 a RF-11. Se crea automaticamente en estado `available`.
      */
-    public function store(Request $request)
+    #[Response(status: 422, description: 'Error de validación.', type: 'array{message: string, errors: array}')]
+    public function store(StoreBookRequest $request)
     {
-        $request->validate([
-            /** Vacío si se añade a mano (RF-08). */
-            'isbn' => ['nullable', 'string'],
-            'title' => ['required', 'string', 'max:255'],
-            'author' => ['required', 'string', 'max:255'],
-            'publisher' => ['nullable', 'string', 'max:255'],
-            'publication_year' => ['nullable', 'integer'],
-            'publication_place' => ['nullable', 'string', 'max:255'],
-            'edition_name' => ['nullable', 'string', 'max:255'],
-            'page_count' => ['nullable', 'integer', 'min:1'],
-            'dimensions' => ['nullable', 'string', 'max:50'],
-            /** En gramos. */
-            'weight' => ['nullable', 'integer'],
-            'cover_image_url' => ['nullable', 'string', 'url'],
-            /** Códigos de las categorías (los de `GET /categories`). */
-            'categories' => ['required', 'array', 'min:1'],
-            'categories.*' => ['string', 'distinct'],
-            'language' => ['required', 'string', 'min:2', 'max:2'],
-            'binding_type' => ['required', 'in:paperback,hardcover,pocket,other'],
-            'condition' => ['required', 'in:new,like_new,very_good,good,acceptable'],
-            'defects' => ['sometimes', 'array'],
-            'defects.*' => ['distinct', 'in:underlining,margin_notes,doodles,name_or_dedication,damaged_cover,damaged_spine,folded_pages,loose_pages,water_damage,yellowed_pages,odor,child_use,missing_material,library_stamp'],
-            /** `false` = «Solo trueque»; `true` = «Trueque y donación» (RN-04). */
-            'is_donation' => ['required', 'boolean'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validated();
+
+        // One transaction: if the categories or defects fail, there is no half-created book left behind
+        $book = DB::transaction(function () use ($request, $data) {
+            // Through the relation, so the owner is always the logged-in user. user_id and status are not
+            // fillable: whatever the request sends, the owner is me and the status is the DB default (available)
+            $book = $request->user()->books()->create([
+                ...Arr::only($data, [
+                    'isbn', 'title', 'author', 'publisher', 'publication_year', 'publication_place',
+                    'edition_name', 'page_count', 'dimensions', 'weight', 'cover_url', 'notes', 'is_donation',
+                ]),
+                // The request sends codes; the table stores ids. StoreBookRequest already checked they exist
+                'language_id' => Language::where('code', $data['language'])->value('id'),
+                'binding_type_id' => BindingType::where('code', $data['binding_type'])->value('id'),
+                'condition_id' => BookCondition::where('code', $data['condition'])->value('id'),
+            ]);
+
+            $book->categories()->sync(Category::whereIn('code', $data['categories'])->pluck('id'));
+            // Defects are optional: without them the book has none
+            $book->defects()->sync(Defect::whereIn('code', $data['defects'] ?? [])->pluck('id'));
+
+            return $book;
+        });
+
+        // fresh(): reads the row again, so status and created_at come from the database, with the relations
+        // CatalogBookResource needs (the Book shape of the contract)
+        $book = $book->fresh(['categories', 'defects', 'language', 'bindingType', 'condition', 'photos', 'user.languages']);
 
         /** @status 201 */
-        return response()->json([
-            'data' => [
-                'id' => 42,
-                'isbn' => '9788420412146',
-                'title' => 'Cien años de soledad',
-                'author' => 'Gabriel García Márquez',
-                'publisher' => 'Alfaguara',
-                'publication_year' => 1,
-                'publication_place' => 'Madrid',
-                'edition_name' => 'Edición conmemorativa',
-                'page_count' => 3,
-                'dimensions' => '21 x 14 cm',
-                'weight' => 1,
-                'cover_image_url' => 'https://example.com/storage/cover_image_url.jpg',
-                'categories' => [
-                    [
-                        'code' => 'novel',
-                        'name' => 'Novela',
-                    ],
-                ],
-                'language' => 'es',
-                'binding_type' => 'paperback',
-                'condition' => 'new',
-                'defects' => ['underlining'],
-                'is_donation' => true,
-                'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                'photos' => [
-                    [
-                        'id' => 1,
-                        'url' => 'https://example.com/storage/url.jpg',
-                    ],
-                ],
-                'status' => 'available',
-                'distance_km' => 1.2,
-                'owner' => [
-                    'id' => 3,
-                    'username' => 'Ane',
-                    'photo_url' => 'https://example.com/storage/photo_url.jpg',
-                    'description' => 'Lectora de novela y ensayo.',
-                    'languages' => ['es', 'eu'],
-                    'average_rating' => 4.6,
-                    'ratings_count' => 5,
-                    'exchanges_count' => 7,
-                    'member_since' => '2026-11-15T10:00:00Z',
-                    'blocked_by_me' => false,
-                ],
-                'is_mine' => false,
-                'created_at' => '2026-11-15T10:00:00Z',
-            ],
-        ]);
+        return (new CatalogBookResource($book))->response()->setStatusCode(201);
     }
+
+    // Stub before #39 (fixed data, no database)
+    // public function store(Request $request)
+    // {
+    //     $request->validate([
+    //         /** Vacío si se añade a mano (RF-08). */
+    //         'isbn' => ['nullable', 'string'],
+    //         'title' => ['required', 'string', 'max:255'],
+    //         'author' => ['required', 'string', 'max:255'],
+    //         'publisher' => ['nullable', 'string', 'max:255'],
+    //         'publication_year' => ['nullable', 'integer'],
+    //         'publication_place' => ['nullable', 'string', 'max:255'],
+    //         'edition_name' => ['nullable', 'string', 'max:255'],
+    //         'page_count' => ['nullable', 'integer', 'min:1'],
+    //         'dimensions' => ['nullable', 'string', 'max:50'],
+    //         /** En gramos. */
+    //         'weight' => ['nullable', 'integer'],
+    //         'cover_image_url' => ['nullable', 'string', 'url'],
+    //         /** Códigos de las categorías (los de `GET /categories`). */
+    //         'categories' => ['required', 'array', 'min:1'],
+    //         'categories.*' => ['string', 'distinct'],
+    //         'language' => ['required', 'string', 'min:2', 'max:2'],
+    //         'binding_type' => ['required', 'in:paperback,hardcover,pocket,other'],
+    //         'condition' => ['required', 'in:new,like_new,very_good,good,acceptable'],
+    //         'defects' => ['sometimes', 'array'],
+    //         'defects.*' => ['distinct', 'in:underlining,margin_notes,doodles,name_or_dedication,damaged_cover,damaged_spine,folded_pages,loose_pages,water_damage,yellowed_pages,odor,child_use,missing_material,library_stamp'],
+    //         /** `false` = «Solo trueque»; `true` = «Trueque y donación» (RN-04). */
+    //         'is_donation' => ['required', 'boolean'],
+    //         'notes' => ['nullable', 'string', 'max:500'],
+    //     ]);
+    //
+    //     /** @status 201 */
+    //     return response()->json([
+    //         'data' => [
+    //             'id' => 42,
+    //             'isbn' => '9788420412146',
+    //             'title' => 'Cien años de soledad',
+    //             'author' => 'Gabriel García Márquez',
+    //             'publisher' => 'Alfaguara',
+    //             'publication_year' => 1,
+    //             'publication_place' => 'Madrid',
+    //             'edition_name' => 'Edición conmemorativa',
+    //             'page_count' => 3,
+    //             'dimensions' => '21 x 14 cm',
+    //             'weight' => 1,
+    //             'cover_image_url' => 'https://example.com/storage/cover_image_url.jpg',
+    //             'categories' => [
+    //                 [
+    //                     'code' => 'novel',
+    //                     'name' => 'Novela',
+    //                 ],
+    //             ],
+    //             'language' => 'es',
+    //             'binding_type' => 'paperback',
+    //             'condition' => 'new',
+    //             'defects' => ['underlining'],
+    //             'is_donation' => true,
+    //             'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
+    //             'photos' => [
+    //                 [
+    //                     'id' => 1,
+    //                     'url' => 'https://example.com/storage/url.jpg',
+    //                 ],
+    //             ],
+    //             'status' => 'available',
+    //             'distance_km' => 1.2,
+    //             'owner' => [
+    //                 'id' => 3,
+    //                 'username' => 'Ane',
+    //                 'photo_url' => 'https://example.com/storage/photo_url.jpg',
+    //                 'description' => 'Lectora de novela y ensayo.',
+    //                 'languages' => ['es', 'eu'],
+    //                 'average_rating' => 4.6,
+    //                 'ratings_count' => 5,
+    //                 'exchanges_count' => 7,
+    //                 'member_since' => '2026-11-15T10:00:00Z',
+    //                 'blocked_by_me' => false,
+    //             ],
+    //             'is_mine' => false,
+    //             'created_at' => '2026-11-15T10:00:00Z',
+    //         ],
+    //     ]);
+    // }
 
     /**
      * Editar la ficha de un libro
