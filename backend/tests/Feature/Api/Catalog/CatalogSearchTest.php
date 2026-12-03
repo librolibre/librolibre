@@ -37,17 +37,32 @@ class CatalogSearchTest extends TestCase
         return $response->assertOk()->json('data.*.id');
     }
 
-    public function test_only_available_and_reserved_books_are_listed(): void
+    // public function test_only_available_and_reserved_books_are_listed(): void
+    // {
+    //     $available = Book::factory()->create();
+    //     $reserved = Book::factory()->status('reserved')->create();
+    //     foreach (['locked', 'delivered', 'paused', 'hidden', 'withdrawn'] as $status) {
+    //         Book::factory()->status($status)->create();
+    //     }
+    //
+    //     $ids = $this->ids($this->getJson('/api/catalog'));
+    //
+    //     $this->assertEqualsCanonicalizing([$available->id, $reserved->id], $ids);
+    // }
+
+    // Los libros ofrecidos sí se pueden solicitar (RN-07) - Laurence
+    public function test_only_available_locked_and_reserved_books_are_listed(): void
     {
         $available = Book::factory()->create();
+        $locked = Book::factory()->status('locked')->create();
         $reserved = Book::factory()->status('reserved')->create();
-        foreach (['locked', 'delivered', 'paused', 'hidden', 'withdrawn'] as $status) {
+        foreach (['delivered', 'paused', 'hidden', 'withdrawn'] as $status) {
             Book::factory()->status($status)->create();
         }
 
         $ids = $this->ids($this->getJson('/api/catalog'));
 
-        $this->assertEqualsCanonicalizing([$available->id, $reserved->id], $ids);
+        $this->assertEqualsCanonicalizing([$available->id, $locked->id, $reserved->id], $ids);
     }
 
     public function test_books_of_suspended_owners_are_not_listed(): void
@@ -87,14 +102,45 @@ class CatalogSearchTest extends TestCase
         $this->assertFalse($response->json('data.0.owner.blocked_by_me'));
     }
 
-    public function test_q_searches_title_and_author_ignoring_case_but_not_isbn(): void
+    // public function test_q_searches_title_and_author_ignoring_case_but_not_isbn(): void
+    // {
+    //     $byTitle = Book::factory()->create(['title' => 'Obabakoak', 'author' => 'Bernardo Atxaga']);
+    //     $byAuthor = Book::factory()->create(['title' => 'Otra cosa', 'author' => 'Anjel Obaba']);
+    //     Book::factory()->create(['title' => 'Nada', 'author' => 'Nadie', 'isbn' => '9788400000000']);
+    //
+    //     $this->assertEqualsCanonicalizing([$byTitle->id, $byAuthor->id], $this->ids($this->getJson('/api/catalog?q=OBABA')));
+    //     $this->assertSame([], $this->ids($this->getJson('/api/catalog?q=9788400000000')));
+    // }
+
+    // q también busca por ISBN, como dice el contrato - Laurence
+    public function test_q_searches_title_and_author_ignoring_case(): void
     {
         $byTitle = Book::factory()->create(['title' => 'Obabakoak', 'author' => 'Bernardo Atxaga']);
         $byAuthor = Book::factory()->create(['title' => 'Otra cosa', 'author' => 'Anjel Obaba']);
-        Book::factory()->create(['title' => 'Nada', 'author' => 'Nadie', 'isbn' => '9788400000000']);
+        Book::factory()->create(['title' => 'Nada', 'author' => 'Nadie']);
 
         $this->assertEqualsCanonicalizing([$byTitle->id, $byAuthor->id], $this->ids($this->getJson('/api/catalog?q=OBABA')));
-        $this->assertSame([], $this->ids($this->getJson('/api/catalog?q=9788400000000')));
+    }
+
+    // Sin distinguir tildes, en los dos sentidos - Laurence
+    public function test_q_ignores_accents(): void
+    {
+        $book = Book::factory()->create(['title' => 'Cien años de soledad', 'author' => 'Gabriel García Márquez']);
+        Book::factory()->create(['title' => 'Nada', 'author' => 'Nadie']);
+
+        // Without accents finds the accented author, and with them too
+        $this->assertSame([$book->id], $this->ids($this->getJson('/api/catalog?q=garcia marquez')));
+        $this->assertSame([$book->id], $this->ids($this->getJson('/api/catalog?q='.urlencode('GARCÍA'))));
+    }
+
+    // El ISBN se busca limpio, con o sin guiones - Laurence
+    public function test_q_finds_a_book_by_isbn(): void
+    {
+        $book = Book::factory()->create(['title' => 'Don Quijote', 'isbn' => '9788420412146']);
+        Book::factory()->create(['title' => 'Nada', 'author' => 'Nadie', 'isbn' => '9788400000000']);
+
+        $this->assertSame([$book->id], $this->ids($this->getJson('/api/catalog?q=9788420412146')));
+        $this->assertSame([$book->id], $this->ids($this->getJson('/api/catalog?q=978-84-204-1214-6')));
     }
 
     public function test_q_treats_percent_as_a_literal_character(): void
