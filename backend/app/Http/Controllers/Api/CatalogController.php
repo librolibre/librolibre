@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CatalogBookResource;
 use App\Models\Block;
 use App\Models\Book;
+use App\Rules\Isbn;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -22,19 +23,26 @@ class CatalogController extends Controller
     /** Book condition codes, best first: min_condition takes that one and the ones before it. */
     private const CONDITIONS_BEST_FIRST = ['new', 'like_new', 'very_good', 'good', 'acceptable'];
 
+    // Vocales con tilde y su versión sin tilde, para buscar sin distinguir tildes (la ñ no cambia) - Laurence
+    private const ACCENTED = 'áàäâéèëêíìïîóòöôúùüûÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛ';
+
+    private const UNACCENTED = 'aaaaeeeeiiiioooouuuuAAAAEEEEIIIIOOOOUUUU';
+
     /**
      * Buscar en el catálogo
      *
      * RF-13 a RF-19. No incluye los libros propios ni de los otros usuarios bloqueados (en ambos sentidos)
-     * ni de usuarios suspendidos, ni tampoco los bloqueados por un trueque, pausados, ocultos, retirados
-     * o entregados. Los reservados se incluyen con `status: reserved`. La búsqueda `q` es por título o autor,
-     * sin distinguir mayúsculas. Orden por defecto: `newest`. Un visitante (sin token) recibe los resultados sin `distance_km` (RF-02).
+     * ni de usuarios suspendidos, ni tampoco los pausados, ocultos, retirados o entregados. Los ofrecidos en
+     * otro trueque (`locked`) sí aparecen y se pueden pedir (RN-07). Los reservados se incluyen con
+     * `status: reserved`. La búsqueda `q` es por título, autor o ISBN (con o sin guiones), sin distinguir
+     * mayúsculas ni tildes. Orden por defecto: `newest`. Un visitante (sin token) recibe los resultados sin `distance_km` (RF-02).
      * Debe responder en menos de 3 segundos.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
-            /** Título o autor. */
+            // /** Título o autor. */
+            /** Título, autor o ISBN. */
             'q' => ['sometimes', 'string', 'max:255'],
             /** Código de la categoría. */
             'category' => ['sometimes', 'string'],
@@ -85,7 +93,9 @@ class CatalogController extends Controller
             ->select('books.*')
             ->join('users as owners', 'owners.id', '=', 'books.user_id')
             // Reserved books are listed too, with status: reserved
-            ->whereIn('books.status', ['available', 'reserved'])
+            // ->whereIn('books.status', ['available', 'reserved'])
+            // Los libros ofrecidos sí se pueden solicitar (RN-07) - Laurence
+            ->whereIn('books.status', ['available', 'locked', 'reserved'])
             // Suspended owners' books are not shown
             ->where('owners.status', 'active')
             ->when($viewer, fn (Builder $query) => $query
@@ -104,11 +114,21 @@ class CatalogController extends Controller
             ->when($viewer, fn (Builder $query) => $hasLocation
                 ? $query->selectRaw("{$distanceSql} as distance_km", $distanceBindings)
                 : $query->selectRaw('null as distance_km'))
+            // ->when($filters['q'] ?? null, function (Builder $query, string $q) {
+            //     $like = '%'.addcslashes($q, '%_\\').'%';
+            //     $query->where(fn ($w) => $w
+            //         ->where('books.title', 'ilike', $like)
+            //         ->orWhere('books.author', 'ilike', $like));
+            // })
+            // Título y autor sin tildes, y el ISBN limpio como en GET /isbn/{isbn} - Laurence
             ->when($filters['q'] ?? null, function (Builder $query, string $q) {
-                $like = '%'.addcslashes($q, '%_\\').'%';
+                $like = '%'.addcslashes($this->withoutAccents($q), '%_\\').'%';
+                $translate = 'translate(%s, ?, ?) ilike ?';
+                $bindings = [self::ACCENTED, self::UNACCENTED, $like];
                 $query->where(fn ($w) => $w
-                    ->where('books.title', 'ilike', $like)
-                    ->orWhere('books.author', 'ilike', $like));
+                    ->whereRaw(sprintf($translate, 'books.title'), $bindings)
+                    ->orWhereRaw(sprintf($translate, 'books.author'), $bindings)
+                    ->orWhere('books.isbn', Isbn::normalize($q)));
             })
             ->when($filters['category'] ?? null, fn (Builder $query, string $code) => $query
                 ->whereHas('categories', fn ($c) => $c->where('code', $code)))
@@ -157,6 +177,14 @@ class CatalogController extends Controller
             ->withQueryString();
 
         return CatalogBookResource::collection($books);
+    }
+
+    /**
+     * The text with the accented vowels replaced, the same way translate() does it in the query.
+     */
+    private function withoutAccents(string $text): string
+    {
+        return strtr($text, array_combine(mb_str_split(self::ACCENTED), str_split(self::UNACCENTED)));
     }
 
     /**
