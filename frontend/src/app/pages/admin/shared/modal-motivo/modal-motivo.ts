@@ -20,10 +20,11 @@ export class ModalMotivo {
 
   readonly confirmar = output<string>();
   readonly cancelar = output<void>();
+  readonly pideMotivo = input(true);
 
   protected readonly maximo = 500;
   protected readonly motivo = signal('');
-  protected readonly valido = computed(() => this.motivo().trim().length > 0);
+  protected readonly valido = computed(() => !this.pideMotivo() || this.motivo().trim().length > 0);
 
   protected enviar(): void {
     if (this.valido() && !this.enviando()) {

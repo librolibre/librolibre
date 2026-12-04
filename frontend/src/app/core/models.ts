@@ -135,86 +135,47 @@ export interface CatalogBook {
   status?: string;
 }
 
-export interface Paginated<T> {
-  data: T[];
-  links: {
-    first: string | null;
-    last: string | null;
-    prev: string | null;
-    next: string | null;
-  };
-  meta: {
-    current_page: number;
-    from: number | null;
-    last_page: number;
-    per_page: number;
-    to: number | null;
-    total: number;
-  };
-}
-
 export type AccountStatus = 'active' | 'suspended' | 'deleted';
 
-export interface AdminUser {
+export type BookStatus =
+  | 'available'
+  | 'locked'
+  | 'reserved'
+  | 'delivered'
+  | 'paused'
+  | 'hidden'
+  | 'withdrawn';
+
+export interface BookPhoto {
   id: number;
-  username: string;
-  photo_url: string | null;
-  email: string;
-  status: AccountStatus;
-  role: 'user' | 'admin';
-  created_at: string;
-  books_count: number;
-  average_rating: number | null;
-  strikes: number;
+  url: string;
 }
 
-export interface UpdatePerfilDto {
-  username?: string;
-  description?: string | null;
-  postal_code?: string | null;
-  location?: { latitude: number; longitude: number } | null;
-}
-
-export interface AdminUserFilter {
-  page?: number;
-  q?: string;
-  status?: AccountStatus | '';
-}
-
-export interface UserSummary {
+export interface AdminBook {
   id: number;
-  username: string;
-  photo_url: string | null;
-}
-
-export interface AdminUserBook {
-  id: number;
+  isbn: string | null;
   title: string;
   author: string;
-  cover_url: string | null;
-  status: string;
+  publisher: string | null;
+  publication_year: number | null;
+  edition_name: string | null;
+  cover_image_url: string | null;
+  categories: Category[];
+  language: string;
+  binding_type: string;
+  condition: string;
+  defects: string[];
+  is_donation: boolean;
+  notes: string | null;
+  photos: BookPhoto[];
+  status: BookStatus;
+  owner: UserSummary;
   created_at: string;
 }
 
-export interface AdminRating {
-  id: number;
-  offer_id: number;
-  rater: UserSummary;
-  score: number;
-  comment: string | null;
-  is_published: boolean;
-  created_at: string;
+export interface AdminBookFilter {
+  page?: number;
+  q?: string;
+  status?: BookStatus | '';
 }
 
-export interface AdminAction {
-  action: string;
-  admin: UserSummary;
-  reason: string | null;
-  created_at: string;
-}
-
-export interface AdminUserDetail extends AdminUser {
-  books: AdminUserBook[];
-  ratings: AdminRating[];
-  actions: AdminAction[];
-}

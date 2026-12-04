@@ -1,0 +1,59 @@
+.libro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.portada {
+  width: 28px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background: #e0e0e0;
+  object-fit: cover;
+}
+
+.titulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.autor {
+  margin: 2px 0 0;
+  color: #777;
+  font-size: 0.7rem;
+}
+
+.propietario {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  --tam: 24px;
+}
+
+
+.estado-available {
+  background: #e6efe4;
+  color: #2f5d2a;
+}
+
+.estado-locked,
+.estado-reserved {
+  background: #fbefd9;
+  color: #8a5a12;
+}
+
+.estado-hidden {
+  background: #f6dede;
+  color: #8a2b2b;
+}
+
+.estado-paused,
+.estado-delivered,
+.estado-withdrawn {
+  background: #e8e8e8;
+  color: #666;
+}

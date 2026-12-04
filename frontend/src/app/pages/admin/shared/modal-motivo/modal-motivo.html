@@ -6,19 +6,20 @@
   @if (texto()) {
     <p class="texto">{{ texto() }}</p>
   }
-
-  <label class="campo">
-    Motivo (obligatorio)
-    <textarea
-      #campo
-      rows="3"
-      [maxLength]="maximo"
-      placeholder="Explica el motivo de la decisión"
-      [value]="motivo()"
-      (input)="motivo.set(campo.value)"
-    ></textarea>
-  </label>
-  <p class="contador">{{ motivo().length }}/{{ maximo }}</p>
+  @if (pideMotivo()) {
+    <label class="campo">
+      Motivo (obligatorio)
+      <textarea
+        #campo
+        rows="3"
+        [maxLength]="maximo"
+        placeholder="Explica el motivo de la decisión"
+        [value]="motivo()"
+        (input)="motivo.set(campo.value)"
+      ></textarea>
+    </label>
+    <p class="contador">{{ motivo().length }}/{{ maximo }}</p>
+  }
 
   @if (error()) {
     <p class="error">{{ error() }}</p>

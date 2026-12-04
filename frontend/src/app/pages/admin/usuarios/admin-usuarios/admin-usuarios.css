@@ -1,65 +1,3 @@
-:host {
-  display: block;
-}
-
-.pagina {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 24px;
-  align-items: start;
-  padding: 16px 24px;
-  transition: grid-template-columns 0.2s ease;
-}
-
-.pagina.con-detalle {
-  grid-template-columns: minmax(0, 1fr) 420px;
-}
-
-.filtros {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 28px;
-}
-
-.tabla-contenedor {
-  overflow-x: auto;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
-}
-
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.75rem;
-}
-
-.tabla th {
-  padding: 12px 14px;
-  background: #e6e6e6;
-  color: #444;
-  font-weight: 600;
-  text-align: left;
-}
-
-.tabla td {
-  padding: 14px;
-  vertical-align: middle;
-}
-
-.tabla tbody tr {
-  cursor: pointer;
-}
-
-.tabla tbody tr:hover {
-  background: #f2f4f1;
-}
-
-.tabla tbody tr.seleccionada {
-  background: #c5cfc3;
-}
-
 .usuario {
   display: flex;
   align-items: center;
@@ -78,15 +16,6 @@
   word-break: break-all;
 }
 
-.badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .badge.activo {
   background: #e6efe4;
   color: #2f5d2a;
@@ -95,15 +24,4 @@
 .badge.suspendido {
   background: #f6dede;
   color: #8a2b2b;
-}
-
-.vacio {
-  padding: 24px;
-  color: #777;
-  text-align: center;
-}
-
-.error {
-  color: #8a2b2b;
-  font-size: 0.8rem;
 }
