@@ -1,0 +1,144 @@
+.cabecera-libro {
+  display: flex;
+  gap: 14px;
+}
+
+.portada {
+  width: 72px;
+  height: 104px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  object-fit: cover;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.titulo {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.autor {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+}
+
+.dato {
+  margin: 0 0 2px;
+  font-size: 0.65rem;
+  opacity: 0.85;
+}
+
+.cabecera-libro .badge {
+  margin-top: 6px;
+}
+
+.propietario {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.avatar {
+  --tam: 28px;
+  --fondo: #c8784a;
+  --texto: #fff;
+}
+
+.fecha {
+  opacity: 0.8;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.datos dt {
+  opacity: 0.8;
+}
+
+.datos dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.conservacion {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.65rem;
+}
+
+.notas {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.75rem;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.fotos img,
+.foto-rota {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.foto-rota {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 0.6rem;
+  text-align: center;
+}
+
+/* Same colours as the table */
+.estado-available {
+  background: #e6efe4;
+  color: #2f5d2a;
+}
+
+.estado-locked,
+.estado-reserved {
+  background: #fbefd9;
+  color: #8a5a12;
+}
+
+.estado-hidden {
+  background: #f6dede;
+  color: #8a2b2b;
+}
+
+.estado-paused,
+.estado-delivered,
+.estado-withdrawn {
+  background: #e8e8e8;
+  color: #666;
+}

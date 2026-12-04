@@ -7,16 +7,17 @@ import { AdminBook, BookStatus, Paginated } from '../../../../core/models';
 import { AdminAvatar } from '../../shared/admin-avatar/admin-avatar';
 import { AdminBuscador } from '../../shared/admin-buscador/admin-buscador';
 import { AdminFiltro, OpcionFiltro } from '../../shared/admin-filtro/admin-filtro';
-import { NOMBRES_ESTADO_LIBRO } from '../../shared/admin-formato';
+import { NOMBRES_ESTADO_LIBRO } from '../../shared/utils/admin-formato';
 import { AdminHeader } from '../../shared/admin-header/admin-header';
 import { AdminPaginacion } from '../../shared/admin-paginacion/admin-paginacion';
 import { ModalMotivo } from '../../shared/modal-motivo/modal-motivo';
+import { LibroDetalle } from '../libro-detalle/libro-detalle';
 
 @Component({
   selector: 'app-admin-libros',
-  imports: [AdminAvatar, AdminBuscador, AdminFiltro, AdminHeader, AdminPaginacion, DatePipe, ModalMotivo],
+  imports: [AdminAvatar, AdminBuscador, AdminFiltro, AdminHeader, AdminPaginacion, LibroDetalle, DatePipe, ModalMotivo],
   templateUrl: './admin-libros.html',
-  styleUrls: ['../../shared/admin-pagina.css', './admin-libros.css'],
+  styleUrls: ['../../shared/styles/admin-pagina.css', './admin-libros.css'],
 })
 export class AdminLibros {
   private readonly admin = inject(AdminService);

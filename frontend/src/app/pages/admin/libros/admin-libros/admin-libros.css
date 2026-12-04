@@ -34,7 +34,7 @@
   --tam: 24px;
 }
 
-/* One colour per state (the label text says it too, so it never relies on colour alone) */
+
 .estado-available {
   background: #e6efe4;
   color: #2f5d2a;

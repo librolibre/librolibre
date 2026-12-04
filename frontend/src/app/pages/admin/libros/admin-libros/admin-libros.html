@@ -72,7 +72,9 @@
     <app-admin-paginacion [meta]="meta()" (irA)="irAPagina($event)" />
   </section>
 
-  <!-- Detail panel: next step -->
+  @if (seleccionado(); as libro) {
+    <app-libro-detalle [libro]="libro" (cerrar)="cerrarDetalle()" (accion)="accion.set($event)" />
+  }
 </div>
 
 @if (seleccionado(); as libro) {

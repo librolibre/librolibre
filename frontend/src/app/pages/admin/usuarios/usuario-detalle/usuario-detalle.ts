@@ -3,12 +3,12 @@ import { Component, effect, inject, input, output, signal } from '@angular/core'
 import { AdminService } from '../../../../core/admin.service';
 import { AdminUser, AdminUserDetail } from '../../../../core/models';
 import { AdminAvatar } from '../../shared/admin-avatar/admin-avatar';
-import { estrellas, formatearValoracion } from '../../shared/admin-formato';
+import { estrellas, formatearValoracion } from '../../shared/utils/admin-formato';
 
 @Component({
   imports: [DatePipe, AdminAvatar],
   selector: 'app-usuario-detalle',
-  styleUrl: './usuario-detalle.css',
+  styleUrls: ['../../shared/styles/admin-panel.css', './usuario-detalle.css'],
   templateUrl: './usuario-detalle.html',
 })
 export class UsuarioDetalle {

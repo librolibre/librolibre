@@ -6,7 +6,7 @@ import { AdminService } from '../../../../core/admin.service';
 import { AccountStatus, AdminUser, Paginated} from '../../../../core/models';
 import {AdminHeader} from '../../shared/admin-header/admin-header';
 import {ModalMotivo} from '../../shared/modal-motivo/modal-motivo';
-import {formatearValoracion} from '../../shared/admin-formato';
+import {formatearValoracion} from '../../shared/utils/admin-formato';
 import { UsuarioDetalle } from '../../usuarios/usuario-detalle/usuario-detalle';
 import { AvisoService } from '../../../../core/aviso.service';
 import { AdminBuscador } from '../../shared/admin-buscador/admin-buscador';
@@ -16,7 +16,7 @@ import { AdminPaginacion } from '../../shared/admin-paginacion/admin-paginacion'
 @Component({
   imports: [AdminAvatar, AdminBuscador, AdminFiltro, AdminHeader, AdminPaginacion, ModalMotivo, UsuarioDetalle, DatePipe],
   selector: 'app-admin-usuarios',
-  styleUrls: ['../../shared/admin-pagina.css', './admin-usuarios.css'],
+  styleUrls: ['../../shared/styles/admin-pagina.css', './admin-usuarios.css'],
   templateUrl: './admin-usuarios.html',
 })
 export class AdminUsuarios {

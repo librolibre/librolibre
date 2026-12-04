@@ -1,1 +1,110 @@
-<p>libro-detalle works!</p>
+@let l = libro();
+
+<header class="detalle-cabecera">
+  <span>DETALLE</span>
+  <button type="button" class="cerrar" aria-label="Cerrar detalle" (click)="cerrar.emit()">×</button>
+</header>
+
+<div class="cabecera-libro">
+  @if (imagenVisible(l.cover_image_url)) {
+    <img class="portada" [src]="l.cover_image_url" alt="" (error)="marcarImagenRota(l.cover_image_url)" />
+  } @else {
+    <span class="portada"></span>
+  }
+  <div>
+    <p class="titulo">{{ l.title }}</p>
+    <p class="autor">{{ l.author }}</p>
+    @if (l.publisher || l.publication_year) {
+      <p class="dato">
+        {{ l.publisher }}@if (l.publisher && l.publication_year) { · }{{ l.publication_year }}
+      </p>
+    }
+    @if (l.edition_name) {
+      <p class="dato">{{ l.edition_name }}</p>
+    }
+    <span class="badge" [class]="'badge estado-' + l.status">{{ estado[l.status] }}</span>
+  </div>
+</div>
+
+<section class="bloque">
+  <h3>Publicado por</h3>
+  <div class="propietario">
+    <app-admin-avatar class="avatar" [nombre]="l.owner.username" [foto]="l.owner.photo_url" />
+    <span>{{ l.owner.username }}</span>
+    <span class="fecha">· {{ l.created_at | date: 'dd/MM/yyyy' }}</span>
+  </div>
+</section>
+
+<section class="bloque">
+  <h3>Datos del ejemplar</h3>
+  <dl class="datos">
+    <dt>Idioma</dt>
+    <dd>{{ idioma(l.language) }}</dd>
+    <dt>Formato</dt>
+    <dd>{{ formato(l.binding_type) }}</dd>
+    <dt>Género</dt>
+    <dd>
+      @for (categoria of l.categories; track categoria.code) {
+        {{ categoria.name }}@if (!$last) {, }
+      } @empty {
+        —
+      }
+    </dd>
+    <dt>Modalidad</dt>
+    <dd>{{ l.is_donation ? 'Trueque y donación' : 'Solo trueque' }}</dd>
+    @if (l.isbn) {
+      <dt>ISBN</dt>
+      <dd>{{ l.isbn }}</dd>
+    }
+  </dl>
+</section>
+
+<section class="bloque">
+  <h3>Estado de conservación</h3>
+  <p class="conservacion">{{ conservacion(l.condition) }}</p>
+  @if (l.defects.length) {
+    <div class="chips">
+      @for (defectoActual of l.defects; track defectoActual) {
+        <span class="chip">{{ defecto(defectoActual) }}</span>
+      }
+    </div>
+  } @else {
+    <p class="bloque-vacio">Sin defectos indicados.</p>
+  }
+</section>
+
+<section class="bloque">
+  <h3>Notas del propietario</h3>
+  @if (l.notes) {
+    <p class="notas">«{{ l.notes }}»</p>
+  } @else {
+    <p class="bloque-vacio">Sin notas.</p>
+  }
+</section>
+
+<section class="bloque">
+  <h3>Fotos</h3>
+  @if (l.photos.length) {
+    <div class="fotos">
+      @for (foto of l.photos; track foto.id) {
+        @if (imagenVisible(foto.url)) {
+          <a [href]="foto.url" target="_blank" rel="noopener">
+            <img [src]="foto.url" alt="Foto del ejemplar" (error)="marcarImagenRota(foto.url)" />
+          </a>
+        } @else {
+          <span class="foto-rota">No disponible</span>
+        }
+      }
+    </div>
+  } @else {
+    <p class="bloque-vacio">Sin fotos.</p>
+  }
+</section>
+
+@if (l.status === 'hidden') {
+  <button type="button" class="boton-accion secundario" (click)="accion.emit('restaurar')">Restaurar libro</button>
+} @else if (l.status === 'delivered' || l.status === 'withdrawn') {
+  <p class="bloque-vacio">Este ejemplar ya no está en el catálogo.</p>
+} @else {
+  <button type="button" class="boton-accion" (click)="accion.emit('ocultar')">Ocultar libro</button>
+}
