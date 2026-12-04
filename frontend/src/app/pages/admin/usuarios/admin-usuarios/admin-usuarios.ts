@@ -16,7 +16,7 @@ import { AdminPaginacion } from '../../shared/admin-paginacion/admin-paginacion'
 @Component({
   imports: [AdminAvatar, AdminBuscador, AdminFiltro, AdminHeader, AdminPaginacion, ModalMotivo, UsuarioDetalle, DatePipe],
   selector: 'app-admin-usuarios',
-  styleUrl: './admin-usuarios.css',
+  styleUrls: ['../../shared/admin-pagina.css', './admin-usuarios.css'],
   templateUrl: './admin-usuarios.html',
 })
 export class AdminUsuarios {
