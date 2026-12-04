@@ -1,9 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, output, signal } from '@angular/core';
-import { AdminService } from '../../../core/admin.service';
-import { AdminUser, AdminUserDetail } from '../../../core/models';
-import { AdminAvatar } from '../admin-avatar/admin-avatar';
-import { estrellas, formatearValoracion } from '../admin-formato';
+import { AdminService } from '../../../../core/admin.service';
+import { AdminUser, AdminUserDetail } from '../../../../core/models';
+import { AdminAvatar } from '../../shared/admin-avatar/admin-avatar';
+import { estrellas, formatearValoracion } from '../../shared/admin-formato';
 
 @Component({
   imports: [DatePipe, AdminAvatar],

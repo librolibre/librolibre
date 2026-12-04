@@ -1,17 +1,17 @@
 import { DatePipe } from '@angular/common';
 import {HttpErrorResponse} from '@angular/common/http';
-import {AdminAvatar} from '../admin-avatar/admin-avatar';
+import {AdminAvatar} from '../../shared/admin-avatar/admin-avatar';
 import { Component, inject, signal } from '@angular/core';
-import { AdminService } from '../../../core/admin.service';
-import { AccountStatus, AdminUser, Paginated} from '../../../core/models';
-import {AdminHeader} from '../admin-header/admin-header';
-import {ModalMotivo} from '../modal-motivo/modal-motivo';
-import {formatearValoracion} from '../admin-formato';
-import { UsuarioDetalle } from '../usuario-detalle/usuario-detalle';
-import { AvisoService } from '../../../core/aviso.service';
-import { AdminBuscador } from '../admin-buscador/admin-buscador';
-import { AdminFiltro, OpcionFiltro } from '../admin-filtro/admin-filtro';
-import { AdminPaginacion } from '../admin-paginacion/admin-paginacion';
+import { AdminService } from '../../../../core/admin.service';
+import { AccountStatus, AdminUser, Paginated} from '../../../../core/models';
+import {AdminHeader} from '../../shared/admin-header/admin-header';
+import {ModalMotivo} from '../../shared/modal-motivo/modal-motivo';
+import {formatearValoracion} from '../../shared/admin-formato';
+import { UsuarioDetalle } from '../../usuarios/usuario-detalle/usuario-detalle';
+import { AvisoService } from '../../../../core/aviso.service';
+import { AdminBuscador } from '../../shared/admin-buscador/admin-buscador';
+import { AdminFiltro, OpcionFiltro } from '../../shared/admin-filtro/admin-filtro';
+import { AdminPaginacion } from '../../shared/admin-paginacion/admin-paginacion';
 
 @Component({
   imports: [AdminAvatar, AdminBuscador, AdminFiltro, AdminHeader, AdminPaginacion, ModalMotivo, UsuarioDetalle, DatePipe],

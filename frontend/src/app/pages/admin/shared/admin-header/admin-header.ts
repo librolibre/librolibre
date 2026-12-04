@@ -1,5 +1,5 @@
 import { Component, computed, inject, input} from '@angular/core';
-import {AuthService} from '../../../core/auth.service';
+import {AuthService} from '../../../../core/auth.service';
 
 @Component({
   imports: [],

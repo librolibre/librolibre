@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UsuarioDetalle } from './usuario-detalle';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { AdminUser } from '../../../core/models';
+import { AdminUser } from '../../../../core/models';
 
 const usuario: AdminUser = {
   id: 1,
