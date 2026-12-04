@@ -8,15 +8,20 @@ import {AdminHeader} from '../admin-header/admin-header';
 import {ModalMotivo} from '../modal-motivo/modal-motivo';
 import {formatearValoracion} from '../admin-formato';
 import { UsuarioDetalle } from '../usuario-detalle/usuario-detalle';
+import { AvisoService } from '../../../core/aviso.service';
+import { AdminBuscador } from '../admin-buscador/admin-buscador';
+import { AdminFiltro, OpcionFiltro } from '../admin-filtro/admin-filtro';
+import { AdminPaginacion } from '../admin-paginacion/admin-paginacion';
 
 @Component({
-  imports: [AdminAvatar, AdminHeader, ModalMotivo,UsuarioDetalle, DatePipe],
+  imports: [AdminAvatar, AdminBuscador, AdminFiltro, AdminHeader, AdminPaginacion, ModalMotivo, UsuarioDetalle, DatePipe],
   selector: 'app-admin-usuarios',
   styleUrl: './admin-usuarios.css',
   templateUrl: './admin-usuarios.html',
 })
 export class AdminUsuarios {
   private readonly admin = inject(AdminService);
+  private readonly avisos = inject(AvisoService);
 
   protected readonly busqueda = signal('');
   protected readonly estado = signal<AccountStatus | ''>('');
@@ -32,9 +37,13 @@ export class AdminUsuarios {
   protected readonly enviando = signal(false);
   protected readonly errorAccion = signal<string | null>(null);
 
+  protected readonly estados: OpcionFiltro[] = [
+    { valor: 'active', texto: 'Activo' },
+    { valor: 'suspended', texto: 'Suspendido' },
+  ];
+
   protected readonly valoracion = formatearValoracion;
 
-  private temporizadorBusqueda?: ReturnType<typeof setTimeout>;
 
   constructor() {
     this.cargar();
@@ -66,12 +75,9 @@ export class AdminUsuarios {
 
 
   protected buscar(texto: string): void {
-    this.busqueda.set(texto.trim());
-    clearTimeout(this.temporizadorBusqueda);
-    this.temporizadorBusqueda = setTimeout(() => {
-      this.pagina.set(1);
-      this.cargar();
-    }, 300);
+    this.busqueda.set(texto);
+    this.pagina.set(1);
+    this.cargar();
   }
 
   protected filtrarEstado(valor: string): void {
@@ -111,6 +117,11 @@ export class AdminUsuarios {
     peticion.subscribe({
       next: () => {
         this.enviando.set(false);
+        this.avisos.exito(
+          accion === 'suspender'
+            ? `Cuenta de ${usuario.username} suspendida correctamente.`
+            : `Cuenta de ${usuario.username} reactivada correctamente.`,
+        );
         this.accion.set(null);
         this.cargar();
       },

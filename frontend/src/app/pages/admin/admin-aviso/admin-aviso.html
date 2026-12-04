@@ -1,0 +1,5 @@
+@if (avisos.actual(); as aviso) {
+  <div class="aviso" [class.error]="aviso.tipo === 'error'" role="status">
+    {{ aviso.tipo === 'exito' ? '✓' : '⚠' }} {{ aviso.texto }}
+  </div>
+}

@@ -1,0 +1,22 @@
+.paginacion {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: 0.8rem;
+}
+
+.paginacion button {
+  padding: 6px 12px;
+  border: 1px solid #5e8a57;
+  border-radius: 6px;
+  background: #fff;
+  color: #5e8a57;
+  cursor: pointer;
+}
+
+.paginacion button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
