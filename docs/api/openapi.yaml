@@ -140,8 +140,12 @@ paths:
         - name: isbn
           in: path
           required: true
-          description: ISBN-10 o ISBN-13, sin guiones.
-          schema: { type: string, pattern: '^(\d{9}[\dX]|\d{13})$', example: '9788420412146' }
+          # description: ISBN-10 o ISBN-13, sin guiones.
+          # schema: { type: string, pattern: '^(\d{9}[\dX]|\d{13})$', example: '9788420412146' }
+          description: |
+            ISBN-10 o ISBN-13. Se aceptan guiones y espacios (se eliminan) y la `x` minúscula final
+            (se convierte en `X`). Después se comprueba el dígito de control; si no es válido, `422`.
+          schema: { type: string, example: '978-84-204-1214-6' }
       responses:
         '200':
           description: Resultado de la búsqueda.
@@ -229,7 +233,10 @@ paths:
     post:
       tags: [My books]
       summary: Añadir fotos a la ficha de un libro
-      description: Se pueden subir hasta 5 fotos de un libro.
+      # description: Se pueden subir hasta 5 fotos de un libro.
+      description: |
+        Se pueden subir hasta 5 fotos de un libro en total, contando las que ya tiene; si se pasa, `422`.
+        JPG o PNG, hasta 2 MB cada una. Solo el propietario (`403`).
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       requestBody:
         required: true
