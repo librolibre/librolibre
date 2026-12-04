@@ -10,9 +10,11 @@ import {formatearValoracion} from '../admin-formato';
 import { UsuarioDetalle } from '../usuario-detalle/usuario-detalle';
 import { AvisoService } from '../../../core/aviso.service';
 import { AdminBuscador } from '../admin-buscador/admin-buscador';
+import { AdminFiltro, OpcionFiltro } from '../admin-filtro/admin-filtro';
+import { AdminPaginacion } from '../admin-paginacion/admin-paginacion';
 
 @Component({
-  imports: [AdminAvatar, AdminBuscador, AdminHeader, ModalMotivo,UsuarioDetalle, DatePipe],
+  imports: [AdminAvatar, AdminBuscador, AdminFiltro, AdminHeader, AdminPaginacion, ModalMotivo, UsuarioDetalle, DatePipe],
   selector: 'app-admin-usuarios',
   styleUrl: './admin-usuarios.css',
   templateUrl: './admin-usuarios.html',
@@ -34,6 +36,11 @@ export class AdminUsuarios {
   protected readonly accion = signal<'suspender' | 'reactivar' | null>(null);
   protected readonly enviando = signal(false);
   protected readonly errorAccion = signal<string | null>(null);
+
+  protected readonly estados: OpcionFiltro[] = [
+    { valor: 'active', texto: 'Activo' },
+    { valor: 'suspended', texto: 'Suspendido' },
+  ];
 
   protected readonly valoracion = formatearValoracion;
 

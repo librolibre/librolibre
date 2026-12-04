@@ -22,23 +22,6 @@
   margin-bottom: 28px;
 }
 
-.estado {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
-  color: #555;
-}
-
-.estado select {
-  min-width: 120px;
-  padding: 8px 10px;
-  border: 1px solid #c9c9c9;
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
-}
-
 .tabla-contenedor {
   overflow-x: auto;
   border-radius: 8px;
@@ -123,27 +106,4 @@
 .error {
   color: #8a2b2b;
   font-size: 0.8rem;
-}
-
-.paginacion {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  margin-top: 16px;
-  font-size: 0.8rem;
-}
-
-.paginacion button {
-  padding: 6px 12px;
-  border: 1px solid #5e8a57;
-  border-radius: 6px;
-  background: #fff;
-  color: #5e8a57;
-  cursor: pointer;
-}
-
-.paginacion button:disabled {
-  opacity: 0.4;
-  cursor: default;
 }

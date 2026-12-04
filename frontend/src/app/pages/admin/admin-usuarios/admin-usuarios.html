@@ -7,15 +7,7 @@
   <section class="listado">
     <div class="filtros">
       <app-admin-buscador placeholder="Buscar por nombre o email" (buscar)="buscar($event)" />
-
-      <label class="estado">
-        Estado
-        <select #filtro (change)="filtrarEstado(filtro.value)">
-          <option value="">Todos</option>
-          <option value="active">Activo</option>
-          <option value="suspended">Suspendido</option>
-        </select>
-      </label>
+      <app-admin-filtro [opciones]="estados" (cambiar)="filtrarEstado($event)" />
     </div>
 
     <div class="tabla-contenedor">
@@ -69,19 +61,7 @@
       <p class="error">{{ error() }}</p>
     }
 
-    @if (meta(); as m) {
-      @if (m.last_page > 1) {
-        <nav class="paginacion">
-          <button type="button" [disabled]="m.current_page === 1" (click)="irAPagina(m.current_page - 1)">
-            ← Anterior
-          </button>
-          <span>Página {{ m.current_page }} de {{ m.last_page }}</span>
-          <button type="button" [disabled]="m.current_page === m.last_page" (click)="irAPagina(m.current_page + 1)">
-            Siguiente →
-          </button>
-        </nav>
-      }
-    }
+    <app-admin-paginacion [meta]="meta()" (irA)="irAPagina($event)" />
   </section>
  @if (seleccionado(); as usuario) {
     <app-usuario-detalle
