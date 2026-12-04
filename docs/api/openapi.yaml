@@ -97,15 +97,20 @@ paths:
       parameters:
         - name: status
           in: query
-          schema: { $ref: '#/components/schemas/BookStatus' }
+          # schema: { $ref: '#/components/schemas/BookStatus' }
+          description: Solo los libros en este estado. `withdrawn` no se acepta (422) porque los retirados nunca aparecen.
+          schema:
+            type: string
+            enum: [available, locked, reserved, delivered, paused, hidden]
         - $ref: '#/components/parameters/Page'
       responses:
         '200':
-          description: Mis libros (no incluye los retirados).
+          description: Mis libros (no incluye los retirados), del más reciente al más antiguo.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PaginatedBooks' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
 
   # ------------------------------------------------------------------ Users
   # /users/{user} ya está programado: lo documenta Scramble (#27).
@@ -185,7 +190,11 @@ paths:
     put:
       tags: [My books]
       summary: Editar la ficha de un libro
-      description: Solo el propietario del libro puede editar su ficha (RF-12).
+      # description: Solo el propietario del libro puede editar su ficha (RF-12).
+      description: >-
+        Solo el propietario del libro puede editar su ficha (RF-12). PUT sustituye la ficha entera: un campo
+        que no se envía se vacía, y las categorías y defectos enviados son las listas nuevas. El estado no cambia.
+        Un libro `withdrawn` o `delivered` no se puede editar (409 `INVALID_STATUS`).
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       requestBody:
         required: true
@@ -197,37 +206,51 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
     delete:
       tags: [My books]
       summary: Retirar un libro
-      description: Pasa a `withdrawn` (estado final). No se permite retirar el libro de la lista
-                   si está reservado en un intercambio aceptado.
+      # description: Pasa a `withdrawn` (estado final). No se permite retirar el libro de la lista
+      #              si está reservado en un intercambio aceptado.
+      description: >-
+        Pasa a `withdrawn` (estado final; la fila no se borra y el libro deja de aparecer en todas las listas).
+        Un libro `reserved` en un intercambio aceptado no se puede retirar (409 `BOOK_RESERVED`), y uno ya
+        `withdrawn` o `delivered` tampoco (409 `INVALID_STATUS`).
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       responses:
         '204': { description: Libro retirado. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /books/{book}/pause:
     post:
       tags: [My books]
       summary: Pausar un libro (es decir parar temporalmente la disponibilidad de un libro)
+      description: >-
+        Solo un libro `available`: pasa a `paused` y deja de aparecer en el catálogo hasta que se reactive.
+        Desde cualquier otro estado, 409 `INVALID_STATUS`.
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       responses:
         '200': { $ref: '#/components/responses/BookOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /books/{book}/resume:
     post:
       tags: [My books]
       summary: Reactivar un libro pausado
+      description: >-
+        Solo un libro `paused`: vuelve a `available`. Desde cualquier otro estado, 409 `INVALID_STATUS`;
+        un libro `hidden` lo restaura un administrador, no su propietario.
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       responses:
         '200': { $ref: '#/components/responses/BookOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /books/{book}/photos:
     post:
