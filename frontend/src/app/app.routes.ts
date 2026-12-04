@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin.guard';
 import { authGuard } from './core/auth.guard';
-import { AdminLayout } from './pages/admin/admin-layout/admin-layout';
-import { AdminUsuarios } from './pages/admin/admin-usuarios/admin-usuarios';
+import { AdminLayout } from './pages/admin/layout/admin-layout/admin-layout';
+import { AdminUsuarios } from './pages/admin/usuarios/admin-usuarios/admin-usuarios';
 import { AuthCallback } from './pages/auth-callback/auth-callback';
 import { HomeComponent } from './pages/home-component/home-component';
 import { LoginComponent } from './pages/login-component/login-component';

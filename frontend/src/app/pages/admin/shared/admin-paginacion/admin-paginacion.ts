@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import {Paginated} from '../../../core/models';
+import {Paginated} from '../../../../core/models';
 
 @Component({
   imports: [],

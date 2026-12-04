@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { AvisoService } from '../../../core/aviso.service';
+import { AvisoService } from '../../../../core/aviso.service';
 
 @Component({
   selector: 'app-admin-aviso',

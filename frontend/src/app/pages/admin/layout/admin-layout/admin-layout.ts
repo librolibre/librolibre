@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
-import { AdminAviso } from '../admin-aviso/admin-aviso';
+import { AdminAviso } from '../../shared/admin-aviso/admin-aviso';
 
 
 /**Panel Admin sidebar black colour */
