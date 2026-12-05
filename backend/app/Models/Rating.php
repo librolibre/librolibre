@@ -10,6 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 // offer_id, user_rater_id and user_rated_id are set by our code, never by the request.
+/**
+ * Not a column: Rating::withIsPublished() adds it to each rating (RN-13).
+ *
+ * @property-read bool|null $is_published
+ */
 #[Fillable(['score', 'comment'])]
 class Rating extends Model
 {
@@ -35,16 +40,19 @@ class Rating extends Model
         $query->select('ratings.*')->selectRaw(self::RATED_BACK.' as is_published');
     }
 
+    /** @return BelongsTo<Offer, $this> */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(Offer::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function rater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_rater_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function rated(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_rated_id');

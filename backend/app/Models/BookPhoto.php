@@ -14,6 +14,7 @@ class BookPhoto extends Model
     /** @use HasFactory<BookPhotoFactory> */
     use HasFactory;
 
+    /** @return BelongsTo<Book, $this> */
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class);

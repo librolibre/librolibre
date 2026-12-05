@@ -1,0 +1,17 @@
+# Larastan (PHPStan + Laravel): static analysis, finds errors without running the code (#118).
+# Run it with: vendor/bin/phpstan analyse   (it also runs in CI, job "Backend (Laravel)")
+includes:
+    - vendor/larastan/larastan/extension.neon
+    # The errors that already existed when Larastan was added (mostly in the stubs). They are ignored so only
+    # new code is checked. When you fix one, regenerate it: vendor/bin/phpstan analyse --generate-baseline
+    - phpstan-baseline.neon
+
+parameters:
+    paths:
+        - app/
+        - routes/
+        - database/
+
+    # 0 (lax) to 10 (strict). 5 catches unknown methods and properties, undefined variables and wrong
+    # argument types without asking for a type on everything. It can go up later (6, 7…)
+    level: 5

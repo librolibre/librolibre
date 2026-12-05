@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['code', 'name'])]
 class BindingType extends Model
 {
+    /** @return HasMany<Book, $this> */
     public function books(): HasMany
     {
         return $this->hasMany(Book::class);

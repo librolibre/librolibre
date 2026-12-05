@@ -72,8 +72,29 @@ php artisan serve
 ```bash
 php artisan serve                 # arrancar la API en http://localhost:8000
 php artisan test                  # tests
+vendor/bin/phpstan analyse        # análisis estático (Larastan), lo mismo que comprueba la CI
 php artisan migrate:fresh --seed  # rehacer la base de datos LOCAL desde cero
 ```
+
+## Análisis estático: Larastan (#118)
+
+Larastan (PHPStan para Laravel) lee el código sin ejecutarlo y encuentra errores que los tests no ven si
+ninguno pasa por esa línea: un método que no existe, una variable sin definir, un argumento del tipo
+equivocado… La CI lo ejecuta en cada PR (job «Backend (Laravel)») y falla si encuentra alguno.
+
+```bash
+composer install                                   # la primera vez, o si cambió composer.lock
+vendor/bin/phpstan analyse --memory-limit=1G       # sin errores = OK
+```
+
+- **Configuración:** `phpstan.neon` (carpetas `app/`, `routes/` y `database/`, nivel 5 de 0 a 10).
+- **Baseline:** `phpstan-baseline.neon` tiene los errores que ya existían y que son falsos positivos (código
+  correcto que Larastan no sabe interpretar). Se ignoran para que solo se revise el código nuevo. Si arreglas
+  uno, o si hay que añadir otro falso positivo, regenérala con
+  `vendor/bin/phpstan analyse --memory-limit=1G --generate-baseline` y revisa el cambio antes de subirlo.
+- **Relaciones de los modelos:** cada relación lleva su tipo, por ejemplo `/** @return BelongsTo<User, $this> */`.
+  Así Larastan sabe que `$book->user` es un `User`. Si no, cree que es un `Model` cualquiera y da errores falsos
+  en todo lo que lo usa. Al crear una relación nueva, añade esa línea.
 
 ## Datos de prueba (#14)
 

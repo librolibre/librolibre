@@ -46,6 +46,7 @@ class User extends Authenticatable
         ];
     }
 
+    /** @return BelongsTo<Profile, $this> */
     public function profile(): BelongsTo
     {
         return $this->belongsTo(Profile::class);
@@ -58,29 +59,34 @@ class User extends Authenticatable
         return $this->profile?->code === 'admin';
     }
 
+    /** @return BelongsToMany<Language, $this> */
     public function languages(): BelongsToMany
     {
         return $this->belongsToMany(Language::class);
     }
 
+    /** @return HasMany<Book, $this> */
     public function books(): HasMany
     {
         return $this->hasMany(Book::class);
     }
 
     // Offers this user has sent
+    /** @return HasMany<Offer, $this> */
     public function offers(): HasMany
     {
         return $this->hasMany(Offer::class, 'requester_id');
     }
 
     // Users this user has blocked
+    /** @return BelongsToMany<User, $this> */
     public function blockedUsers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'blocks', 'user_blocker_id', 'user_blocked_id')->withTimestamps();
     }
 
     // Ratings other users have given to this user
+    /** @return HasMany<Rating, $this> */
     public function ratingsReceived(): HasMany
     {
         return $this->hasMany(Rating::class, 'user_rated_id');
@@ -88,18 +94,21 @@ class User extends Authenticatable
 
     // The ratings received that are public (RN-13): what profiles, books and GET /me show.
     // The admin panel still uses ratingsReceived (all of them)
+    /** @return HasMany<Rating, $this> */
     public function publishedRatingsReceived(): HasMany
     {
         return $this->ratingsReceived()->published();
     }
 
     // Actions this admin has taken in the admin panel (admin_actions.admin_id)
+    /** @return HasMany<AdminAction, $this> */
     public function adminActions(): HasMany
     {
         return $this->hasMany(AdminAction::class, 'admin_id');
     }
 
     // Acciones de administración sobre esta cuenta - Laurence
+    /** @return HasMany<AdminAction, $this> */
     public function actionsReceived(): HasMany
     {
         return $this->hasMany(AdminAction::class, 'target_id')

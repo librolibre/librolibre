@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 #[Fillable(['code', 'name'])]
 class Defect extends Model
 {
+    /** @return BelongsToMany<Book, $this> */
     public function books(): BelongsToMany
     {
         return $this->belongsToMany(Book::class);
