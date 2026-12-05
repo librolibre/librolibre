@@ -27,12 +27,14 @@ class Message extends Model
         ];
     }
 
+    /** @return BelongsTo<Offer, $this> */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(Offer::class);
     }
 
     // null for system cards (accepted, counteroffer...)
+    /** @return BelongsTo<User, $this> */
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_sender_id');

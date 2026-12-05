@@ -12,6 +12,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // user_id and status are not fillable: they are set by our code, never by the request.
+/**
+ * Not a column: the catalogue selects it and the detail page sets it (km to the viewer, null without a location).
+ *
+ * @property float|string|null $distance_km
+ */
 #[Fillable([
     'title',
     'author',
@@ -81,37 +86,44 @@ class Book extends Model
         ]);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Language, $this> */
     public function language(): BelongsTo
     {
         return $this->belongsTo(Language::class);
     }
 
+    /** @return BelongsTo<BindingType, $this> */
     public function bindingType(): BelongsTo
     {
         return $this->belongsTo(BindingType::class);
     }
 
     // Column is condition_id, not book_condition_id
+    /** @return BelongsTo<BookCondition, $this> */
     public function condition(): BelongsTo
     {
         return $this->belongsTo(BookCondition::class, 'condition_id');
     }
 
+    /** @return BelongsToMany<Category, $this> */
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class);
     }
 
+    /** @return BelongsToMany<Defect, $this> */
     public function defects(): BelongsToMany
     {
         return $this->belongsToMany(Defect::class);
     }
 
+    /** @return HasMany<BookPhoto, $this> */
     public function photos(): HasMany
     {
         return $this->hasMany(BookPhoto::class)->orderBy('position');

@@ -1,0 +1,25 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Using nullsafe property access on non\-nullable type App\\Models\\User\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/CatalogController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Rating\:\:\$average\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OwnUserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Rating\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OwnUserResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withExchangesCount\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Book.php
