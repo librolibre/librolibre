@@ -1,0 +1,13 @@
+@if (meta(); as m) {
+  @if (m.last_page > 1) {
+    <nav class="paginacion">
+      <button type="button" [disabled]="m.current_page === 1" (click)="irA.emit(m.current_page - 1)">
+        ← Anterior
+      </button>
+      <span>Página {{ m.current_page }} de {{ m.last_page }}</span>
+      <button type="button" [disabled]="m.current_page === m.last_page" (click)="irA.emit(m.current_page + 1)">
+        Siguiente →
+      </button>
+    </nav>
+  }
+}

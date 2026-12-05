@@ -23,7 +23,9 @@ class OwnUserResource extends JsonResource
     {
         // $averageRating = $this->ratingsReceived()->avg('score');
         // Media y número de valoraciones en una sola consulta - Laurence
-        $ratings = $this->ratingsReceived()->selectRaw('avg(score) as average, count(*) as total')->first();
+        // $ratings = $this->ratingsReceived()->selectRaw('avg(score) as average, count(*) as total')->first();
+        // Solo las publicadas (RN-13): las mismas que ven los demás en mi perfil público - Laurence
+        $ratings = $this->publishedRatingsReceived()->selectRaw('avg(score) as average, count(*) as total')->first();
         $averageRating = $ratings->average;
         // The photos disk comes from config (public locally, a bucket in production)
         /** @var FilesystemAdapter $photosDisk */

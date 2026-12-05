@@ -1,0 +1,27 @@
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  --tam: 26px;
+}
+
+.nombre {
+  font-weight: 600;
+}
+
+.email {
+  word-break: break-all;
+}
+
+.badge.activo {
+  background: #e6efe4;
+  color: #2f5d2a;
+}
+
+.badge.suspendido {
+  background: #f6dede;
+  color: #8a2b2b;
+}

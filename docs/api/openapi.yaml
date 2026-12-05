@@ -97,15 +97,20 @@ paths:
       parameters:
         - name: status
           in: query
-          schema: { $ref: '#/components/schemas/BookStatus' }
+          # schema: { $ref: '#/components/schemas/BookStatus' }
+          description: Solo los libros en este estado. `withdrawn` no se acepta (422) porque los retirados nunca aparecen.
+          schema:
+            type: string
+            enum: [available, locked, reserved, delivered, paused, hidden]
         - $ref: '#/components/parameters/Page'
       responses:
         '200':
-          description: Mis libros (no incluye los retirados).
+          description: Mis libros (no incluye los retirados), del más reciente al más antiguo.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PaginatedBooks' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
 
   # ------------------------------------------------------------------ Users
   # /users/{user} ya está programado: lo documenta Scramble (#27).
@@ -113,7 +118,10 @@ paths:
     get:
       tags: [Users]
       summary: Ver las valoraciones publicadas de otros usuarios
-      description: Solo las publicadas (RN-13).
+      # description: Solo las publicadas (RN-13).
+      description: >-
+        Solo las publicadas (RN-13): las dos partes del intercambio se han valorado. De la más reciente a la más
+        antigua, 20 por página. 404 si la cuenta está eliminada o si ese usuario me ha bloqueado, como su perfil.
       security:
         - {}
         - sanctum: []
@@ -175,6 +183,10 @@ paths:
     get:
       tags: [Catalog]
       summary: Ver la ficha de un libro
+      description: >-
+        RF-15. Un libro oculto (`hidden`) o retirado (`withdrawn`) solo lo ve su propietario; también es 404 si el
+        propietario está suspendido o me ha bloqueado. Los demás estados se ven, con su `status` (el front decide si
+        se puede pedir). Con sesión iniciada trae `distance_km` (`null` si alguno de los dos no tiene ubicación).
       security:
         - {}
         - sanctum: []
@@ -185,7 +197,11 @@ paths:
     put:
       tags: [My books]
       summary: Editar la ficha de un libro
-      description: Solo el propietario del libro puede editar su ficha (RF-12).
+      # description: Solo el propietario del libro puede editar su ficha (RF-12).
+      description: >-
+        Solo el propietario del libro puede editar su ficha (RF-12). PUT sustituye la ficha entera: un campo
+        que no se envía se vacía, y las categorías y defectos enviados son las listas nuevas. El estado no cambia.
+        Un libro `withdrawn` o `delivered` no se puede editar (409 `INVALID_STATUS`).
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       requestBody:
         required: true
@@ -197,43 +213,60 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
     delete:
       tags: [My books]
       summary: Retirar un libro
-      description: Pasa a `withdrawn` (estado final). No se permite retirar el libro de la lista
-                   si está reservado en un intercambio aceptado.
+      # description: Pasa a `withdrawn` (estado final). No se permite retirar el libro de la lista
+      #              si está reservado en un intercambio aceptado.
+      description: >-
+        Pasa a `withdrawn` (estado final; la fila no se borra y el libro deja de aparecer en todas las listas).
+        Un libro `reserved` en un intercambio aceptado no se puede retirar (409 `BOOK_RESERVED`), y uno ya
+        `withdrawn` o `delivered` tampoco (409 `INVALID_STATUS`).
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       responses:
         '204': { description: Libro retirado. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /books/{book}/pause:
     post:
       tags: [My books]
       summary: Pausar un libro (es decir parar temporalmente la disponibilidad de un libro)
+      description: >-
+        Solo un libro `available`: pasa a `paused` y deja de aparecer en el catálogo hasta que se reactive.
+        Desde cualquier otro estado, 409 `INVALID_STATUS`.
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       responses:
         '200': { $ref: '#/components/responses/BookOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /books/{book}/resume:
     post:
       tags: [My books]
       summary: Reactivar un libro pausado
+      description: >-
+        Solo un libro `paused`: vuelve a `available`. Desde cualquier otro estado, 409 `INVALID_STATUS`;
+        un libro `hidden` lo restaura un administrador, no su propietario.
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       responses:
         '200': { $ref: '#/components/responses/BookOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /books/{book}/photos:
     post:
       tags: [My books]
       summary: Añadir fotos a la ficha de un libro
-      description: Se pueden subir hasta 5 fotos de un libro.
+      # description: Se pueden subir hasta 5 fotos de un libro.
+      description: |
+        Se pueden subir hasta 5 fotos de un libro en total, contando las que ya tiene; si se pasa, `422`.
+        JPG o PNG, hasta 2 MB cada una. Solo el propietario (`403`).
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       requestBody:
         required: true
@@ -298,9 +331,11 @@ paths:
         - { name: is_donation, in: query, description: '`true`: solo libros que se pueden pedir en donación.', schema: { type: boolean } }
         - { name: year_min, in: query, schema: { type: integer, example: 1990 } }
         - { name: year_max, in: query, schema: { type: integer, example: 2026 } }
-        - { name: max_distance, in: query, description: 'En km. Requiere ubicación en el perfil.', schema: { type: number, example: 5 } }
+        # - { name: max_distance, in: query, description: 'En km. Requiere ubicación en el perfil.', schema: { type: number, example: 5 } }
+        - { name: max_distance, in: query, description: 'En km. Sin ubicación en el perfil se ignora (CU-04, 1a).', schema: { type: number, example: 5 } }
         - name: sort
           in: query
+          description: Sin ubicación en el perfil (o sin sesión), `distance` ordena por `newest` (CU-04, 1a).
           schema: { type: string, enum: [distance, newest, title], default: newest }
         - $ref: '#/components/parameters/Page'
       responses:

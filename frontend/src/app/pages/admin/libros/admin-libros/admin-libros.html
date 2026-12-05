@@ -1,0 +1,110 @@
+<app-admin-header
+  titulo="Libros"
+  subtitulo="Busca ejemplares publicados y oculta los que no sean adecuados."
+/>
+
+<div class="pagina" [class.con-detalle]="seleccionado()">
+  <section class="listado">
+    <div class="filtros">
+      <app-admin-buscador placeholder="Buscar por título, autor o propietario" (buscar)="buscar($event)" />
+      <app-admin-filtro [opciones]="estados" (cambiar)="filtrarEstado($event)" />
+    </div>
+
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Libro</th>
+            <th>Propietario</th>
+            <th>Estado</th>
+            <th>Publicado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (libro of libros(); track libro.id) {
+            <tr (click)="seleccionar(libro)" [class.seleccionada]="seleccionado()?.id === libro.id">
+              <td>
+                <div class="libro">
+                  @if (portadaVisible(libro.cover_image_url)) {
+                    <img
+                      class="portada"
+                      [src]="libro.cover_image_url"
+                      alt=""
+                      (error)="marcarPortadaRota(libro.cover_image_url)"
+                    />
+                  } @else {
+                    <span class="portada"></span>
+                  }
+                  <div>
+                    <p class="titulo">{{ libro.title }}</p>
+                    <p class="autor">{{ libro.author }}</p>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="propietario">
+                  <app-admin-avatar class="avatar" [nombre]="libro.owner.username" [foto]="libro.owner.photo_url" />
+                  {{ libro.owner.username }}
+                </div>
+              </td>
+              <td>
+                <span class="badge" [class]="'badge estado-' + libro.status">
+                  {{ nombresEstado[libro.status] }}
+                </span>
+              </td>
+              <td>{{ libro.created_at | date: 'dd/MM/yyyy' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="vacio">
+                {{ cargando() ? 'Cargando…' : 'No hay libros con esos filtros.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <app-admin-paginacion [meta]="meta()" (irA)="irAPagina($event)" />
+  </section>
+
+  @if (seleccionado(); as libro) {
+    <app-libro-detalle [libro]="libro" (cerrar)="cerrarDetalle()" (accion)="accion.set($event)" />
+  }
+</div>
+
+@if (seleccionado(); as libro) {
+  @if (accion() === 'ocultar') {
+    <app-modal-motivo
+      titulo="¿Ocultar «{{ libro.title }}»?"
+      [texto]="
+        libro.status === 'reserved'
+          ? 'Este ejemplar está reservado en un intercambio aceptado: ocultarlo cancelará ese intercambio y se avisará a las dos partes.'
+          : 'Dejará de verse en el catálogo, se cancelarán sus solicitudes en curso y su propietario recibirá un aviso con el motivo.'
+      "
+      textoBoton="Ocultar libro"
+      [peligro]="true"
+      [enviando]="enviando()"
+      [error]="errorAccion()"
+      (confirmar)="confirmarAccion($event)"
+      (cancelar)="cancelarAccion()"
+    />
+  }
+
+  @if (accion() === 'restaurar') {
+    <app-modal-motivo
+      titulo="¿Restaurar «{{ libro.title }}»?"
+      texto="Volverá a verse en el catálogo y se avisará a su propietario."
+      textoBoton="Restaurar libro"
+      [pideMotivo]="false"
+      [enviando]="enviando()"
+      [error]="errorAccion()"
+      (confirmar)="confirmarAccion($event)"
+      (cancelar)="cancelarAccion()"
+    />
+  }
+}

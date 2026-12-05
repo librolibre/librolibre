@@ -77,7 +77,15 @@ class MeTest extends TestCase
                 'book_requested_id' => Book::factory()->create(['user_id' => $user->id])->id,
                 'offer_status_id' => $completed->id,
             ]);
-            Rating::factory()->create(['offer_id' => $offer->id, 'score' => $score]);
+            // Rating::factory()->create(['offer_id' => $offer->id, 'score' => $score]);
+            // Una valoración solo se publica cuando las dos partes han valorado (RN-13) - Laurence
+            $rating = Rating::factory()->create(['offer_id' => $offer->id, 'score' => $score]);
+            Rating::factory()->create([
+                'offer_id' => $offer->id,
+                'user_rater_id' => $user->id,
+                'user_rated_id' => $rating->user_rater_id,
+                'score' => 5,
+            ]);
         }
         // A pending offer is not a completed exchange
         Offer::factory()->create(['book_requested_id' => Book::factory()->create(['user_id' => $user->id])->id]);

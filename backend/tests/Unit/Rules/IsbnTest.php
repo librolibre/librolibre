@@ -67,4 +67,24 @@ class IsbnTest extends TestCase
         $errors = $this->errorsRaised($isbn);
         $this->assertCount(1, $errors);
     }
+
+    /** @return array<string, array{string, string}> */
+    public static function isbnsToNormalize(): array
+    {
+        return [
+            'already clean' => ['9788420412146', '9788420412146'],
+            'hyphens' => ['978-84-204-1214-6', '9788420412146'],
+            'spaces' => ['978 84 204 1214 6', '9788420412146'],
+            'lowercase x' => ['0-8044-2957-x', '080442957X'],
+            // Only hyphens and spaces: anything else is left for the rule to reject
+            'dots are kept' => ['978.84.204.1214.6', '978.84.204.1214.6'],
+        ];
+    }
+
+    /** normalize() removes hyphens and spaces and uppercases the x, nothing else. */
+    #[DataProvider('isbnsToNormalize')]
+    public function test_normalize(string $isbn, string $expected): void
+    {
+        $this->assertSame($expected, Isbn::normalize($isbn));
+    }
 }

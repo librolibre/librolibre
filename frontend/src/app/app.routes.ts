@@ -1,8 +1,9 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin.guard';
 import { authGuard } from './core/auth.guard';
-import { AdminLayout } from './pages/admin/admin-layout/admin-layout';
-import { AdminUsuarios } from './pages/admin/admin-usuarios/admin-usuarios';
+import { AdminLayout } from './pages/admin/layout/admin-layout/admin-layout';
+import { AdminUsuarios } from './pages/admin/usuarios/admin-usuarios/admin-usuarios';
+import { AdminLibros } from './pages/admin/libros/admin-libros/admin-libros';
 import { AuthCallback } from './pages/auth-callback/auth-callback';
 import { CatalogoComponent } from './pages/catalogo/catalogo';
 import { HomeComponent } from './pages/home-component/home-component';
@@ -22,6 +23,7 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'usuarios', pathMatch: 'full' },
       { path: 'usuarios', component: AdminUsuarios },
+      { path: 'libros', component: AdminLibros },
     ],
   },
   {

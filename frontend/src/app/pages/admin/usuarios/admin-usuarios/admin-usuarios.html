@@ -1,0 +1,100 @@
+<app-admin-header
+    titulo="Usuarios"
+    subtitulo="Busca cuentas, revisa su actividad y suspende o reactiva"
+/>
+
+<div class="pagina" [class.con-detalle]="seleccionado()">
+  <section class="listado">
+    <div class="filtros">
+      <app-admin-buscador placeholder="Buscar por nombre o email" (buscar)="buscar($event)" />
+      <app-admin-filtro [opciones]="estados" (cambiar)="filtrarEstado($event)" />
+    </div>
+
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Email</th>
+            <th>Alta</th>
+            <th>Estado</th>
+            <th>Libros</th>
+            <th>Valoración</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (usuario of usuarios(); track usuario.id) {
+            <tr
+              (click)="seleccionar(usuario)"
+              [class.seleccionada]="seleccionado()?.id === usuario.id"
+            >
+              <td>
+                <div class="usuario">
+                  <app-admin-avatar class="avatar" [nombre]="usuario.username" [foto]="usuario.photo_url" />
+                  <span class="nombre">{{ usuario.username }}</span>
+                </div>
+              </td>
+              <td class="email">{{ usuario.email }}</td>
+              <td>{{ usuario.created_at | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                @if (usuario.status === 'active') {
+                  <span class="badge activo">✓ Activo</span>
+                } @else {
+                  <span class="badge suspendido">⊘ Suspendido</span>
+                }
+              </td>
+              <td>{{ usuario.books_count }}</td>
+              <td>★ {{ valoracion(usuario.average_rating) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="vacio">
+                {{ cargando() ? 'Cargando…' : 'No hay usuarios con esos filtros.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <app-admin-paginacion [meta]="meta()" (irA)="irAPagina($event)" />
+  </section>
+ @if (seleccionado(); as usuario) {
+    <app-usuario-detalle
+      [usuario]="usuario"
+      (cerrar)="cerrarDetalle()"
+      (accion)="accion.set($event)"
+    />
+  }
+</div>
+
+@if (seleccionado(); as usuario) {
+  @if (accion() === 'suspender') {
+    <app-modal-motivo
+      titulo="¿Suspender a {{ usuario.username }}?"
+      texto="No podrá iniciar sesión y se cerrarán todas sus sesiones abiertas. El motivo quedará registrado."
+      textoBoton="Suspender cuenta"
+      [peligro]="true"
+      [enviando]="enviando()"
+      [error]="errorAccion()"
+      (confirmar)="confirmarAccion($event)"
+      (cancelar)="cancelarAccion()"
+    />
+  }
+
+  @if (accion() === 'reactivar') {
+    <app-modal-motivo
+      titulo="¿Reactivar a {{ usuario.username }}?"
+      texto="Podrá volver a iniciar sesión con Google y sus strikes volverán a 0. El motivo quedará registrado."
+      textoBoton="Reactivar cuenta"
+      [enviando]="enviando()"
+      [error]="errorAccion()"
+      (confirmar)="confirmarAccion($event)"
+      (cancelar)="cancelarAccion()"
+    />
+  }
+}
