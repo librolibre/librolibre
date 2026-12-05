@@ -1288,10 +1288,30 @@ components:
         # cover_image_url: { type: [string, 'null'], format: uri }
         cover_url: { type: [string, 'null'], format: uri }
         categories: { type: array, items: { $ref: '#/components/schemas/Category' } }
-        language: { type: string }
-        binding_type: { $ref: '#/components/schemas/BindingType' }
-        condition: { $ref: '#/components/schemas/BookCondition' }
-        defects: { type: array, items: { $ref: '#/components/schemas/Defect' } }
+        # language: { type: string }
+        # binding_type: { $ref: '#/components/schemas/BindingType' }
+        # condition: { $ref: '#/components/schemas/BookCondition' }
+        # defects: { type: array, items: { $ref: '#/components/schemas/Defect' } }
+        # Código y nombre en español, como las categorías: el front muestra el nombre de la base de datos.
+        # Al publicar o editar (BookInput) y en los filtros se siguen enviando solo los códigos.
+        language: { $ref: '#/components/schemas/Language' }
+        binding_type:
+          type: object
+          properties:
+            code: { $ref: '#/components/schemas/BindingType' }
+            name: { type: string, example: Tapa blanda }
+        condition:
+          type: object
+          properties:
+            code: { $ref: '#/components/schemas/BookCondition' }
+            name: { type: string, example: Muy bueno }
+        defects:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { $ref: '#/components/schemas/Defect' }
+              name: { type: string, example: Subrayado o resaltado }
         is_donation: { type: boolean }
         notes: { type: [string, 'null'] }
         photos:

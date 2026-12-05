@@ -139,15 +139,24 @@ class StoreBookTest extends TestCase
             ->assertJsonPath('data.dimensions', '24 x 16 cm')
             ->assertJsonPath('data.weight', 1350.5)
             ->assertJsonPath('data.cover_url', 'https://covers.openlibrary.org/b/id/12345-L.jpg')
-            ->assertJsonPath('data.language', 'es')
-            ->assertJsonPath('data.binding_type', 'hardcover')
-            ->assertJsonPath('data.condition', 'very_good')
+            // ->assertJsonPath('data.language', 'es')
+            // Ahora llega con código y nombre, como las categorías - Laurence
+            ->assertJsonPath('data.language', ['code' => 'es', 'name' => 'Español'])
+            // ->assertJsonPath('data.binding_type', 'hardcover')
+            ->assertJsonPath('data.binding_type', ['code' => 'hardcover', 'name' => 'Tapa dura'])
+            // ->assertJsonPath('data.condition', 'very_good')
+            ->assertJsonPath('data.condition', ['code' => 'very_good', 'name' => 'Muy bueno'])
             ->assertJsonPath('data.is_donation', true)
             ->assertJsonPath('data.notes', 'Algún subrayado a lápiz en los primeros capítulos.');
 
         // Categories come back as {code, name}; defects as codes
         $this->assertEqualsCanonicalizing(['novel', 'history'], $response->json('data.categories.*.code'));
-        $this->assertEqualsCanonicalizing(['underlining', 'folded_pages'], $response->json('data.defects'));
+        // $this->assertEqualsCanonicalizing(['underlining', 'folded_pages'], $response->json('data.defects'));
+        // Ahora llega con código y nombre, como las categorías - Laurence
+        $this->assertEqualsCanonicalizing(
+            [['code' => 'underlining', 'name' => 'Subrayado o resaltado'], ['code' => 'folded_pages', 'name' => 'Páginas dobladas']],
+            $response->json('data.defects'),
+        );
 
         // And they are really in the pivot tables, not only in the response
         $book = Book::findOrFail($response->json('data.id'));
