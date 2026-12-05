@@ -86,6 +86,13 @@ class User extends Authenticatable
         return $this->hasMany(Rating::class, 'user_rated_id');
     }
 
+    // The ratings received that are public (RN-13): what profiles, books and GET /me show.
+    // The admin panel still uses ratingsReceived (all of them)
+    public function publishedRatingsReceived(): HasMany
+    {
+        return $this->ratingsReceived()->published();
+    }
+
     // Actions this admin has taken in the admin panel (admin_actions.admin_id)
     public function adminActions(): HasMany
     {
@@ -110,6 +117,27 @@ class User extends Authenticatable
                 ->whereColumn('offers.requester_id', 'users.id')
                 ->orWhereHas('requestedBook', fn ($book) => $book->whereColumn('books.user_id', 'users.id'))),
         ]);
+    }
+
+    /**
+     * Approximate distance in km to another user (Haversine, the same formula as the catalogue's SQL),
+     * or null if either of the two has no location. The coordinates are already rounded to about 1 km.
+     */
+    public function distanceTo(User $other): ?float
+    {
+        if ($this->latitude === null || $this->longitude === null || $other->latitude === null || $other->longitude === null) {
+            return null;
+        }
+
+        [$lat1, $lng1, $lat2, $lng2] = array_map(
+            fn ($degrees) => deg2rad((float) $degrees),
+            [$this->latitude, $this->longitude, $other->latitude, $other->longitude],
+        );
+
+        // min/max: rounding can push the cosine just past 1 and acos would give NAN
+        $cosine = cos($lat1) * cos($lat2) * cos($lng2 - $lng1) + sin($lat1) * sin($lat2);
+
+        return 6371 * acos(max(-1.0, min(1.0, $cosine)));
     }
 
     // Completed exchanges, as requester or as owner of the requested book

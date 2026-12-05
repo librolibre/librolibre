@@ -10,6 +10,7 @@ use App\Models\Book;
 use App\Services\BookService;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 // Used by the store() before #45 (now in BookService)
@@ -20,14 +21,16 @@ use Illuminate\Support\Facades\Gate;
 // use App\Models\Language;
 // use Illuminate\Support\Arr;
 // use Illuminate\Support\Facades\DB;
-// Used by the stubs
-// use Illuminate\Http\Request;
 
 /**
- * store() (#39), update(), destroy(), pause() and resume() (#45) are real: the owner check is BookPolicy,
- * the status rules are BookService. show() is still a STUB (#49) with an int parameter on purpose:
- * with route model binding Laravel would go to the database and answer 404.
+ * The books: show() (#49), store() (#39), update(), destroy(), pause() and resume() (#45).
+ * Who can see or change a book is BookPolicy; the status rules are BookService.
  */
+// /**
+//  * store() (#39), update(), destroy(), pause() and resume() (#45) are real: the owner check is BookPolicy,
+//  * the status rules are BookService. show() is still a STUB (#49) with an int parameter on purpose:
+//  * with route model binding Laravel would go to the database and answer 404.
+//  */
 // /**
 //  * store() (#39) is real. The rest are still STUBS (#45 and #49):
 //  * STUB: todos los métodos devuelven datos fijos. No hay lógica ni base de datos.
@@ -39,61 +42,84 @@ class BookController extends Controller
 {
     /**
      * Ver la ficha de un libro
+     *
+     * RF-15. Un libro oculto (`hidden`) o retirado (`withdrawn`) solo lo ve su propietario; también es 404 si el
+     * propietario está suspendido o me ha bloqueado. Los demás estados se ven, con su `status` (el front decide si
+     * se puede pedir). Con sesión iniciada trae `distance_km` (`null` si alguno de los dos no tiene ubicación).
      */
+    #[Group('Catalog')]
     #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]
-    public function show(int $book)
+    public function show(Request $request, Book $book): CatalogBookResource
     {
-        return response()->json([
-            'data' => [
-                'id' => 42,
-                'isbn' => '9788420412146',
-                'title' => 'Cien años de soledad',
-                'author' => 'Gabriel García Márquez',
-                'publisher' => 'Alfaguara',
-                'publication_year' => 1,
-                'publication_place' => 'Madrid',
-                'edition_name' => 'Edición conmemorativa',
-                'page_count' => 3,
-                'dimensions' => '21 x 14 cm',
-                'weight' => 1,
-                'cover_image_url' => 'https://example.com/storage/cover_image_url.jpg',
-                'categories' => [
-                    [
-                        'code' => 'novel',
-                        'name' => 'Novela',
-                    ],
-                ],
-                'language' => 'es',
-                'binding_type' => 'paperback',
-                'condition' => 'new',
-                'defects' => ['underlining'],
-                'is_donation' => true,
-                'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                'photos' => [
-                    [
-                        'id' => 1,
-                        'url' => 'https://example.com/storage/url.jpg',
-                    ],
-                ],
-                'status' => 'available',
-                'distance_km' => 1.2,
-                'owner' => [
-                    'id' => 3,
-                    'username' => 'Ane',
-                    'photo_url' => 'https://example.com/storage/photo_url.jpg',
-                    'description' => 'Lectora de novela y ensayo.',
-                    'languages' => ['es', 'eu'],
-                    'average_rating' => 4.6,
-                    'ratings_count' => 5,
-                    'exchanges_count' => 7,
-                    'member_since' => '2026-11-15T10:00:00Z',
-                    'blocked_by_me' => false,
-                ],
-                'is_mine' => false,
-                'created_at' => '2026-11-15T10:00:00Z',
-            ],
-        ]);
+        // 404 for a missing book (route model binding) and for one I can't see (BookPolicy::view).
+        // inspect()->authorize(): the same check and the same 404 as Gate::authorize(), written this way so
+        // Scramble doesn't document a 403 that this policy never gives
+        Gate::inspect('view', $book)->authorize();
+
+        // loadMissing: BookPolicy::view has already loaded the owner, so only their languages are added
+        $book->loadMissing(['categories', 'defects', 'language', 'bindingType', 'condition', 'photos', 'user.languages']);
+
+        // The resource only shows distance_km to a logged-in user
+        $viewer = $request->user();
+        $book->setAttribute('distance_km', $viewer?->distanceTo($book->user));
+
+        return new CatalogBookResource($book);
     }
+
+    // Stub before #49 (fixed data, no database)
+    // public function show(int $book)
+    // {
+    //     return response()->json([
+    //         'data' => [
+    //             'id' => 42,
+    //             'isbn' => '9788420412146',
+    //             'title' => 'Cien años de soledad',
+    //             'author' => 'Gabriel García Márquez',
+    //             'publisher' => 'Alfaguara',
+    //             'publication_year' => 1,
+    //             'publication_place' => 'Madrid',
+    //             'edition_name' => 'Edición conmemorativa',
+    //             'page_count' => 3,
+    //             'dimensions' => '21 x 14 cm',
+    //             'weight' => 1,
+    //             'cover_image_url' => 'https://example.com/storage/cover_image_url.jpg',
+    //             'categories' => [
+    //                 [
+    //                     'code' => 'novel',
+    //                     'name' => 'Novela',
+    //                 ],
+    //             ],
+    //             'language' => 'es',
+    //             'binding_type' => 'paperback',
+    //             'condition' => 'new',
+    //             'defects' => ['underlining'],
+    //             'is_donation' => true,
+    //             'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
+    //             'photos' => [
+    //                 [
+    //                     'id' => 1,
+    //                     'url' => 'https://example.com/storage/url.jpg',
+    //                 ],
+    //             ],
+    //             'status' => 'available',
+    //             'distance_km' => 1.2,
+    //             'owner' => [
+    //                 'id' => 3,
+    //                 'username' => 'Ane',
+    //                 'photo_url' => 'https://example.com/storage/photo_url.jpg',
+    //                 'description' => 'Lectora de novela y ensayo.',
+    //                 'languages' => ['es', 'eu'],
+    //                 'average_rating' => 4.6,
+    //                 'ratings_count' => 5,
+    //                 'exchanges_count' => 7,
+    //                 'member_since' => '2026-11-15T10:00:00Z',
+    //                 'blocked_by_me' => false,
+    //             ],
+    //             'is_mine' => false,
+    //             'created_at' => '2026-11-15T10:00:00Z',
+    //         ],
+    //     ]);
+    // }
 
     /**
      * Publicar un libro

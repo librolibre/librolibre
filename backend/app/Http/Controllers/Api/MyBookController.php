@@ -57,8 +57,11 @@ class MyBookController extends Controller
                 // The owner is always me: the counts in the same query (PublicUserResource), not several per book
                 'user' => fn ($owner) => $owner
                     ->with('languages')
-                    ->withAvg('ratingsReceived', 'score')
-                    ->withCount('ratingsReceived')
+                    // ->withAvg('ratingsReceived', 'score')
+                    // ->withCount('ratingsReceived')
+                    // Only published ratings (RN-13)
+                    ->withAvg('publishedRatingsReceived', 'score')
+                    ->withCount('publishedRatingsReceived')
                     ->withExchangesCount()
                     // Nobody can block themselves. Last, so withAvg/withCount have already selected users.*
                     ->selectRaw('false as blocked_by_me'),
