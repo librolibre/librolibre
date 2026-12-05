@@ -747,9 +747,13 @@ paths:
     get:
       tags: [Admin]
       summary: Mostrar lista de los libros publicados
-      description: RF-35, CU-19.
+      # description: RF-35, CU-19.
+      description: >-
+        RF-35, CU-19. Todos los libros, en cualquier estado y de cualquier propietario (también suspendidos),
+        del más reciente al más antiguo, 20 por página.
       parameters:
-        - { name: q, in: query, description: 'Título, autor o propietario.', schema: { type: string } }
+        # - { name: q, in: query, description: 'Título, autor o propietario.', schema: { type: string } }
+        - { name: q, in: query, description: 'Título, autor o nombre de usuario del propietario, sin distinguir mayúsculas.', schema: { type: string } }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/BookStatus' } }
         - $ref: '#/components/parameters/Page'
       responses:
@@ -760,14 +764,22 @@ paths:
               schema: { $ref: '#/components/schemas/PaginatedBooks' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /admin/books/{book}/hide:
     post:
       tags: [Admin]
       summary: Ocultar un libro
+      # description: |
+      #   RN-18. Cancela sus solicitudes en curso y avisa al propietario con el motivo. Si el libro
+      #   está reservado, hay que enviar `confirm_cancellation: true` (CU-19, 4b); si no, responde
+      #   `409` con `code: BOOK_RESERVED`.
       description: |
-        RN-18. Cancela sus solicitudes en curso y avisa al propietario con el motivo. Si el libro
-        está reservado, hay que enviar `confirm_cancellation: true` (CU-19, 4b); si no, responde
-        `409` con `code: BOOK_RESERVED`.
+        RN-18. Pasa a `hidden`: deja de verse en el catálogo y en la ficha pública (solo lo ve su propietario).
+        Se registra en `admin_actions` y se avisa al propietario con el motivo (notificación `book_hidden`).
+        Se puede ocultar un libro `available`, `locked` o `paused`; uno ya oculto, retirado o entregado da
+        `409` con `code: INVALID_STATUS`. Si el libro está reservado, hay que enviar `confirm_cancellation: true`
+        (CU-19, 4b); si no, responde `409` con `code: BOOK_RESERVED`.
+        *(Sprint 4)* Cancela sus solicitudes en curso y, si estaba reservado, el intercambio aceptado.
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       requestBody:
         required: true
@@ -783,17 +795,22 @@ paths:
         '200': { $ref: '#/components/responses/BookOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
   /admin/books/{book}/restore:
     post:
       tags: [Admin]
       summary: Restaurar un libro oculto
+      description: >-
+        Vuelve a `available`, se registra en `admin_actions` y se avisa al propietario (notificación
+        `book_restored`). Un libro que no está oculto da `409` con `code: INVALID_STATUS`.
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       responses:
         '200': { $ref: '#/components/responses/BookOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /admin/reports:
     get:
@@ -1119,6 +1136,7 @@ components:
         - message_received
         - rating_published
         - book_hidden
+        - book_restored               # un administrador ha restaurado un libro oculto (#53)
         - strike_received
         - report_resolved
 

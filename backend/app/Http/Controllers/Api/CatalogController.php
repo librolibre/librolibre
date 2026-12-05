@@ -4,7 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CatalogBookResource;
-use App\Models\Block;
+// Ya no se usa aquí: el with() del propietario está en Book::withCardRelations - Laurence
+// use App\Models\Block;
 use App\Models\Book;
 use App\Rules\Isbn;
 use Dedoc\Scramble\Attributes\Group;
@@ -165,28 +166,30 @@ class CatalogController extends Controller
             ->when($sort === 'newest', fn (Builder $query) => $query->orderByDesc('books.created_at'))
             // Stable order between pages when the sort column ties
             ->orderByDesc('books.id')
-            ->with([
-                'categories',
-                'defects',
-                'language',
-                'bindingType',
-                'condition',
-                'photos',
-                // The owner's counts in the same query, not several per owner (PublicUserResource)
-                'user' => fn ($owner) => $owner
-                    ->with('languages')
-                    // ->withAvg('ratingsReceived', 'score')
-                    // ->withCount('ratingsReceived')
-                    // Solo las valoraciones publicadas (RN-13) - Laurence
-                    ->withAvg('publishedRatingsReceived', 'score')
-                    ->withCount('publishedRatingsReceived')
-                    ->withExchangesCount()
-                    ->when($viewer, fn ($o) => $o->addSelect(['blocked_by_me' => Block::query()
-                        ->selectRaw('count(*) > 0')
-                        ->where('user_blocker_id', $viewer->id)
-                        ->whereColumn('user_blocked_id', 'users.id'),
-                    ])),
-            ])
+            // ->with([
+            //     'categories',
+            //     'defects',
+            //     'language',
+            //     'bindingType',
+            //     'condition',
+            //     'photos',
+            //     // The owner's counts in the same query, not several per owner (PublicUserResource)
+            //     'user' => fn ($owner) => $owner
+            //         ->with('languages')
+            //         // ->withAvg('ratingsReceived', 'score')
+            //         // ->withCount('ratingsReceived')
+            //         // Solo las valoraciones publicadas (RN-13) - Laurence
+            //         ->withAvg('publishedRatingsReceived', 'score')
+            //         ->withCount('publishedRatingsReceived')
+            //         ->withExchangesCount()
+            //         ->when($viewer, fn ($o) => $o->addSelect(['blocked_by_me' => Block::query()
+            //             ->selectRaw('count(*) > 0')
+            //             ->where('user_blocker_id', $viewer->id)
+            //             ->whereColumn('user_blocked_id', 'users.id'),
+            //         ])),
+            // ])
+            // El mismo with() que «Mi biblioteca» y el listado de admin, ahora en Book::withCardRelations - Laurence
+            ->withCardRelations($viewer)
             ->paginate(20)
             ->withQueryString();
 
