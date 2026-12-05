@@ -1,0 +1,176 @@
+<app-header />
+
+<div class="catalogo-layout">
+  <!-- Barra lateral de filtros -->
+  <aside class="sidebar-filtros">
+    <div class="filtros-cabecera">
+      <h2>Filtros</h2>
+      @if (
+        categoriaActiva() ||
+        estadosActivos().size ||
+        idiomaActivo() ||
+        formatoActivo() ||
+        defectoActivo()
+      ) {
+        <button type="button" class="btn-limpiar" (click)="limpiarFiltros()">Limpiar</button>
+      }
+    </div>
+
+    <div class="grupo-filtro">
+      <button
+        type="button"
+        class="cat-btn"
+        [class.activa]="categoriaActiva() === ''"
+        (click)="seleccionarCategoria('')"
+      >
+        Todas las categorías
+      </button>
+
+      @for (cat of categorias(); track cat.code) {
+        <button
+          type="button"
+          class="cat-btn"
+          [class.activa]="categoriaActiva() === cat.code"
+          (click)="seleccionarCategoria(cat.code)"
+        >
+          {{ cat.name }}
+        </button>
+      }
+    </div>
+
+    @if (estadosDisponibles().length) {
+      <hr />
+      <div class="grupo-filtro">
+        <h3>Estado</h3>
+        @for (est of estadosDisponibles(); track est) {
+          <label class="opcion-check">
+            <input
+              type="checkbox"
+              [checked]="estadosActivos().has(est)"
+              (change)="toggleEstado(est)"
+            />
+            <span>{{ est }}</span>
+          </label>
+        }
+      </div>
+    }
+
+    @if (idiomas().length) {
+      <hr />
+      <div class="grupo-filtro">
+        <h3>Idioma</h3>
+        @for (idi of idiomas(); track idi.code) {
+          <label class="opcion-radio">
+            <input
+              type="radio"
+              name="idioma"
+              [checked]="idiomaActivo() === idi.code"
+              (click)="toggleRadio(idiomaActivo, idi.code)"
+            />
+            <span>{{ idi.name }}</span>
+          </label>
+        }
+      </div>
+    }
+
+    @if (formatosDisponibles().length) {
+      <hr />
+      <div class="grupo-filtro">
+        <h3>Formato</h3>
+        @for (fmt of formatosDisponibles(); track fmt) {
+          <label class="opcion-radio">
+            <input
+              type="radio"
+              name="formato"
+              [checked]="formatoActivo() === fmt"
+              (click)="toggleRadio(formatoActivo, fmt)"
+            />
+            <span>{{ fmt }}</span>
+          </label>
+        }
+      </div>
+    }
+
+    <hr />
+    <div class="grupo-filtro">
+      <h3>Ubicación</h3>
+      <p class="ubicacion-texto">Sin ubicación</p>
+      <button type="button" class="btn-cambiar">Cambiar</button>
+    </div>
+
+    @if (defectosDisponibles().length) {
+      <hr />
+      <div class="grupo-filtro">
+        <h3>Defectos</h3>
+        @for (def of defectosDisponibles(); track def) {
+          <label class="opcion-radio">
+            <input
+              type="radio"
+              name="defecto"
+              [checked]="defectoActivo() === def"
+              (click)="toggleRadio(defectoActivo, def)"
+            />
+            <span>{{ def }}</span>
+          </label>
+        }
+      </div>
+    }
+  </aside>
+
+  <!-- Zona principal de resultados -->
+  <main class="resultados">
+    <header class="resultados-cabecera">
+      <h1>Ver resultados</h1>
+      <p>{{ librosFiltrados().length }} anuncios para ti</p>
+    </header>
+
+    @if (cargando()) {
+      <p>Cargando catálogo...</p>
+    } @else {
+      <div class="grid-libros">
+        @for (libro of librosPaginados(); track libro.id) {
+          <app-libro-card [libro]="libro" />
+        } @empty {
+          <p class="sin-resultados">No hay libros que coincidan con los filtros seleccionados.</p>
+        }
+      </div>
+
+      @if (totalPaginas() > 1) {
+        <nav class="paginador" aria-label="Paginación de resultados">
+          <button
+            type="button"
+            class="pag-btn"
+            [disabled]="paginaActual() === 1"
+            (click)="cambiarPagina(paginaActual() - 1)"
+          >
+            ← Anterior
+          </button>
+
+          <div class="pag-numeros">
+            @for (num of paginasDisponibles(); track num) {
+              <button
+                type="button"
+                class="pag-num"
+                [class.activa]="paginaActual() === num"
+                (click)="cambiarPagina(num)"
+              >
+                {{ num }}
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="pag-btn"
+            [disabled]="paginaActual() === totalPaginas()"
+            (click)="cambiarPagina(paginaActual() + 1)"
+          >
+            Siguiente →
+          </button>
+        </nav>
+      }
+    }
+  </main>
+</div>
+
+<app-footer />

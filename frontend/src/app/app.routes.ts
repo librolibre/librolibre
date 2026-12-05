@@ -4,6 +4,7 @@ import { authGuard } from './core/auth.guard';
 import { AdminLayout } from './pages/admin/admin-layout/admin-layout';
 import { AdminUsuarios } from './pages/admin/admin-usuarios/admin-usuarios';
 import { AuthCallback } from './pages/auth-callback/auth-callback';
+import { CatalogoComponent } from './pages/catalogo/catalogo';
 import { HomeComponent } from './pages/home-component/home-component';
 import { LoginComponent } from './pages/login-component/login-component';
 import { PerfilComponent } from './pages/perfil-component/perfil-component';
@@ -28,6 +29,6 @@ export const routes: Routes = [
     canActivate: [authGuard],
     component: PerfilComponent,
   },
-  // Las rutas que no existen vuelven al inicio - Laurence
+  { path: 'catalogo', component: CatalogoComponent },
   { path: '**', redirectTo: '' },
 ];
