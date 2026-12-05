@@ -81,6 +81,8 @@ class BookDetailTest extends TestCase
             ->assertJsonPath('data.categories.0.code', 'novel')
             // ->assertJsonPath('data.defects', ['underlining'])
             ->assertJsonPath('data.defects', [['code' => 'underlining', 'name' => 'Subrayado']])
+            // The condition of the copy (#41), with its name
+            ->assertJsonPath('data.condition', ['code' => 'good', 'name' => 'Bueno'])
             ->assertJsonPath('data.status', 'available')
             ->assertJsonPath('data.owner.id', $this->owner->id)
             ->assertJsonPath('data.owner.username', 'Ane')
