@@ -46,26 +46,28 @@ class MyBookController extends Controller
             ->latest()
             // Stable order between pages when created_at ties
             ->orderByDesc('id')
-            // The same relations as the catalog (CatalogBookResource), so 20 books are a few queries, not one per book
-            ->with([
-                'categories',
-                'defects',
-                'language',
-                'bindingType',
-                'condition',
-                'photos',
-                // The owner is always me: the counts in the same query (PublicUserResource), not several per book
-                'user' => fn ($owner) => $owner
-                    ->with('languages')
-                    // ->withAvg('ratingsReceived', 'score')
-                    // ->withCount('ratingsReceived')
-                    // Only published ratings (RN-13)
-                    ->withAvg('publishedRatingsReceived', 'score')
-                    ->withCount('publishedRatingsReceived')
-                    ->withExchangesCount()
-                    // Nobody can block themselves. Last, so withAvg/withCount have already selected users.*
-                    ->selectRaw('false as blocked_by_me'),
-            ])
+            // // The same relations as the catalog (CatalogBookResource), so 20 books are a few queries, not one per book
+            // ->with([
+            //     'categories',
+            //     'defects',
+            //     'language',
+            //     'bindingType',
+            //     'condition',
+            //     'photos',
+            //     // The owner is always me: the counts in the same query (PublicUserResource), not several per book
+            //     'user' => fn ($owner) => $owner
+            //         ->with('languages')
+            //         // ->withAvg('ratingsReceived', 'score')
+            //         // ->withCount('ratingsReceived')
+            //         // Only published ratings (RN-13)
+            //         ->withAvg('publishedRatingsReceived', 'score')
+            //         ->withCount('publishedRatingsReceived')
+            //         ->withExchangesCount()
+            //         // Nobody can block themselves. Last, so withAvg/withCount have already selected users.*
+            //         ->selectRaw('false as blocked_by_me'),
+            // ])
+            // The same relations as the catalogue and the admin list (CatalogBookResource), preloaded
+            ->withCardRelations($request->user())
             ->paginate(20)
             ->withQueryString();
 
