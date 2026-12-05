@@ -170,6 +170,20 @@ class UpdateBookTest extends TestCase
             ->assertJsonPath('data.notes', null);
     }
 
+    /** The modality can be changed when editing, also sent as a number (1 / 0), in both directions (#43). */
+    public function test_is_donation_can_be_changed_with_a_number(): void
+    {
+        $this->edit($this->owner, $this->book, $this->validBook(['is_donation' => 1]))
+            ->assertOk()
+            ->assertJsonPath('data.is_donation', true);
+        $this->assertDatabaseHas('books', ['id' => $this->book->id, 'is_donation' => true]);
+
+        $this->edit($this->owner, $this->book, $this->validBook(['is_donation' => 0]))
+            ->assertOk()
+            ->assertJsonPath('data.is_donation', false);
+        $this->assertDatabaseHas('books', ['id' => $this->book->id, 'is_donation' => false]);
+    }
+
     /** user_id and status are ours: sending them changes neither the owner nor the status. */
     public function test_owner_and_status_cannot_be_changed(): void
     {

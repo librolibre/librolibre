@@ -15,6 +15,7 @@ use App\Models\Rating;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -65,12 +66,54 @@ class CatalogSearchTest extends TestCase
         $this->assertEqualsCanonicalizing([$available->id, $locked->id, $reserved->id], $ids);
     }
 
-    public function test_books_of_suspended_owners_are_not_listed(): void
+    // public function test_books_of_suspended_owners_are_not_listed(): void
+    // {
+    //     $visible = Book::factory()->create();
+    //     Book::factory()->for(User::factory()->state(['status' => 'suspended']))->create();
+    //
+    //     $this->assertSame([$visible->id], $this->ids($this->getJson('/api/catalog')));
+    // }
+
+    // También los propietarios eliminados (#150) - Laurence
+    /** @return array<string, array{string}> */
+    public static function inactiveOwners(): array
+    {
+        return [
+            'suspended' => ['suspended'],
+            'deleted' => ['deleted'],
+        ];
+    }
+
+    #[DataProvider('inactiveOwners')]
+    public function test_books_of_suspended_or_deleted_owners_are_not_listed(string $status): void
     {
         $visible = Book::factory()->create();
-        Book::factory()->for(User::factory()->state(['status' => 'suspended']))->create();
+        Book::factory()->for(User::factory()->state(['status' => $status]))->create();
 
         $this->assertSame([$visible->id], $this->ids($this->getJson('/api/catalog')));
+    }
+
+    // Un código de categoría o de idioma que no existe es un error, no una lista vacía (#150) - Laurence
+    /** @return array<string, array{string}> */
+    public static function unknownCodes(): array
+    {
+        return [
+            'category' => ['category'],
+            'language' => ['language'],
+        ];
+    }
+
+    #[DataProvider('unknownCodes')]
+    public function test_unknown_category_or_language_is_422(string $filter): void
+    {
+        Category::firstOrCreate(['code' => 'novel'], ['name' => 'Novela']);
+        Language::firstOrCreate(['code' => 'es'], ['name' => 'Español']);
+
+        $this->getJson("/api/catalog?{$filter}=not_a_code")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([$filter]);
+        // A code that exists is still fine
+        $this->getJson('/api/catalog?'.($filter === 'category' ? 'category=novel' : 'language=es'))->assertOk();
     }
 
     public function test_a_visitor_gets_no_distance(): void

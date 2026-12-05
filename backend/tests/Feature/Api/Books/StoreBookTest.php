@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\Books;
 
 use App\Models\Book;
+use App\Models\Defect;
 use App\Models\User;
 use Database\Seeders\BindingTypeSeeder;
 use Database\Seeders\BookConditionSeeder;
@@ -267,6 +268,69 @@ class StoreBookTest extends TestCase
         $this->publish($this->validBook(['defects' => ['underlining', 'underlining']]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['defects.0']);
+
+        $this->assertDatabaseCount('books', 0);
+    }
+
+    /** Any combination of the 14 defects, all of them included (#41). */
+    public function test_all_fourteen_defects_can_be_chosen(): void
+    {
+        $all = Defect::pluck('code')->all();
+        $this->assertCount(14, $all);
+
+        $response = $this->publish($this->validBook(['defects' => $all]))->assertCreated();
+
+        $this->assertEqualsCanonicalizing($all, array_column($response->json('data.defects'), 'code'));
+        $this->assertDatabaseCount('book_defect', 14);
+    }
+
+    // ------------------------------------------------------------------
+    // is_donation (#43)
+    // ------------------------------------------------------------------
+
+    /** @return array<string, array{mixed, bool}> */
+    public static function booleans(): array
+    {
+        return [
+            'true' => [true, true],
+            'false' => [false, false],
+            // A number is valid too: with emulated prepares it has to reach PostgreSQL as a real boolean
+            'the number 1' => [1, true],
+            'the number 0' => [0, false],
+            'the text "1"' => ['1', true],
+            'the text "0"' => ['0', false],
+        ];
+    }
+
+    /** Every value the boolean rule accepts is saved as a boolean, never a 500. */
+    #[DataProvider('booleans')]
+    public function test_is_donation_accepts_any_boolean_value(mixed $value, bool $saved): void
+    {
+        $this->publish($this->validBook(['is_donation' => $value]))
+            ->assertCreated()
+            ->assertJsonPath('data.is_donation', $saved);
+
+        $this->assertDatabaseHas('books', ['is_donation' => $saved]);
+    }
+
+    /** @return array<string, array{mixed}> */
+    public static function notBooleans(): array
+    {
+        return [
+            'a word' => ['maybe'],
+            'Spanish yes' => ['si'],
+            'the text "true"' => ['true'],
+            'another number' => [2],
+        ];
+    }
+
+    /** is_donation that isn't a boolean: 422 and nothing is created. */
+    #[DataProvider('notBooleans')]
+    public function test_is_donation_must_be_a_boolean(mixed $value): void
+    {
+        $this->publish($this->validBook(['is_donation' => $value]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['is_donation']);
 
         $this->assertDatabaseCount('books', 0);
     }

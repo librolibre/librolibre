@@ -97,6 +97,10 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Una sola ida y vuelta a la base de datos por consulta en vez de tres (preparar, ejecutar y liberar):
+            // con Neon en Frankfurt el catálogo pasa de ~1,6 s a ~0,5 s. Ojo: los valores van escritos en el SQL,
+            // así que un boolean que llega como 1/0 hay que convertirlo a bool antes de guardarlo - Laurence
+            'options' => [PDO::ATTR_EMULATE_PREPARES => true],
         ],
 
         'sqlsrv' => [

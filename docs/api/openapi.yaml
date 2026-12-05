@@ -313,8 +313,10 @@ paths:
         - sanctum: []
       parameters:
         - { name: q, in: query, description: 'Título, autor o ISBN.', schema: { type: string } }
-        - { name: category, in: query, description: 'Código de la categoría.', schema: { type: string, example: novel } }
-        - { name: language, in: query, description: 'Código ISO 639-1.', schema: { type: string, example: es } }
+        # - { name: category, in: query, description: 'Código de la categoría.', schema: { type: string, example: novel } }
+        # - { name: language, in: query, description: 'Código ISO 639-1.', schema: { type: string, example: es } }
+        - { name: category, in: query, description: 'Código de la categoría (los de `GET /categories`); uno que no existe da 422.', schema: { type: string, example: novel } }
+        - { name: language, in: query, description: 'Código ISO 639-1 (los de `GET /languages`); uno que no existe da 422.', schema: { type: string, example: es } }
         - name: min_condition
           in: query
           description: Estado mínimo; devuelve ese estado o mejores.
