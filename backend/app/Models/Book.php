@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\BookFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -47,6 +48,37 @@ class Book extends Model
             'publication_year' => 'integer',
             'page_count' => 'integer',
         ];
+    }
+
+    /**
+     * Everything CatalogBookResource shows, preloaded: the book's lists and its owner with their published
+     * ratings, exchanges and blocked_by_me (PublicUserResource). A page of 20 books is then a fixed number
+     * of queries, not several per book. Used by the catalogue, «Mi biblioteca» and the admin list.
+     *
+     * @param  User|null  $viewer  the logged-in user, for blocked_by_me (null for a visitor)
+     */
+    public function scopeWithCardRelations(Builder $query, ?User $viewer): void
+    {
+        $query->with([
+            'categories',
+            'defects',
+            'language',
+            'bindingType',
+            'condition',
+            'photos',
+            'user' => fn ($owner) => $owner
+                ->with('languages')
+                // Only published ratings (RN-13)
+                ->withAvg('publishedRatingsReceived', 'score')
+                ->withCount('publishedRatingsReceived')
+                ->withExchangesCount()
+                // Last, so withAvg/withCount have already selected users.*
+                ->when($viewer, fn ($o) => $o->addSelect(['blocked_by_me' => Block::query()
+                    ->selectRaw('count(*) > 0')
+                    ->where('user_blocker_id', $viewer->id)
+                    ->whereColumn('user_blocked_id', 'users.id'),
+                ])),
+        ]);
     }
 
     public function user(): BelongsTo
