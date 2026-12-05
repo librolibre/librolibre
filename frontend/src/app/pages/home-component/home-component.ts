@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { LibroCard } from '../../components/libro-card/libro-card';
@@ -8,7 +8,7 @@ import { CatalogBook } from '../../core/models';
 import { Libro } from '../../interfaces/libro';
 
 @Component({
-  imports: [HeaderComponent, LibroCard, Footer],
+  imports: [HeaderComponent, LibroCard, Footer, RouterLink],
   selector: 'app-home-component',
   styleUrl: './home-component.css',
   templateUrl: './home-component.html',
@@ -25,11 +25,11 @@ export class HomeComponent implements OnInit {
   ngOnInit(): void {
     this.catalogService.getBooks({ per_page: 6 }).subscribe({
       next: (res) => {
-        const mapeados: Libro[] = res.data.map((book: CatalogBook) => ({
+        const mapeados: Libro[] = res.data.slice(0, 3).map((book: CatalogBook) => ({
           id: book.id,
           titulo: book.title,
-          genero: book.category?.name ?? 'General',
-          portada: book.cover_url,
+          genero: book.categories?.map((c) => c.name).join(', ') || 'General',
+          portada: book.cover_image_url ?? book.cover_url ?? book.photos?.[0]?.url ?? null,
         }));
         this.libros.set(mapeados);
         this.cargando.set(false);

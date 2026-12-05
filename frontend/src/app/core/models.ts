@@ -127,12 +127,44 @@ export interface CatalogBook {
   id: number;
   title: string;
   author: string;
-  cover_url: string | null;
-  category?: {
-    code: string;
-    name: string;
-  } | null;
+  cover_image_url?: string | null;
+  cover_url?: string | null;
+  categories?: { code: string; name: string }[];
+  photos?: { id?: number; url?: string }[];
+  condition?: string;
+  language?: string;
+  binding_type?: string;
+  defects?: string[];
   status?: string;
+}
+
+export interface CatalogFilters {
+  page?: number;
+  per_page?: number;
+  q?: string;
+  category?: string;
+  condition?: string[];
+  language?: string;
+  binding_type?: string;
+  defects?: string;
+}
+
+export interface Paginated<T> {
+  data: T[];
+  links: {
+    first: string | null;
+    last: string | null;
+    prev: string | null;
+    next: string | null;
+  };
+  meta: {
+    current_page: number;
+    from: number | null;
+    last_page: number;
+    per_page: number;
+    to: number | null;
+    total: number;
+  };
 }
 
 export type AccountStatus = 'active' | 'suspended' | 'deleted';
@@ -178,4 +210,5 @@ export interface AdminBookFilter {
   q?: string;
   status?: BookStatus | '';
 }
+
 
