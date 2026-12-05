@@ -23,7 +23,12 @@ class PublicUserResource extends JsonResource
     {
         // Lists (the catalog) preload these columns in the same query (withAvg, withCount, withExchangesCount);
         // a single profile has none of them and runs the queries here.
-        $averageRating = $this->preloaded('ratings_received_avg_score', fn () => $this->ratingsReceived()->avg('score'));
+        // $averageRating = $this->preloaded('ratings_received_avg_score', fn () => $this->ratingsReceived()->avg('score'));
+        // Solo las valoraciones publicadas (RN-13) - Laurence
+        $averageRating = $this->preloaded(
+            'published_ratings_received_avg_score',
+            fn () => $this->publishedRatingsReceived()->avg('score'),
+        );
         // The logged-in user looking at this profile, or null for a visitor (auth.optional)
         $viewer = $request->user();
         // The photos disk comes from config (public locally, a bucket in production)
@@ -45,7 +50,12 @@ class PublicUserResource extends JsonResource
              */
             'languages' => $this->languages->pluck('code'),
             'average_rating' => $averageRating === null ? null : round((float) $averageRating, 1),
-            'ratings_count' => (int) $this->preloaded('ratings_received_count', fn () => $this->ratingsReceived()->count()),
+            // 'ratings_count' => (int) $this->preloaded('ratings_received_count', fn () => $this->ratingsReceived()->count()),
+            /** Solo las valoraciones publicadas (RN-13). */
+            'ratings_count' => (int) $this->preloaded(
+                'published_ratings_received_count',
+                fn () => $this->publishedRatingsReceived()->count(),
+            ),
             /** Intercambios completados, como solicitante o como dueño del libro. */
             'exchanges_count' => (int) $this->preloaded('exchanges_count', fn () => $this->completedExchangesCount()),
             'member_since' => $this->created_at,

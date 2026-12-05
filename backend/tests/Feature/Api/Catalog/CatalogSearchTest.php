@@ -231,12 +231,39 @@ class CatalogSearchTest extends TestCase
         $this->assertSame([$near->id], $ids);
     }
 
-    public function test_distance_needs_a_location(): void
-    {
-        $noLocation = User::factory()->create();
+    // public function test_distance_needs_a_location(): void
+    // {
+    //     $noLocation = User::factory()->create();
+    //
+    //     $this->getJson('/api/catalog?max_distance=10')->assertUnprocessable()->assertJsonValidationErrors('max_distance');
+    //     $this->actingAs($noLocation)->getJson('/api/catalog?sort=distance')->assertUnprocessable()->assertJsonValidationErrors('sort');
+    // }
 
-        $this->getJson('/api/catalog?max_distance=10')->assertUnprocessable()->assertJsonValidationErrors('max_distance');
-        $this->actingAs($noLocation)->getJson('/api/catalog?sort=distance')->assertUnprocessable()->assertJsonValidationErrors('sort');
+    // Sin ubicación se ordena por fecha (CU-04, 1a) - Laurence
+    public function test_sort_by_distance_without_a_location_is_newest(): void
+    {
+        $older = Book::factory()->for(User::factory()->state(self::BILBAO))->create(['created_at' => now()->subDay()]);
+        $newer = Book::factory()->for(User::factory()->state(self::DONOSTIA))->create(['created_at' => now()]);
+
+        // A visitor has no location either
+        $this->assertSame([$newer->id, $older->id], $this->ids($this->getJson('/api/catalog?sort=distance')));
+        $this->assertSame(
+            [$newer->id, $older->id],
+            $this->ids($this->actingAs(User::factory()->create())->getJson('/api/catalog?sort=distance')),
+        );
+    }
+
+    // Sin ubicación max_distance se ignora y la búsqueda funciona igual (CU-04, 1a) - Laurence
+    public function test_max_distance_without_a_location_is_ignored(): void
+    {
+        $near = Book::factory()->for(User::factory()->state(self::BILBAO))->create();
+        $far = Book::factory()->for(User::factory()->state(self::DONOSTIA))->create();
+
+        $this->assertEqualsCanonicalizing([$near->id, $far->id], $this->ids($this->getJson('/api/catalog?max_distance=10')));
+        $this->assertEqualsCanonicalizing(
+            [$near->id, $far->id],
+            $this->ids($this->actingAs(User::factory()->create())->getJson('/api/catalog?max_distance=10')),
+        );
     }
 
     public function test_a_user_without_location_gets_a_null_distance(): void
@@ -285,7 +312,15 @@ class CatalogSearchTest extends TestCase
             'book_requested_id' => Book::factory()->for($owner)->status('delivered')->create()->id,
             'offer_status_id' => $completed->id,
         ]);
-        Rating::factory()->create(['offer_id' => $offer->id, 'score' => 4]);
+        // Rating::factory()->create(['offer_id' => $offer->id, 'score' => 4]);
+        // Una valoración solo se publica cuando las dos partes han valorado (RN-13) - Laurence
+        $rating = Rating::factory()->create(['offer_id' => $offer->id, 'score' => 4]);
+        Rating::factory()->create([
+            'offer_id' => $offer->id,
+            'user_rater_id' => $rating->user_rated_id,
+            'user_rated_id' => $rating->user_rater_id,
+            'score' => 5,
+        ]);
 
         $response = $this->getJson('/api/catalog?q='.urlencode($book->title))->assertOk();
 

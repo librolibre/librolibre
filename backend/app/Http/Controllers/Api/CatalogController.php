@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
+
+// Ya no se usa: sin ubicación la búsqueda no da error (CU-04, 1a) - Laurence
+// use Illuminate\Validation\ValidationException;
 
 /**
  * The catalog. index is implemented; map is still a STUB with fixed data.
@@ -58,9 +60,11 @@ class CatalogController extends Controller
             'is_donation' => ['sometimes', 'boolean'],
             'year_min' => ['sometimes', 'integer'],
             'year_max' => ['sometimes', 'integer'],
-            /** En km. Requiere ubicación en el perfil. */
+            // /** En km. Requiere ubicación en el perfil. */
+            /** En km. Sin ubicación en el perfil se ignora. */
             'max_distance' => ['sometimes', 'numeric', 'gt:0'],
-            /** Por defecto `newest`. `distance` requiere ubicación en el perfil. */
+            // /** Por defecto `newest`. `distance` requiere ubicación en el perfil. */
+            /** Por defecto `newest`. Sin ubicación en el perfil, `distance` ordena por `newest`. */
             'sort' => ['sometimes', 'in:distance,newest,title'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
@@ -69,15 +73,22 @@ class CatalogController extends Controller
         $sort = $filters['sort'] ?? 'newest';
         $hasLocation = $viewer?->latitude !== null && $viewer?->longitude !== null;
 
-        // Without a location there is nothing to measure from (a visitor has none either)
+        // // Without a location there is nothing to measure from (a visitor has none either)
+        // if (! $hasLocation) {
+        //     $message = 'Necesitas una ubicación en tu perfil para buscar por distancia.';
+        //     if (isset($filters['max_distance'])) {
+        //         throw ValidationException::withMessages(['max_distance' => $message]);
+        //     }
+        //     if ($sort === 'distance') {
+        //         throw ValidationException::withMessages(['sort' => $message]);
+        //     }
+        // }
+
+        // Sin ubicación no hay desde dónde medir (un visitante tampoco tiene): se ordena por fecha
+        // y max_distance se ignora, en vez de dar error (CU-04, 1a) - Laurence
         if (! $hasLocation) {
-            $message = 'Necesitas una ubicación en tu perfil para buscar por distancia.';
-            if (isset($filters['max_distance'])) {
-                throw ValidationException::withMessages(['max_distance' => $message]);
-            }
-            if ($sort === 'distance') {
-                throw ValidationException::withMessages(['sort' => $message]);
-            }
+            $sort = $sort === 'distance' ? 'newest' : $sort;
+            unset($filters['max_distance']);
         }
 
         // Haversine in km between the viewer and the owner; null if the owner has no location.
@@ -164,8 +175,11 @@ class CatalogController extends Controller
                 // The owner's counts in the same query, not several per owner (PublicUserResource)
                 'user' => fn ($owner) => $owner
                     ->with('languages')
-                    ->withAvg('ratingsReceived', 'score')
-                    ->withCount('ratingsReceived')
+                    // ->withAvg('ratingsReceived', 'score')
+                    // ->withCount('ratingsReceived')
+                    // Solo las valoraciones publicadas (RN-13) - Laurence
+                    ->withAvg('publishedRatingsReceived', 'score')
+                    ->withCount('publishedRatingsReceived')
                     ->withExchangesCount()
                     ->when($viewer, fn ($o) => $o->addSelect(['blocked_by_me' => Block::query()
                         ->selectRaw('count(*) > 0')

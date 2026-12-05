@@ -118,7 +118,10 @@ paths:
     get:
       tags: [Users]
       summary: Ver las valoraciones publicadas de otros usuarios
-      description: Solo las publicadas (RN-13).
+      # description: Solo las publicadas (RN-13).
+      description: >-
+        Solo las publicadas (RN-13): las dos partes del intercambio se han valorado. De la más reciente a la más
+        antigua, 20 por página. 404 si la cuenta está eliminada o si ese usuario me ha bloqueado, como su perfil.
       security:
         - {}
         - sanctum: []
@@ -180,6 +183,10 @@ paths:
     get:
       tags: [Catalog]
       summary: Ver la ficha de un libro
+      description: >-
+        RF-15. Un libro oculto (`hidden`) o retirado (`withdrawn`) solo lo ve su propietario; también es 404 si el
+        propietario está suspendido o me ha bloqueado. Los demás estados se ven, con su `status` (el front decide si
+        se puede pedir). Con sesión iniciada trae `distance_km` (`null` si alguno de los dos no tiene ubicación).
       security:
         - {}
         - sanctum: []
@@ -324,9 +331,11 @@ paths:
         - { name: is_donation, in: query, description: '`true`: solo libros que se pueden pedir en donación.', schema: { type: boolean } }
         - { name: year_min, in: query, schema: { type: integer, example: 1990 } }
         - { name: year_max, in: query, schema: { type: integer, example: 2026 } }
-        - { name: max_distance, in: query, description: 'En km. Requiere ubicación en el perfil.', schema: { type: number, example: 5 } }
+        # - { name: max_distance, in: query, description: 'En km. Requiere ubicación en el perfil.', schema: { type: number, example: 5 } }
+        - { name: max_distance, in: query, description: 'En km. Sin ubicación en el perfil se ignora (CU-04, 1a).', schema: { type: number, example: 5 } }
         - name: sort
           in: query
+          description: Sin ubicación en el perfil (o sin sesión), `distance` ordena por `newest` (CU-04, 1a).
           schema: { type: string, enum: [distance, newest, title], default: newest }
         - $ref: '#/components/parameters/Page'
       responses:
