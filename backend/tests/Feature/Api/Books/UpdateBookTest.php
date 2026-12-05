@@ -122,9 +122,13 @@ class UpdateBookTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.id', $this->book->id)
             ->assertJsonPath('data.title', 'Don Quijote de la Mancha')
-            ->assertJsonPath('data.language', 'eu')
-            ->assertJsonPath('data.binding_type', 'hardcover')
-            ->assertJsonPath('data.condition', 'very_good')
+            // ->assertJsonPath('data.language', 'eu')
+            // Ahora llega con código y nombre, como las categorías - Laurence
+            ->assertJsonPath('data.language', ['code' => 'eu', 'name' => 'Euskera'])
+            // ->assertJsonPath('data.binding_type', 'hardcover')
+            ->assertJsonPath('data.binding_type', ['code' => 'hardcover', 'name' => 'Tapa dura'])
+            // ->assertJsonPath('data.condition', 'very_good')
+            ->assertJsonPath('data.condition', ['code' => 'very_good', 'name' => 'Muy bueno'])
             ->assertJsonPath('data.is_donation', true)
             ->assertJsonPath('data.is_mine', true);
 
