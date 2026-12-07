@@ -18,38 +18,3 @@ export const NOMBRES_ESTADO_LIBRO: Record<BookStatus, string> = {
   hidden: 'Oculto',
   withdrawn: 'Retirado',
 };
-
-export function traducir(nombres: Record<string, string>, codigo: string): string {
-  return nombres[codigo] ?? codigo;
-}
-
-export const NOMBRES_CONSERVACION: Record<string, string> = {
-  new: 'Nuevo',
-  like_new: 'Como nuevo',
-  very_good: 'Muy bueno',
-  good: 'Bueno',
-  acceptable: 'Aceptable',
-};
-
-export const NOMBRES_FORMATO: Record<string, string> = {
-  paperback: 'Tapa blanda',
-  hardcover: 'Tapa dura',
-  pocket: 'Bolsillo',
-  other: 'Otro',
-};
-
-export const NOMBRES_DEFECTO: Record<string, string> = {
-  underlining: 'Subrayado o resaltado',
-};
-
-export const NOMBRES_IDIOMA: Record<string, string> = {
-  de: 'Alemán',
-  ca: 'Catalán',
-  es: 'Español',
-  eu: 'Euskera',
-  fr: 'Francés',
-  gl: 'Gallego',
-  en: 'Inglés',
-  it: 'Italiano',
-  pt: 'Portugués',
-};

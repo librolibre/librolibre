@@ -21,16 +21,39 @@
           </tr>
         </thead>
         <tbody>
+          @if (cargando()) {
+           @for (f of filasFalsas; track f) {
+             <tr>
+               <td>
+                 <div class="libro">
+                   <div class="sk sk-portada"></div>
+                   <div style="flex: 1">
+                     <div class="sk sk-texto"></div>
+                     <div class="sk sk-texto corto"></div>
+                   </div>
+                 </div>
+               </td>
+               <td>
+                 <div class="propietario">
+                   <div class="sk sk-avatar"></div>
+                   <div class="sk sk-texto"></div>
+                 </div>
+               </td>
+               <td><div class="sk sk-badge"></div></td>
+               <td><div class="sk sk-texto"></div></td>
+             </tr>
+           }
+         } @else {
           @for (libro of libros(); track libro.id) {
             <tr (click)="seleccionar(libro)" [class.seleccionada]="seleccionado()?.id === libro.id">
               <td>
                 <div class="libro">
-                  @if (portadaVisible(libro.cover_image_url)) {
+                  @if (portadaVisible(libro.cover_url)) {
                     <img
                       class="portada"
-                      [src]="libro.cover_image_url"
+                      [src]="libro.cover_url"
                       alt=""
-                      (error)="marcarPortadaRota(libro.cover_image_url)"
+                      (error)="marcarPortadaRota(libro.cover_url)"
                     />
                   } @else {
                     <span class="portada"></span>
@@ -57,10 +80,11 @@
           } @empty {
             <tr>
               <td colspan="4" class="vacio">
-                {{ cargando() ? 'Cargando…' : 'No hay libros con esos filtros.' }}
+                No hay libros con esos filtros.
               </td>
             </tr>
           }
+        }
         </tbody>
       </table>
     </div>

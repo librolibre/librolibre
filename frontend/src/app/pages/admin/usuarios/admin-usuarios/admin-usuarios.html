@@ -23,6 +23,23 @@
           </tr>
         </thead>
         <tbody>
+          @if (cargando()) {
+           @for (f of filasFalsas; track f) {
+             <tr>
+               <td>
+                 <div class="usuario">
+                   <div class="sk sk-avatar"></div>
+                   <div class="sk sk-texto"></div>
+                 </div>
+               </td>
+               <td><div class="sk sk-texto"></div></td>
+               <td><div class="sk sk-texto"></div></td>
+               <td><div class="sk sk-badge"></div></td>
+               <td><div class="sk sk-texto" style="width: 24px"></div></td>
+               <td><div class="sk sk-texto" style="width: 40px"></div></td>
+             </tr>
+           }
+         } @else {
           @for (usuario of usuarios(); track usuario.id) {
             <tr
               (click)="seleccionar(usuario)"
@@ -49,10 +66,11 @@
           } @empty {
             <tr>
               <td colspan="6" class="vacio">
-                {{ cargando() ? 'Cargando…' : 'No hay usuarios con esos filtros.' }}
+                No hay usuarios con esos filtros.
               </td>
             </tr>
           }
+        }
         </tbody>
       </table>
     </div>

@@ -1,17 +1,31 @@
 <header class="admin-header">
-    <div>
-        <h1>{{ titulo() }}</h1>
-        @if (subtitulo()) {
-            <p>{{ subtitulo() }}</p>
-        }
-    </div>
+  <div>
+    <h1>{{ titulo() }}</h1>
+    @if (subtitulo()) {
+      <p>{{ subtitulo() }}</p>
+    }
+  </div>
 
-    <div class="admin-usuario">
-        <span>Admin: {{auth.user()?.username}}</span>
-        @if (auth.user()?.photo_url) {
-            <img class="avatar" [src]="auth.user()?.photo_url" alt=""/>
-        } @else {
-            <span class="avatar">{{ iniciales() }}</span>
-        }
+  <div class="admin-usuario">
+    <span>Admin: {{ auth.user()?.username }}</span>
+
+    <div class="menu-wrapper">
+      <button
+        type="button"
+        class="avatar-boton"
+        aria-label="Menú de administrador"
+        [attr.aria-expanded]="menuAbierto()"
+        (click)="toggleMenu()"
+      >
+        <app-admin-avatar class="avatar" [nombre]="auth.user()?.username ?? 'Admin'" [foto]="auth.user()?.photo_url ?? null" />
+      </button>
+
+      @if (menuAbierto()) {
+        <div class="menu">
+          <a routerLink="/" (click)="menuAbierto.set(false)">← Volver a la aplicación</a>
+          <button type="button" class="salir" (click)="cerrarSesion()">Cerrar sesión</button>
+        </div>
+      }
     </div>
+  </div>
 </header>

@@ -183,6 +183,11 @@ export interface BookPhoto {
   url: string;
 }
 
+export interface CodigoNombre {
+   code: string;
+   name: string;
+ }
+
 export interface AdminBook {
   id: number;
   isbn: string | null;
@@ -191,12 +196,12 @@ export interface AdminBook {
   publisher: string | null;
   publication_year: number | null;
   edition_name: string | null;
-  cover_image_url: string | null;
+  cover_url: string | null;
   categories: Category[];
-  language: string;
-  binding_type: string;
-  condition: string;
-  defects: string[];
+  language: Language;
+  binding_type: CodigoNombre;
+  condition: CodigoNombre;
+  defects: CodigoNombre[];
   is_donation: boolean;
   notes: string | null;
   photos: BookPhoto[];

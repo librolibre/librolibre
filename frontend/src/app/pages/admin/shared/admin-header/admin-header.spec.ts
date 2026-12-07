@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AdminHeader } from './admin-header';
 
 describe('AdminHeader', () => {
@@ -8,6 +9,7 @@ describe('AdminHeader', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AdminHeader],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdminHeader);

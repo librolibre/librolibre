@@ -79,3 +79,24 @@
   color: #8a2b2b;
   font-size: 0.8rem;
 }
+
+.sk {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #eceeeb 25%, #f6f7f5 50%, #eceeeb 75%);
+  background-size: 200% 100%;
+  animation: brillo 1.2s infinite;
+}
+
+@keyframes brillo {
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+}
+
+.sk-portada { width: 28px; height: 40px; }
+.sk-avatar  { width: 24px; height: 24px; border-radius: 50%; }
+.sk-badge   { width: 72px; height: 18px; border-radius: 999px; }
+.sk-texto   { width: 60%;  height: 12px; }
+.sk-texto.corto { width: 40%; height: 10px; margin-top: 6px; }

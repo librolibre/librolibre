@@ -30,15 +30,62 @@ p{
     color:#e6e6e6;
 }
 
-.avatar{
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background-color: #232427;
-    color:#fff;
-    font-size: 0.75rem;
-    font-weight: 600;
-    object-fit: cover;
+.menu-wrapper {
+  position: relative;
+}
+
+.avatar-boton {
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.avatar-boton:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.avatar {
+  --tam: 32px;
+  --fondo: #232427;
+  --texto: #fff;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.menu a,
+.menu button {
+  padding: 10px 12px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #232427;
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.menu a:hover,
+.menu button:hover {
+  background: #f2f4f1;
+}
+
+.menu .salir {
+  color: #8a2b2b;
 }
