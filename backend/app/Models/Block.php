@@ -15,11 +15,13 @@ class Block extends Model
     /** @use HasFactory<BlockFactory> */
     use HasFactory;
 
+    /** @return BelongsTo<User, $this> */
     public function blocker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_blocker_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function blocked(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_blocked_id');

@@ -40,26 +40,31 @@ class UserReport extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function reporter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reporter_user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function reported(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_user_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function resolver(): BelongsTo           // Who solved it?
     {
         return $this->belongsTo(User::class, 'resolved_by');
     }
 
+    /** @return BelongsTo<Offer, $this> */
     public function offer(): BelongsTo
     {
         return $this->belongsTo(Offer::class);
     }
 
+    /** @return BelongsTo<ReportReason, $this> */
     public function reason(): BelongsTo
     {
         return $this->belongsTo(ReportReason::class, 'reason_id');

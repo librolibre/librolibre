@@ -32,31 +32,37 @@ class Offer extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requester_id');
     }
 
+    /** @return BelongsTo<Book, $this> */
     public function requestedBook(): BelongsTo
     {
         return $this->belongsTo(Book::class, 'book_requested_id');
     }
 
+    /** @return BelongsTo<Book, $this> */
     public function offeredBook(): BelongsTo
     {
         return $this->belongsTo(Book::class, 'book_offered_id');
     }
 
+    /** @return BelongsTo<OfferStatus, $this> */
     public function status(): BelongsTo
     {
         return $this->belongsTo(OfferStatus::class, 'offer_status_id');
     }
 
+    /** @return HasMany<Message, $this> */
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);
     }
 
+    /** @return HasMany<Rating, $this> */
     public function ratings(): HasMany
     {
         return $this->hasMany(Rating::class);

@@ -47,10 +47,15 @@ class CatalogController extends Controller
             // /** Título o autor. */
             /** Título, autor o ISBN. */
             'q' => ['sometimes', 'string', 'max:255'],
-            /** Código de la categoría. */
-            'category' => ['sometimes', 'string'],
-            /** Código ISO 639-1. */
-            'language' => ['sometimes', 'string'],
+            // /** Código de la categoría. */
+            // 'category' => ['sometimes', 'string'],
+            // /** Código ISO 639-1. */
+            // 'language' => ['sometimes', 'string'],
+            // Un código que no existe da 422, como los demás filtros, en vez de una lista vacía (#150) - Laurence
+            /** Código de la categoría (los de `GET /categories`). */
+            'category' => ['sometimes', 'string', Rule::exists('categories', 'code')],
+            /** Código ISO 639-1 (los de `GET /languages`). */
+            'language' => ['sometimes', 'string', Rule::exists('languages', 'code')],
             /** Estado mínimo; devuelve ese estado o mejores. */
             'min_condition' => ['sometimes', Rule::in(self::CONDITIONS_BEST_FIRST)],
             /** Excluye los libros con los defectos especificados(e.g., «sin subrayados»). */

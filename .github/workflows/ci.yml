@@ -100,6 +100,13 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      # Static analysis (Larastan, #118): finds a method that doesn't exist, an undefined variable or a wrong
+      # argument type even if no test goes through that line. The errors that already existed are in
+      # phpstan-baseline.neon. To run it locally: vendor/bin/phpstan analyse
+      - name: Static analysis (Larastan)
+        if: steps.check.outputs.exists == 'true'
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
       - name: Run tests
         if: steps.check.outputs.exists == 'true'
         run: php artisan test

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\Books;
 
 use App\Models\Book;
+use App\Models\Defect;
 use App\Models\User;
 use Database\Seeders\BindingTypeSeeder;
 use Database\Seeders\BookConditionSeeder;
@@ -139,15 +140,24 @@ class StoreBookTest extends TestCase
             ->assertJsonPath('data.dimensions', '24 x 16 cm')
             ->assertJsonPath('data.weight', 1350.5)
             ->assertJsonPath('data.cover_url', 'https://covers.openlibrary.org/b/id/12345-L.jpg')
-            ->assertJsonPath('data.language', 'es')
-            ->assertJsonPath('data.binding_type', 'hardcover')
-            ->assertJsonPath('data.condition', 'very_good')
+            // ->assertJsonPath('data.language', 'es')
+            // Ahora llega con código y nombre, como las categorías - Laurence
+            ->assertJsonPath('data.language', ['code' => 'es', 'name' => 'Español'])
+            // ->assertJsonPath('data.binding_type', 'hardcover')
+            ->assertJsonPath('data.binding_type', ['code' => 'hardcover', 'name' => 'Tapa dura'])
+            // ->assertJsonPath('data.condition', 'very_good')
+            ->assertJsonPath('data.condition', ['code' => 'very_good', 'name' => 'Muy bueno'])
             ->assertJsonPath('data.is_donation', true)
             ->assertJsonPath('data.notes', 'Algún subrayado a lápiz en los primeros capítulos.');
 
         // Categories come back as {code, name}; defects as codes
         $this->assertEqualsCanonicalizing(['novel', 'history'], $response->json('data.categories.*.code'));
-        $this->assertEqualsCanonicalizing(['underlining', 'folded_pages'], $response->json('data.defects'));
+        // $this->assertEqualsCanonicalizing(['underlining', 'folded_pages'], $response->json('data.defects'));
+        // Ahora llega con código y nombre, como las categorías - Laurence
+        $this->assertEqualsCanonicalizing(
+            [['code' => 'underlining', 'name' => 'Subrayado o resaltado'], ['code' => 'folded_pages', 'name' => 'Páginas dobladas']],
+            $response->json('data.defects'),
+        );
 
         // And they are really in the pivot tables, not only in the response
         $book = Book::findOrFail($response->json('data.id'));
@@ -258,6 +268,69 @@ class StoreBookTest extends TestCase
         $this->publish($this->validBook(['defects' => ['underlining', 'underlining']]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['defects.0']);
+
+        $this->assertDatabaseCount('books', 0);
+    }
+
+    /** Any combination of the 14 defects, all of them included (#41). */
+    public function test_all_fourteen_defects_can_be_chosen(): void
+    {
+        $all = Defect::pluck('code')->all();
+        $this->assertCount(14, $all);
+
+        $response = $this->publish($this->validBook(['defects' => $all]))->assertCreated();
+
+        $this->assertEqualsCanonicalizing($all, array_column($response->json('data.defects'), 'code'));
+        $this->assertDatabaseCount('book_defect', 14);
+    }
+
+    // ------------------------------------------------------------------
+    // is_donation (#43)
+    // ------------------------------------------------------------------
+
+    /** @return array<string, array{mixed, bool}> */
+    public static function booleans(): array
+    {
+        return [
+            'true' => [true, true],
+            'false' => [false, false],
+            // A number is valid too: with emulated prepares it has to reach PostgreSQL as a real boolean
+            'the number 1' => [1, true],
+            'the number 0' => [0, false],
+            'the text "1"' => ['1', true],
+            'the text "0"' => ['0', false],
+        ];
+    }
+
+    /** Every value the boolean rule accepts is saved as a boolean, never a 500. */
+    #[DataProvider('booleans')]
+    public function test_is_donation_accepts_any_boolean_value(mixed $value, bool $saved): void
+    {
+        $this->publish($this->validBook(['is_donation' => $value]))
+            ->assertCreated()
+            ->assertJsonPath('data.is_donation', $saved);
+
+        $this->assertDatabaseHas('books', ['is_donation' => $saved]);
+    }
+
+    /** @return array<string, array{mixed}> */
+    public static function notBooleans(): array
+    {
+        return [
+            'a word' => ['maybe'],
+            'Spanish yes' => ['si'],
+            'the text "true"' => ['true'],
+            'another number' => [2],
+        ];
+    }
+
+    /** is_donation that isn't a boolean: 422 and nothing is created. */
+    #[DataProvider('notBooleans')]
+    public function test_is_donation_must_be_a_boolean(mixed $value): void
+    {
+        $this->publish($this->validBook(['is_donation' => $value]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['is_donation']);
 
         $this->assertDatabaseCount('books', 0);
     }

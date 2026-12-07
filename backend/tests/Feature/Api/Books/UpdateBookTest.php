@@ -122,9 +122,13 @@ class UpdateBookTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.id', $this->book->id)
             ->assertJsonPath('data.title', 'Don Quijote de la Mancha')
-            ->assertJsonPath('data.language', 'eu')
-            ->assertJsonPath('data.binding_type', 'hardcover')
-            ->assertJsonPath('data.condition', 'very_good')
+            // ->assertJsonPath('data.language', 'eu')
+            // Ahora llega con código y nombre, como las categorías - Laurence
+            ->assertJsonPath('data.language', ['code' => 'eu', 'name' => 'Euskera'])
+            // ->assertJsonPath('data.binding_type', 'hardcover')
+            ->assertJsonPath('data.binding_type', ['code' => 'hardcover', 'name' => 'Tapa dura'])
+            // ->assertJsonPath('data.condition', 'very_good')
+            ->assertJsonPath('data.condition', ['code' => 'very_good', 'name' => 'Muy bueno'])
             ->assertJsonPath('data.is_donation', true)
             ->assertJsonPath('data.is_mine', true);
 
@@ -164,6 +168,20 @@ class UpdateBookTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.publisher', null)
             ->assertJsonPath('data.notes', null);
+    }
+
+    /** The modality can be changed when editing, also sent as a number (1 / 0), in both directions (#43). */
+    public function test_is_donation_can_be_changed_with_a_number(): void
+    {
+        $this->edit($this->owner, $this->book, $this->validBook(['is_donation' => 1]))
+            ->assertOk()
+            ->assertJsonPath('data.is_donation', true);
+        $this->assertDatabaseHas('books', ['id' => $this->book->id, 'is_donation' => true]);
+
+        $this->edit($this->owner, $this->book, $this->validBook(['is_donation' => 0]))
+            ->assertOk()
+            ->assertJsonPath('data.is_donation', false);
+        $this->assertDatabaseHas('books', ['id' => $this->book->id, 'is_donation' => false]);
     }
 
     /** user_id and status are ours: sending them changes neither the owner nor the status. */

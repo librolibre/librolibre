@@ -259,6 +259,10 @@ class BookService
             $columns[$column] = $data[$column] ?? null;
         }
 
+        // El boolean de la validación también acepta 1, 0, "1" y "0". Con PDO::ATTR_EMULATE_PREPARES el valor
+        // va escrito en el SQL, y PostgreSQL no acepta un número en una columna boolean (daba 500) - Laurence
+        $columns['is_donation'] = (bool) $data['is_donation'];
+
         return [
             ...$columns,
             'language_id' => Language::where('code', $data['language'])->value('id'),
