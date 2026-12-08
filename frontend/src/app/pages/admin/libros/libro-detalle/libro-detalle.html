@@ -6,8 +6,8 @@
 </header>
 
 <div class="cabecera-libro">
-  @if (imagenVisible(l.cover_image_url)) {
-    <img class="portada" [src]="l.cover_image_url" alt="" (error)="marcarImagenRota(l.cover_image_url)" />
+  @if (imagenVisible(l.cover_url)) {
+    <img class="portada" [src]="l.cover_url" alt="" (error)="marcarImagenRota(l.cover_url)" />
   } @else {
     <span class="portada"></span>
   }
@@ -39,9 +39,9 @@
   <h3>Datos del ejemplar</h3>
   <dl class="datos">
     <dt>Idioma</dt>
-    <dd>{{ idioma(l.language) }}</dd>
+    <dd>{{ l.language.name }}</dd>
     <dt>Formato</dt>
-    <dd>{{ formato(l.binding_type) }}</dd>
+    <dd>{{ l.binding_type.name }}</dd>
     <dt>Género</dt>
     <dd>
       @for (categoria of l.categories; track categoria.code) {
@@ -61,11 +61,11 @@
 
 <section class="bloque">
   <h3>Estado de conservación</h3>
-  <p class="conservacion">{{ conservacion(l.condition) }}</p>
+  <p class="conservacion">{{ l.condition.name }}</p>
   @if (l.defects.length) {
     <div class="chips">
-      @for (defectoActual of l.defects; track defectoActual) {
-        <span class="chip">{{ defecto(defectoActual) }}</span>
+      @for (defecto of l.defects; track defecto.code) {
+        <span class="chip">{{ defecto.name }}</span>
       }
     </div>
   } @else {

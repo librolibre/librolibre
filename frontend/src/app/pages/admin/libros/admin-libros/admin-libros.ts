@@ -42,6 +42,7 @@ export class AdminLibros {
     ([valor, texto]) => ({ valor, texto }),
   );
   private readonly portadasRotas = signal(new Set<string>());
+  protected readonly filasFalsas = [1, 2, 3, 4, 5, 6];
 
   constructor() {
     this.cargar();
