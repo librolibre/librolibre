@@ -329,6 +329,7 @@ paths:
           schema:
             type: array
             items: { $ref: '#/components/schemas/Defect' }
+        - { name: has_defects, in: query, description: '`1`: solo libros con algún defecto; `0`: solo libros sin defectos. Sin el parámetro no se filtra.', schema: { type: boolean } }
         - { name: binding_type, in: query, schema: { $ref: '#/components/schemas/BindingType' } }
         - { name: is_donation, in: query, description: '`true`: solo libros que se pueden pedir en donación.', schema: { type: boolean } }
         - { name: year_min, in: query, schema: { type: integer, example: 1990 } }
