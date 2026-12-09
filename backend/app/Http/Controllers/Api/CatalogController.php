@@ -66,6 +66,7 @@ class CatalogController extends Controller
             'is_donation' => ['sometimes', 'boolean'],
             'year_min' => ['sometimes', 'integer'],
             'year_max' => ['sometimes', 'integer'],
+            /** `1`: solo libros con algún defecto; `0`: solo libros sin defectos. Sin el parámetro no se filtra. */
             'has_defects' => ['sometimes', 'boolean'],
             // /** En km. Requiere ubicación en el perfil. */
             /** En km. Sin ubicación en el perfil se ignora. */
@@ -158,11 +159,12 @@ class CatalogController extends Controller
                     0,
                     array_search($code, self::CONDITIONS_BEST_FIRST) + 1,
                 ))))
-            ->when($filters['exclude_defects'] ?? null, fn(Builder $query, array $codes) => $query
-                ->whereDoesntHave('defects', fn($d) => $d->whereIn('code', $codes)))
-            ->when($filters['binding_type'] ?? null, fn(Builder $query, string $code) => $query
-                ->whereHas('bindingType', fn($b) => $b->where('code', $code)))
-            ->when($request->has('has_defects'), fn(Builder $query) => $request->boolean('has_defects')
+            ->when($filters['exclude_defects'] ?? null, fn (Builder $query, array $codes) => $query
+                ->whereDoesntHave('defects', fn ($d) => $d->whereIn('code', $codes)))
+            ->when($filters['binding_type'] ?? null, fn (Builder $query, string $code) => $query
+                ->whereHas('bindingType', fn ($b) => $b->where('code', $code)))
+            // has_defects: 1 = con algún defecto, 0 = sin ninguno (exclude_defects con todos los códigos hacía lo mismo, con 14 parámetros) - Laurence
+            ->when($request->has('has_defects'), fn (Builder $query) => $request->boolean('has_defects')
                 ? $query->whereHas('defects')
                 : $query->whereDoesntHave('defects'))
             // false does not filter: every book can be swapped, donation books too
