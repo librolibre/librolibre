@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
@@ -11,22 +11,38 @@ import { AuthService } from '../../core/auth.service';
 export class HeaderComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
   protected readonly menuAbierto = signal(false);
   protected readonly fotoRota = signal(false);
+  protected readonly terminoBusqueda = signal('');
 
   ngOnInit(): void {
-    if (this.auth.isLoggedIn() && !this.auth.user()) {
-      this.auth.loadMe().subscribe({ error: () => {} });
-    }
+    this.route.queryParamMap.subscribe((params) => {
+      this.terminoBusqueda.set(params.get('q') ?? '');
+    });
   }
 
-  toggleMenu(): void {
+  protected onInput(event: Event): void {
+    this.terminoBusqueda.set((event.target as HTMLInputElement).value);
+  }
+
+  protected buscar(event: Event): void {
+    event.preventDefault();
+    const q = this.terminoBusqueda().trim();
+
+    this.router.navigate(['/catalogo'], {
+      queryParams: { q: q || null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected toggleMenu(): void {
     this.menuAbierto.update((abierto) => !abierto);
   }
 
-  logout(): void {
+  protected logout(): void {
     this.menuAbierto.set(false);
-    const goHome = () => this.router.navigateByUrl('/');
-    this.auth.logout().subscribe({ complete: goHome, error: goHome });
+    this.auth.logout();
   }
 }

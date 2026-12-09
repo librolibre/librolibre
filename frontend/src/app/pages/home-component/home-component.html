@@ -37,10 +37,34 @@
   <section class="generos">
     <h2>Filtra por género</h2>
     <div class="generos-grid">
-      <button type="button" class="genero-card verde grande">Narrativa</button>
-      <button type="button" class="genero-card naranja peque">Terror</button>
-      <button type="button" class="genero-card naranja peque">Lírica</button>
-      <button type="button" class="genero-card verde grande">Dramática</button>
+      <a
+        routerLink="/catalogo"
+        [queryParams]="{ category: 'comic' }"
+        class="genero-card verde grande"
+      >
+        Cómic
+      </a>
+      <a
+        routerLink="/catalogo"
+        [queryParams]="{ category: 'fantasy' }"
+        class="genero-card naranja peque"
+      >
+        Fantasía
+      </a>
+      <a
+        routerLink="/catalogo"
+        [queryParams]="{ category: 'young_adult' }"
+        class="genero-card naranja peque"
+      >
+        Juvenil
+      </a>
+      <a
+        routerLink="/catalogo"
+        [queryParams]="{ category: 'romance' }"
+        class="genero-card verde grande"
+      >
+        Romántica
+      </a>
     </div>
   </section>
 </main>

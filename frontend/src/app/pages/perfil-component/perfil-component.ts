@@ -21,6 +21,9 @@ export class PerfilComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly sanitizer = inject(DomSanitizer);
 
+  protected readonly eliminando = signal(false);
+  protected readonly confirmarEliminacion = signal(false);
+
   protected readonly guardando = signal(false);
   protected readonly mensaje = signal<string | null>(null);
   protected readonly avatarPreview = signal<string | null>(null);
@@ -78,6 +81,35 @@ export class PerfilComponent implements OnInit {
     this.perfilService.updatePhoto(file).subscribe({
       next: () => this.mostrarMensaje('Foto actualizada'),
       error: () => this.mostrarMensaje('Error al subir la foto'),
+    });
+  }
+
+  abrirConfirmacionEliminar(): void {
+    this.confirmarEliminacion.set(true);
+  }
+
+  cancelarEliminacion(): void {
+    if (this.eliminando()) return;
+    this.confirmarEliminacion.set(false);
+  }
+
+  eliminarCuenta(): void {
+    if (this.eliminando()) return;
+    this.eliminando.set(true);
+
+    this.perfilService.deleteMe().subscribe({
+      next: () => {
+        const finalizar = () => this.router.navigateByUrl('/');
+        this.auth.logout().subscribe({ complete: finalizar, error: finalizar });
+      },
+      error: (err) => {
+        this.eliminando.set(false);
+        this.confirmarEliminacion.set(false);
+        this.mostrarMensaje(
+          err?.error?.message ||
+            'No se pudo eliminar la cuenta. Revisa si tienes intercambios activos.',
+        );
+      },
     });
   }
 

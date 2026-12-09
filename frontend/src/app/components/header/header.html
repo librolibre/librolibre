@@ -5,9 +5,15 @@
       <span>LibroLibre</span>
     </a>
 
-    <div class="buscador">
-      <input type="search" aria-label="Buscar libros" />
-      <button type="button" aria-label="Buscar">
+    <form class="buscador" (submit)="buscar($event)">
+      <input
+        type="search"
+        placeholder="Buscar por título o autor..."
+        [value]="terminoBusqueda()"
+        (input)="onInput($event)"
+        aria-label="Buscar por título o autor"
+      />
+      <button type="submit" aria-label="Buscar">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -20,7 +26,7 @@
           <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
         </svg>
       </button>
-    </div>
+    </form>
 
     @if (auth.isLoggedIn()) {
       <div class="acciones-usuario">
@@ -38,11 +44,6 @@
                 referrerpolicy="no-referrer"
                 (error)="fotoRota.set(true)"
               />
-            } @else {
-              <span>{{ auth.user()?.username?.charAt(0)?.toUpperCase() || 'U' }}</span>
-            }
-            @if (auth.user()?.photo_url) {
-              <img [src]="auth.user()?.photo_url" [alt]="auth.user()?.username" />
             } @else {
               <span>{{ auth.user()?.username?.charAt(0)?.toUpperCase() || 'U' }}</span>
             }
