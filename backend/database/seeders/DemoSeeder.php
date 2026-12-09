@@ -6,6 +6,7 @@ use App\Models\BindingType;
 use App\Models\Book;
 use App\Models\BookCondition;
 use App\Models\Category;
+use App\Models\Defect;
 use App\Models\Language;
 use App\Models\Profile;
 use App\Models\User;
@@ -41,6 +42,7 @@ class DemoSeeder extends Seeder
             ProfileSeeder::class,
             LanguageSeeder::class,
             CategorySeeder::class,
+            DefectSeeder::class,
             BindingTypeSeeder::class,
             BookConditionSeeder::class,
         ]);
@@ -160,6 +162,7 @@ class DemoSeeder extends Seeder
         $categoryIds = Category::pluck('id', 'code');
         $bindingTypeIds = BindingType::pluck('id', 'code');
         $conditionIds = BookCondition::pluck('id', 'code');
+        $defectIds = Defect::pluck('id', 'code');
 
         foreach ($books as $data) {
             $owner = $demoUsers[$data['owner']];
@@ -186,6 +189,8 @@ class DemoSeeder extends Seeder
             $book->save();
 
             $book->categories()->sync($categoryIds->only($data['categories'])->values());
+            // sync, not attach: running the seeder again leaves exactly the defects listed in books.php
+            $book->defects()->sync($defectIds->only($data['defects'] ?? [])->values());
         }
     }
 }
