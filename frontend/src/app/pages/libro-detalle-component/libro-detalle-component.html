@@ -1,0 +1,205 @@
+<app-header />
+
+<main class="detalle-page">
+  @if (cargando()) {
+    <div class="estado-mensaje">Cargando ficha del libro...</div>
+  } @else if (noEncontrado() || !libro()) {
+    <div class="estado-mensaje">
+      <p>Este libro no existe o ya no está disponible.</p>
+      <a routerLink="/catalogo" class="btn-volver">Volver al catálogo</a>
+    </div>
+  } @else {
+    @let b = libro()!;
+
+    <div class="detalle-contenedor">
+      <nav class="breadcrumbs" aria-label="Ruta de navegación">
+        <a routerLink="/">Inicio</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <a routerLink="/catalogo">Catálogo</a>
+        <span class="sep" aria-hidden="true">›</span>
+        <span class="actual" aria-current="page">{{ b.title }}</span>
+      </nav>
+
+      <!-- Bloque superior: Galería izquierda + 3 tarjetas oscuras derecha -->
+      <section class="bloque-superior">
+        <div class="galeria-card">
+          @if (imagenActual(); as src) {
+            <img [src]="src" [alt]="b.title" class="imagen-principal" />
+          } @else {
+            <div class="sin-imagen">
+              <span>Sin imagen disponible</span>
+            </div>
+          }
+
+          @if (imagenes().length > 1) {
+            <button
+              type="button"
+              class="galeria-flecha izq"
+              (click)="anteriorImagen()"
+              aria-label="Imagen anterior"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              class="galeria-flecha der"
+              (click)="siguienteImagen()"
+              aria-label="Imagen siguiente"
+            >
+              ›
+            </button>
+
+            <div class="galeria-miniaturas">
+              @for (img of imagenes(); track img; let i = $index) {
+                <button
+                  type="button"
+                  class="miniatura-btn"
+                  [class.activa]="indiceImagen() === i"
+                  (click)="seleccionarImagen(i)"
+                  [attr.aria-label]="'Ver imagen ' + (i + 1)"
+                >
+                  <img [src]="img" [alt]="b.title + ' - foto ' + (i + 1)" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <aside class="columna-lateral">
+          <!-- Tarjeta 1: Título, estado y botón Ofertar -->
+          <div class="card-oscura card-principal">
+            <h1>{{ b.title }}</h1>
+            <p class="estado-subtitulo">{{ b.condition?.name || 'Estado no especificado' }}</p>
+
+            @if (b.is_donation) {
+              <span class="badge-donacion">En donación</span>
+            }
+
+            @if (!b.is_mine) {
+              <button
+                type="button"
+                class="btn-ofertar"
+                [disabled]="b.status === 'reserved'"
+                (click)="ofertar()"
+              >
+                {{ b.status === 'reserved' ? 'Reservado' : 'Ofertar' }}
+              </button>
+            } @else {
+              <span class="badge-propio">Es tu libro</span>
+            }
+          </div>
+
+          <!-- Tarjeta 2: Propietario y botón Chat -->
+          <div class="card-oscura card-usuario">
+            <div class="usuario-info">
+              <div class="usuario-avatar">
+                @if (b.owner.photo_url && !avatarRoto()) {
+                  <img
+                    [src]="b.owner.photo_url"
+                    [alt]="b.owner.username"
+                    referrerpolicy="no-referrer"
+                    (error)="avatarRoto.set(true)"
+                  />
+                } @else {
+                  <span>{{ b.owner.username.charAt(0).toUpperCase() }}</span>
+                }
+              </div>
+
+              <div class="usuario-datos">
+                <span class="usuario-nombre">{{ b.owner.username }}</span>
+                <span class="usuario-nota">{{ valoracionTexto() }}</span>
+              </div>
+            </div>
+
+            @if (!b.is_mine) {
+              <button type="button" class="btn-contorno-naranja" (click)="abrirChat()">Chat</button>
+            }
+          </div>
+
+          <!-- Tarjeta 3: Ubicación y Denunciar -->
+          <div class="card-oscura card-ubicacion">
+            <div class="ubicacion-fila">
+              <span class="ubicacion-icono" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="7"></circle>
+                  <circle cx="12" cy="12" r="2"></circle>
+                  <line x1="12" y1="2" x2="12" y2="5"></line>
+                  <line x1="12" y1="19" x2="12" y2="22"></line>
+                  <line x1="2" y1="12" x2="5" y2="12"></line>
+                  <line x1="19" y1="12" x2="22" y2="12"></line>
+                </svg>
+              </span>
+              <span>{{ ubicacionTexto() }}</span>
+            </div>
+
+            @if (!b.is_mine) {
+              <div class="denunciar-fila">
+                <button type="button" class="btn-contorno-naranja" (click)="denunciar()">
+                  Denunciar la publicación
+                </button>
+              </div>
+            }
+          </div>
+        </aside>
+      </section>
+
+      <!-- Bloque inferior: Ficha detallada con borde verde -->
+      <section class="ficha-detalles">
+        <div class="detalle-bloque">
+          <h2>Descripción</h2>
+          <p>{{ b.notes || 'El propietario no ha añadido notas adicionales sobre este libro.' }}</p>
+        </div>
+
+        <hr />
+
+        <div class="detalle-bloque">
+          <h2>Características</h2>
+          <ul class="lista-datos">
+            <li><strong>ISBN:</strong> {{ b.isbn || 'No especificado' }}</li>
+            <li><strong>Autor:</strong> {{ b.author }}</li>
+            <li>
+              <strong>Fecha de publicación:</strong>
+              {{ b.publication_year || 'No especificada' }}
+            </li>
+            <li><strong>Editorial:</strong> {{ b.publisher || 'No especificada' }}</li>
+            <li>
+              <strong>Lugar de publicación:</strong>
+              {{ b.publication_place || 'No especificado' }}
+            </li>
+            <li><strong>Edición:</strong> {{ b.edition_name || 'No especificada' }}</li>
+            <li>
+              <strong>Número de páginas:</strong>
+              {{ b.page_count || 'No especificado' }}
+            </li>
+            <li><strong>Idioma:</strong> {{ b.language?.name || 'No especificado' }}</li>
+            @if (b.binding_type) {
+              <li><strong>Encuadernación:</strong> {{ b.binding_type.name }}</li>
+            }
+          </ul>
+        </div>
+
+        <hr />
+
+        <div class="detalle-bloque">
+          <h2>Estado</h2>
+          <ul class="lista-datos">
+            <li>
+              <strong>Estado del libro:</strong>
+              {{ b.condition?.name || 'No especificado' }}
+            </li>
+            <li><strong>Defectos del libro:</strong> {{ defectosTexto() }}</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  }
+</main>
+
+<app-footer />

@@ -38,6 +38,39 @@
   gap: 0.45rem;
 }
 
+.filtros-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.filtros-cabecera h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.btn-limpiar {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #f4f4f0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.btn-limpiar:hover {
+  background: rgba(255, 255, 255, 0.32);
+  transform: translateY(-1px);
+}
+
 .cat-btn {
   background: none;
   border: none;

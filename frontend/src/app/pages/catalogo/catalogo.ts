@@ -1,19 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { LibroCard } from '../../components/libro-card/libro-card';
 import { CatalogService } from '../../core/catalog.service';
-import { CatalogBook, Category, Language } from '../../core/models';
+import { CatalogBook, CatalogOption, Category, Language } from '../../core/models';
 import { Libro } from '../../interfaces/libro';
-
-interface LibroCatalogo extends Libro {
-  categoryCodes: string[];
-  condition?: string;
-  language?: string;
-  binding_type?: string;
-  defects?: string[];
-}
 
 @Component({
   imports: [HeaderComponent, LibroCard, Footer],
@@ -24,84 +16,82 @@ interface LibroCatalogo extends Libro {
 export class CatalogoComponent implements OnInit {
   private readonly catalogService = inject(CatalogService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
-  // Listas traídas directamente de GET /categories y GET /languages
+  // Listas dinámicas del backend
   protected readonly categorias = signal<Category[]>([]);
   protected readonly idiomas = signal<Language[]>([]);
 
-  // Filtros seleccionados
+  // Opciones dinámicas ({ code, name }) extraídas directamente de los libros recibidos
+  protected readonly estadosDisponibles = signal<CatalogOption[]>([]);
+  protected readonly formatosDisponibles = signal<CatalogOption[]>([]);
+  protected readonly defectosDisponibles = signal<CatalogOption[]>([]);
+
+  // Filtros y búsqueda (sincronizados con CatalogController.php)
+  protected readonly busqueda = signal<string>('');
   protected readonly categoriaActiva = signal<string>('');
-  protected readonly estadosActivos = signal<Set<string>>(new Set());
+  protected readonly estadoMinimoActivo = signal<string>('');
   protected readonly idiomaActivo = signal<string>('');
   protected readonly formatoActivo = signal<string>('');
-  protected readonly defectoActivo = signal<string>('');
+  protected readonly defectosExcluidos = signal<Set<string>>(new Set());
+  protected readonly soloDonacion = signal<boolean>(false);
+  protected readonly paginaActual = signal<number>(1);
 
-  // Paginación
-  protected readonly paginaActual = signal(1);
-  protected readonly porPagina = 10;
+  // Checkboxes de estado de defectos (ambos desmarcados por defecto = muestra todos)
+  protected readonly filtroConDefectos = signal<boolean>(false);
+  protected readonly filtroSinDefectos = signal<boolean>(false);
 
-  private readonly todosLosLibros = signal<LibroCatalogo[]>([]);
-  protected readonly cargando = signal(true);
-
-  // Valores únicos extraídos directamente de los libros recibidos de GET /catalog
-  protected readonly estadosDisponibles = computed(() =>
-    Array.from(
-      new Set(
-        this.todosLosLibros()
-          .map((l) => l.condition)
-          .filter((c): c is string => !!c),
-      ),
-    ),
-  );
-
-  protected readonly formatosDisponibles = computed(() =>
-    Array.from(
-      new Set(
-        this.todosLosLibros()
-          .map((l) => l.binding_type)
-          .filter((f): f is string => !!f),
-      ),
-    ),
-  );
-
-  protected readonly defectosDisponibles = computed(() =>
-    Array.from(new Set(this.todosLosLibros().flatMap((l) => l.defects ?? []))),
-  );
-
-  protected readonly librosFiltrados = computed(() => {
-    const catCode = this.categoriaActiva();
-    const estados = this.estadosActivos();
-    const idioma = this.idiomaActivo();
-    const formato = this.formatoActivo();
-    const defecto = this.defectoActivo();
-
-    return this.todosLosLibros().filter((libro) => {
-      if (catCode && !libro.categoryCodes.includes(catCode)) return false;
-      if (estados.size > 0 && (!libro.condition || !estados.has(libro.condition))) return false;
-      if (idioma && libro.language !== idioma) return false;
-      if (formato && libro.binding_type !== formato) return false;
-      if (defecto && !libro.defects?.includes(defecto)) return false;
-      return true;
-    });
-  });
-
-  protected readonly totalPaginas = computed(() =>
-    Math.max(1, Math.ceil(this.librosFiltrados().length / this.porPagina)),
-  );
+  // Resultados y metadatos de paginación del backend
+  protected readonly libros = signal<Libro[]>([]);
+  protected readonly totalResultados = signal<number>(0);
+  protected readonly totalPaginas = signal<number>(1);
+  protected readonly cargando = signal<boolean>(true);
 
   protected readonly paginasDisponibles = computed(() =>
     Array.from({ length: this.totalPaginas() }, (_, i) => i + 1),
   );
 
-  protected readonly librosPaginados = computed(() => {
-    const inicio = (this.paginaActual() - 1) * this.porPagina;
-    return this.librosFiltrados().slice(inicio, inicio + this.porPagina);
-  });
+  constructor() {
+    effect((onCleanup) => {
+      const peticion = this.catalogService
+        .getBooks({
+          page: this.paginaActual(),
+          q: this.busqueda() || undefined,
+          category: this.categoriaActiva() || undefined,
+          language: this.idiomaActivo() || undefined,
+          min_condition: this.estadoMinimoActivo() || undefined,
+          binding_type: this.formatoActivo() || undefined,
+          exclude_defects: Array.from(this.defectosExcluidos()),
+          is_donation: this.soloDonacion() || undefined,
+          has_defects:
+            this.filtroConDefectos() === this.filtroSinDefectos()
+              ? undefined
+              : this.filtroConDefectos(),
+        })
+        .subscribe({
+          next: (res) => {
+            this.libros.set(
+              res.data.map((b: CatalogBook) => ({
+                id: b.id,
+                titulo: b.title,
+                genero: b.categories?.map((c) => c.name).join(', ') || '',
+                portada: b.cover_image_url ?? b.cover_url ?? b.photos?.[0]?.url ?? null,
+              })),
+            );
+            this.totalResultados.set(res.meta.total);
+            this.totalPaginas.set(Math.max(1, res.meta.last_page));
+            this.acumularOpcionesFiltro(res.data);
+            this.cargando.set(false);
+          },
+          error: () => this.cargando.set(false),
+        });
+
+      onCleanup(() => peticion.unsubscribe());
+    });
+  }
 
   ngOnInit(): void {
-    const catInicial = this.route.snapshot.queryParamMap.get('category') ?? '';
-    if (catInicial) this.categoriaActiva.set(catInicial);
-
+    window.scrollTo({ top: 0, behavior: 'instant' });
     this.catalogService.getCategories().subscribe({
       next: (res) => this.categorias.set(res.data),
     });
@@ -110,63 +100,103 @@ export class CatalogoComponent implements OnInit {
       next: (res) => this.idiomas.set(res.data),
     });
 
-    this.cargarLibros();
+    this.route.queryParamMap.subscribe((params) => {
+      this.busqueda.set(params.get('q') ?? '');
+      const cat = params.get('category');
+      if (cat !== null) this.categoriaActiva.set(cat);
+      this.paginaActual.set(1);
+    });
   }
 
-  private cargarLibros(): void {
-    this.cargando.set(true);
-    this.catalogService.getBooks({ per_page: 50 }).subscribe({
-      next: (res) => {
-        const reales: LibroCatalogo[] = res.data.map((b: CatalogBook) => ({
-          id: b.id,
-          titulo: b.title,
-          genero: b.categories?.map((c) => c.name).join(', ') || '',
-          portada: b.cover_image_url ?? b.cover_url ?? b.photos?.[0]?.url ?? null,
-          categoryCodes: b.categories?.map((c) => c.code) ?? [],
-          condition: b.condition,
-          language: b.language,
-          binding_type: b.binding_type,
-          defects: b.defects ?? [],
-        }));
+  private acumularOpcionesFiltro(books: CatalogBook[]): void {
+    this.estadosDisponibles.update((prev) =>
+      this.unicosPorCodigo([
+        ...prev,
+        ...books.map((b) => b.condition).filter((c): c is CatalogOption => !!c),
+      ]),
+    );
+    this.formatosDisponibles.update((prev) =>
+      this.unicosPorCodigo([
+        ...prev,
+        ...books.map((b) => b.binding_type).filter((f): f is CatalogOption => !!f),
+      ]),
+    );
+    this.defectosDisponibles.update((prev) =>
+      this.unicosPorCodigo([...prev, ...books.flatMap((b) => b.defects ?? [])]),
+    );
+  }
 
-        this.todosLosLibros.set(reales);
-        this.cargando.set(false);
-      },
-      error: () => this.cargando.set(false),
-    });
+  private unicosPorCodigo(items: CatalogOption[]): CatalogOption[] {
+    const mapa = new Map<string, CatalogOption>();
+    for (const item of items) {
+      mapa.set(item.code, item);
+    }
+    return Array.from(mapa.values());
   }
 
   protected cambiarPagina(pagina: number): void {
     if (pagina < 1 || pagina > this.totalPaginas()) return;
+    this.cargando.set(true);
     this.paginaActual.set(pagina);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   protected seleccionarCategoria(code: string): void {
+    this.cargando.set(true);
     this.categoriaActiva.set(code);
     this.paginaActual.set(1);
   }
 
-  protected toggleEstado(valor: string): void {
-    this.estadosActivos.update((prev) => {
+  protected toggleDefectoExcluido(code: string): void {
+    this.cargando.set(true);
+    this.defectosExcluidos.update((prev) => {
       const next = new Set(prev);
-      next.has(valor) ? next.delete(valor) : next.add(valor);
+      next.has(code) ? next.delete(code) : next.add(code);
       return next;
     });
     this.paginaActual.set(1);
   }
 
-  protected toggleRadio(sig: ReturnType<typeof signal<string>>, valor: string): void {
-    sig.update((actual) => (actual === valor ? '' : valor));
+  protected toggleRadio(sig: ReturnType<typeof signal<string>>, code: string): void {
+    this.cargando.set(true);
+    sig.update((actual) => (actual === code ? '' : code));
+    this.paginaActual.set(1);
+  }
+
+  protected toggleDonacion(): void {
+    this.cargando.set(true);
+    this.soloDonacion.update((v) => !v);
+    this.paginaActual.set(1);
+  }
+
+  protected toggleConDefectos(): void {
+    this.cargando.set(true);
+    this.filtroConDefectos.update((v) => !v);
+    this.paginaActual.set(1);
+  }
+
+  protected toggleSinDefectos(): void {
+    this.cargando.set(true);
+    this.filtroSinDefectos.update((v) => !v);
     this.paginaActual.set(1);
   }
 
   protected limpiarFiltros(): void {
+    this.cargando.set(true);
     this.categoriaActiva.set('');
-    this.estadosActivos.set(new Set());
+    this.estadoMinimoActivo.set('');
     this.idiomaActivo.set('');
     this.formatoActivo.set('');
-    this.defectoActivo.set('');
+    this.filtroConDefectos.set(false);
+    this.filtroSinDefectos.set(false);
+    this.defectosExcluidos.set(new Set());
+    this.soloDonacion.set(false);
     this.paginaActual.set(1);
+    if (this.busqueda() || this.route.snapshot.queryParamMap.has('category')) {
+      this.router.navigate([], {
+        queryParams: { q: null, category: null },
+        queryParamsHandling: 'merge',
+      });
+    }
   }
 }

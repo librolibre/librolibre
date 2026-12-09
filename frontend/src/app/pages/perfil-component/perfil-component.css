@@ -261,6 +261,82 @@
   filter: brightness(1.06);
 }
 
+.zona-peligro {
+  margin-top: 1.5rem;
+  border: 1.5px solid #c94a4a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.zona-peligro-info h2 {
+  margin: 0 0 0.35rem;
+  color: #a83232;
+}
+
+.zona-peligro-info p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #4a4a4a;
+  max-width: 560px;
+}
+
+.btn-eliminar-cuenta {
+  background: #c94a4a;
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 0.65rem 1.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.btn-eliminar-cuenta:hover:not(:disabled) {
+  background: #a83232;
+}
+
+.btn-eliminar-cuenta:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.confirmacion-eliminar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.confirmacion-texto {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #a83232;
+}
+
+.confirmacion-acciones {
+  display: flex;
+  gap: 0.65rem;
+  justify-content: flex-end;
+}
+
+.btn-cancelar-eliminar {
+  background: transparent;
+  border: 1.5px solid #7a7a7a;
+  color: #262626;
+  border-radius: 999px;
+  padding: 0.55rem 1.2rem;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 /* Tablet */
 @media (max-width: 900px) {
   .subnav {
