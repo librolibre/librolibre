@@ -1037,6 +1037,7 @@ components:
             - BOOK_NOT_AVAILABLE        # CU-07 4a
             - TRADE_ONLY                # RN-04
             - BOOK_LOCKED               # RN-07
+            - OFFER_ALREADY_PENDING     # una sola solicitud abierta por libro y solicitante
             - BOOK_RESERVED             # RN-08 / CU-19 4b
             - COUNTEROFFER_ALREADY_MADE # RN-09
             - INVALID_STATUS            # transición de estado no permitida
