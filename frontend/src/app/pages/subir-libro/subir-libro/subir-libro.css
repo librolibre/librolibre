@@ -1,0 +1,259 @@
+:host {
+  display: block;
+}
+
+.subir {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+h1 {
+  margin: 0 0 24px;
+  font-size: 1.75rem;
+  text-align: center;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tarjeta {
+  padding: 20px 24px;
+  border-radius: 12px;
+  background: #232427;
+  color: #fff;
+}
+
+.tarjeta h2 {
+  margin: 0 0 16px;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+}
+
+.ancho {
+  grid-column: 1 / -1;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #e4e4e4;
+  color: #232427;
+  font: inherit;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: #c57a45;
+}
+
+.campo textarea {
+  resize: vertical;
+}
+
+.contador {
+  align-self: flex-end;
+  color: #9a9a9a;
+  font-size: 0.7rem;
+}
+
+.error {
+  color: #f0a08a;
+  font-size: 0.75rem;
+}
+
+
+.modalidad {
+  display: flex;
+  justify-content: space-around;
+}
+
+.opcion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.opcion input {
+  position: absolute;
+  opacity: 0;
+}
+
+.caja {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 2px solid #c57a45;
+  border-radius: 8px;
+  font-size: 1.6rem;
+}
+
+.opcion.activa .caja {
+  background: #c57a45;
+}
+
+.opcion:has(input:focus-visible) .caja {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 4px 12px;
+  border: 1px solid #c57a45;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.chip.activo {
+  background: #c57a45;
+}
+
+
+.tarjeta.arrastrando {
+  outline: 2px dashed #c57a45;
+  outline-offset: 4px;
+}
+
+.fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.foto,
+.anadir-foto {
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+}
+
+.foto {
+  position: relative;
+  overflow: hidden;
+}
+
+.foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.quitar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.anadir-foto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 2px solid #5d8a52;
+  color: #fff;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+
+.anadir-foto input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.anadir-foto:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.ayuda {
+  display: block;
+  margin-top: 10px;
+  color: #9a9a9a;
+  font-size: 0.7rem;
+}
+
+
+.publicar {
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: #c57a45;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.publicar:hover {
+  background: #b06a38;
+}
+
+.error-envio {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #f8e1d9;
+  color: #8a2b2b;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .rejilla {
+    grid-template-columns: 1fr;
+  }
+}

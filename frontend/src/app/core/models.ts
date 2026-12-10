@@ -248,3 +248,24 @@ export interface AdminBookFilter {
   q?: string;
   status?: BookStatus | '';
 }
+
+ export interface BookInput {
+   isbn: string | null;
+   title: string;
+   author: string;
+   publisher: string | null;
+   publication_year: number | null;
+   publication_place: string | null;
+   edition_name: string | null;
+   page_count: number | null;
+   dimensions: string | null;
+   weight: number | null;
+   cover_url: string | null;
+   categories: string[];
+   language: string;
+   binding_type: string;
+   condition: string;
+   defects: string[];
+   is_donation: boolean;
+   notes: string | null;
+ }
