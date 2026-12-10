@@ -35,7 +35,7 @@ export class PerfilService {
     );
   }
 
-  deleteAccount(): Observable<void> {
-    return this.http.delete<void>(this.api);
+  deleteMe(): Observable<void> {
+    return this.http.delete<void>(`${this.api}/me`);
   }
 }

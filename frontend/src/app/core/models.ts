@@ -123,30 +123,40 @@ export interface AdminUserDetail extends AdminUser {
   actions: AdminAction[];
 }
 
+export interface CatalogOption {
+  code: string;
+  name: string;
+}
+
 export interface CatalogBook {
   id: number;
   title: string;
   author: string;
   cover_image_url?: string | null;
   cover_url?: string | null;
-  categories?: { code: string; name: string }[];
+  categories?: CatalogOption[];
   photos?: { id?: number; url?: string }[];
-  condition?: string;
-  language?: string;
-  binding_type?: string;
-  defects?: string[];
+  language?: CatalogOption | null;
+  binding_type?: CatalogOption | null;
+  condition?: CatalogOption | null;
+  defects?: CatalogOption[];
+  is_donation?: boolean;
+  distance_km?: number | null;
   status?: string;
 }
 
 export interface CatalogFilters {
   page?: number;
-  per_page?: number;
   q?: string;
   category?: string;
-  condition?: string[];
   language?: string;
+  min_condition?: string;
   binding_type?: string;
-  defects?: string;
+  has_defects?: boolean;
+  exclude_defects?: string[];
+  is_donation?: boolean;
+  max_distance?: number;
+  sort?: 'distance' | 'newest' | 'title';
 }
 
 export interface Paginated<T> {
@@ -167,16 +177,39 @@ export interface Paginated<T> {
   };
 }
 
+export interface BookOwner {
+  id: number;
+  username: string;
+  photo_url: string | null;
+  description?: string | null;
+  languages?: string[];
+  average_rating: number | null;
+  ratings_count: number;
+  exchanges_count: number;
+  member_since?: string;
+  blocked_by_me?: boolean;
+}
+
+export interface BookDetail extends CatalogBook {
+  isbn: string | null;
+  publisher: string | null;
+  publication_year: number | null;
+  publication_place: string | null;
+  edition_name: string | null;
+  page_count: number | null;
+  dimensions: string | null;
+  weight: number | null;
+  notes: string | null;
+  status: BookStatus;
+  owner: BookOwner;
+  is_mine?: boolean;
+  created_at: string;
+}
+
 export type AccountStatus = 'active' | 'suspended' | 'deleted';
 
 export type BookStatus =
-  | 'available'
-  | 'locked'
-  | 'reserved'
-  | 'delivered'
-  | 'paused'
-  | 'hidden'
-  | 'withdrawn';
+  'available' | 'locked' | 'reserved' | 'delivered' | 'paused' | 'hidden' | 'withdrawn';
 
 export interface BookPhoto {
   id: number;
@@ -184,9 +217,9 @@ export interface BookPhoto {
 }
 
 export interface CodigoNombre {
-   code: string;
-   name: string;
- }
+  code: string;
+  name: string;
+}
 
 export interface AdminBook {
   id: number;
@@ -215,5 +248,3 @@ export interface AdminBookFilter {
   q?: string;
   status?: BookStatus | '';
 }
-
-

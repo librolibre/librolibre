@@ -62,6 +62,23 @@ class DemoDataTest extends TestCase
         $this->assertSame(2, $this->demoUserQuery()->where('status', 'suspended')->count());
     }
 
+    /** Some worn demo books have defects (books.php), so the catalogue's defect filters have something to show. */
+    public function test_some_demo_books_have_the_defects_listed_in_the_data_file(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $withDefects = collect($this->demoBooks())->filter(fn ($book) => ! empty($book['defects']));
+        $this->assertNotEmpty($withDefects);
+
+        foreach ($withDefects as $data) {
+            $book = Book::where('title', $data['title'])->firstOrFail();
+            $this->assertEqualsCanonicalizing($data['defects'], $book->defects()->pluck('code')->all(), $data['title']);
+        }
+
+        // Available ones too: with has_defects=1 the catalogue isn't empty
+        $this->assertNotEmpty($this->getJson('/api/catalog?has_defects=1')->assertOk()->json('data'));
+    }
+
     /** Every demo user carries both marks, so they can always be found (and Google can never log in as them). */
     public function test_every_demo_user_is_marked(): void
     {
@@ -73,10 +90,12 @@ class DemoDataTest extends TestCase
         }
     }
 
-    /** Running it twice changes nothing: no duplicated users, books, languages, blocks or admin actions. */
+    // /** Running it twice changes nothing: no duplicated users, books, languages, blocks or admin actions. */
+    /** Running it twice changes nothing: no duplicated users, books, categories, defects, languages, blocks or admin actions. */
     public function test_running_the_seeder_twice_does_not_duplicate_anything(): void
     {
-        $tables = ['users', 'books', 'book_category', 'language_user', 'blocks', 'admin_actions'];
+        // $tables = ['users', 'books', 'book_category', 'language_user', 'blocks', 'admin_actions'];
+        $tables = ['users', 'books', 'book_category', 'book_defect', 'language_user', 'blocks', 'admin_actions'];
 
         $this->seed(DemoSeeder::class);
         $first = collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()]);

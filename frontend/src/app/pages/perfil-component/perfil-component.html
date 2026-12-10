@@ -93,6 +93,44 @@
       </div>
     </form>
   </section>
+
+  <section class="perfil-caja zona-peligro">
+    <div class="zona-peligro-info">
+      <h2>Eliminar cuenta</h2>
+      <p>
+        Esta acción es permanente. Se eliminarán tus datos personales y tus libros dejarán de estar
+        disponibles en el catálogo.
+      </p>
+    </div>
+
+    @if (!confirmarEliminacion()) {
+      <button type="button" class="btn-eliminar-cuenta" (click)="abrirConfirmacionEliminar()">
+        Eliminar cuenta
+      </button>
+    } @else {
+      <div class="confirmacion-eliminar">
+        <p class="confirmacion-texto">¿Seguro que quieres eliminar tu cuenta definitivamente?</p>
+        <div class="confirmacion-acciones">
+          <button
+            type="button"
+            class="btn-cancelar-eliminar"
+            [disabled]="eliminando()"
+            (click)="cancelarEliminacion()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn-eliminar-cuenta"
+            [disabled]="eliminando()"
+            (click)="eliminarCuenta()"
+          >
+            {{ eliminando() ? 'Eliminando...' : 'Sí, eliminar mi cuenta' }}
+          </button>
+        </div>
+      </div>
+    }
+  </section>
 </main>
 
 <app-footer />

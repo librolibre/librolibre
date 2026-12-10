@@ -66,6 +66,8 @@ class CatalogController extends Controller
             'is_donation' => ['sometimes', 'boolean'],
             'year_min' => ['sometimes', 'integer'],
             'year_max' => ['sometimes', 'integer'],
+            /** `1`: solo libros con algún defecto; `0`: solo libros sin defectos. Sin el parámetro no se filtra. */
+            'has_defects' => ['sometimes', 'boolean'],
             // /** En km. Requiere ubicación en el perfil. */
             /** En km. Sin ubicación en el perfil se ignora. */
             'max_distance' => ['sometimes', 'numeric', 'gt:0'],
@@ -92,7 +94,7 @@ class CatalogController extends Controller
 
         // Sin ubicación no hay desde dónde medir (un visitante tampoco tiene): se ordena por fecha
         // y max_distance se ignora, en vez de dar error (CU-04, 1a) - Laurence
-        if (! $hasLocation) {
+        if (!$hasLocation) {
             $sort = $sort === 'distance' ? 'newest' : $sort;
             unset($filters['max_distance']);
         }
@@ -101,9 +103,9 @@ class CatalogController extends Controller
         // least/greatest: rounding can push the cosine just past 1 and acos would fail.
         // The case is needed because PostgreSQL's least/greatest skip nulls: without it a missing location gives -1 (20015 km).
         $distanceSql = '(case when owners.latitude is null or owners.longitude is null then null'
-            .' else 6371 * acos(least(1, greatest(-1,'
-            .' cos(radians(?)) * cos(radians(owners.latitude)) * cos(radians(owners.longitude) - radians(?))'
-            .' + sin(radians(?)) * sin(radians(owners.latitude))))) end)';
+            . ' else 6371 * acos(least(1, greatest(-1,'
+            . ' cos(radians(?)) * cos(radians(owners.latitude)) * cos(radians(owners.longitude) - radians(?))'
+            . ' + sin(radians(?)) * sin(radians(owners.latitude))))) end)';
         $distanceBindings = $hasLocation ? [$viewer->latitude, $viewer->longitude, $viewer->latitude] : [];
 
         $books = Book::query()
@@ -115,20 +117,20 @@ class CatalogController extends Controller
             ->whereIn('books.status', ['available', 'locked', 'reserved'])
             // Suspended owners' books are not shown
             ->where('owners.status', 'active')
-            ->when($viewer, fn (Builder $query) => $query
+            ->when($viewer, fn(Builder $query) => $query
                 ->where('books.user_id', '!=', $viewer->id)
                 // Blocks hide books both ways
-                ->whereNotExists(fn ($block) => $block
+                ->whereNotExists(fn($block) => $block
                     ->selectRaw('1')
                     ->from('blocks')
-                    ->where(fn ($w) => $w
+                    ->where(fn($w) => $w
                         ->where('blocks.user_blocker_id', $viewer->id)
                         ->whereColumn('blocks.user_blocked_id', 'books.user_id'))
-                    ->orWhere(fn ($w) => $w
+                    ->orWhere(fn($w) => $w
                         ->whereColumn('blocks.user_blocker_id', 'books.user_id')
                         ->where('blocks.user_blocked_id', $viewer->id))))
             // distance_km only for a logged-in user (RF-02); null if they have no location
-            ->when($viewer, fn (Builder $query) => $hasLocation
+            ->when($viewer, fn(Builder $query) => $hasLocation
                 ? $query->selectRaw("{$distanceSql} as distance_km", $distanceBindings)
                 : $query->selectRaw('null as distance_km'))
             // ->when($filters['q'] ?? null, function (Builder $query, string $q) {
@@ -139,36 +141,42 @@ class CatalogController extends Controller
             // })
             // Título y autor sin tildes, y el ISBN limpio como en GET /isbn/{isbn} - Laurence
             ->when($filters['q'] ?? null, function (Builder $query, string $q) {
-                $like = '%'.addcslashes($this->withoutAccents($q), '%_\\').'%';
+                $like = '%' . addcslashes($this->withoutAccents($q), '%_\\') . '%';
                 $translate = 'translate(%s, ?, ?) ilike ?';
                 $bindings = [self::ACCENTED, self::UNACCENTED, $like];
-                $query->where(fn ($w) => $w
+                $query->where(fn($w) => $w
                     ->whereRaw(sprintf($translate, 'books.title'), $bindings)
                     ->orWhereRaw(sprintf($translate, 'books.author'), $bindings)
                     ->orWhere('books.isbn', Isbn::normalize($q)));
             })
-            ->when($filters['category'] ?? null, fn (Builder $query, string $code) => $query
-                ->whereHas('categories', fn ($c) => $c->where('code', $code)))
-            ->when($filters['language'] ?? null, fn (Builder $query, string $code) => $query
-                ->whereHas('language', fn ($l) => $l->where('code', $code)))
-            ->when($filters['min_condition'] ?? null, fn (Builder $query, string $code) => $query
-                ->whereHas('condition', fn ($c) => $c->whereIn('code', array_slice(
-                    self::CONDITIONS_BEST_FIRST, 0, array_search($code, self::CONDITIONS_BEST_FIRST) + 1,
+            ->when($filters['category'] ?? null, fn(Builder $query, string $code) => $query
+                ->whereHas('categories', fn($c) => $c->where('code', $code)))
+            ->when($filters['language'] ?? null, fn(Builder $query, string $code) => $query
+                ->whereHas('language', fn($l) => $l->where('code', $code)))
+            ->when($filters['min_condition'] ?? null, fn(Builder $query, string $code) => $query
+                ->whereHas('condition', fn($c) => $c->whereIn('code', array_slice(
+                    self::CONDITIONS_BEST_FIRST,
+                    0,
+                    array_search($code, self::CONDITIONS_BEST_FIRST) + 1,
                 ))))
             ->when($filters['exclude_defects'] ?? null, fn (Builder $query, array $codes) => $query
                 ->whereDoesntHave('defects', fn ($d) => $d->whereIn('code', $codes)))
             ->when($filters['binding_type'] ?? null, fn (Builder $query, string $code) => $query
                 ->whereHas('bindingType', fn ($b) => $b->where('code', $code)))
+            // has_defects: 1 = con algún defecto, 0 = sin ninguno (exclude_defects con todos los códigos hacía lo mismo, con 14 parámetros) - Laurence
+            ->when($request->has('has_defects'), fn (Builder $query) => $request->boolean('has_defects')
+                ? $query->whereHas('defects')
+                : $query->whereDoesntHave('defects'))
             // false does not filter: every book can be swapped, donation books too
-            ->when($request->boolean('is_donation'), fn (Builder $query) => $query->where('books.is_donation', true))
-            ->when(isset($filters['year_min']), fn (Builder $query) => $query->where('books.publication_year', '>=', $filters['year_min']))
-            ->when(isset($filters['year_max']), fn (Builder $query) => $query->where('books.publication_year', '<=', $filters['year_max']))
+            ->when($request->boolean('is_donation'), fn(Builder $query) => $query->where('books.is_donation', true))
+            ->when(isset($filters['year_min']), fn(Builder $query) => $query->where('books.publication_year', '>=', $filters['year_min']))
+            ->when(isset($filters['year_max']), fn(Builder $query) => $query->where('books.publication_year', '<=', $filters['year_max']))
             // Owners without a location give a null distance and are left out
-            ->when(isset($filters['max_distance']), fn (Builder $query) => $query
+            ->when(isset($filters['max_distance']), fn(Builder $query) => $query
                 ->whereRaw("{$distanceSql} <= ?", [...$distanceBindings, $filters['max_distance']]))
-            ->when($sort === 'distance', fn (Builder $query) => $query->orderByRaw('distance_km asc nulls last'))
-            ->when($sort === 'title', fn (Builder $query) => $query->orderBy('books.title'))
-            ->when($sort === 'newest', fn (Builder $query) => $query->orderByDesc('books.created_at'))
+            ->when($sort === 'distance', fn(Builder $query) => $query->orderByRaw('distance_km asc nulls last'))
+            ->when($sort === 'title', fn(Builder $query) => $query->orderBy('books.title'))
+            ->when($sort === 'newest', fn(Builder $query) => $query->orderByDesc('books.created_at'))
             // Stable order between pages when the sort column ties
             ->orderByDesc('books.id')
             // ->with([

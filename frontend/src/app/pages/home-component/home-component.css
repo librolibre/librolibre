@@ -140,9 +140,13 @@ h2 {
 }
 
 .genero-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 196px;
   border: none;
   border-radius: 16px;
+  text-decoration: none;
   color: var(--gris);
   font-family: var(--font-sans);
   font-size: 50px;

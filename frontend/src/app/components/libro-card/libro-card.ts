@@ -1,8 +1,9 @@
 import { Component, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Libro } from '../../interfaces/libro';
 
 @Component({
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-libro-card',
   styleUrl: './libro-card.css',
   templateUrl: './libro-card.html',

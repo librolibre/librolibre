@@ -23,7 +23,7 @@ export class HomeComponent implements OnInit {
   protected readonly cargando = signal(true);
 
   ngOnInit(): void {
-    this.catalogService.getBooks({ per_page: 6 }).subscribe({
+    this.catalogService.getBooks().subscribe({
       next: (res) => {
         const mapeados: Libro[] = res.data.slice(0, 3).map((book: CatalogBook) => ({
           id: book.id,

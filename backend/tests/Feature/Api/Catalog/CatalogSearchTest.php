@@ -242,6 +242,40 @@ class CatalogSearchTest extends TestCase
         $this->assertEqualsCanonicalizing([$clean->id, $withDoodles->id], $ids);
     }
 
+    /** has_defects=1: only books with at least one defect. */
+    public function test_has_defects_1_lists_only_books_with_defects(): void
+    {
+        $clean = Book::factory()->create();
+        $withDefect = Book::factory()->create();
+        $withDefect->defects()->attach(Defect::firstOrCreate(['code' => 'odor'], ['name' => 'Olor']));
+
+        $ids = $this->ids($this->getJson('/api/catalog?has_defects=1'));
+
+        $this->assertSame([$withDefect->id], $ids);
+        $this->assertNotContains($clean->id, $ids);
+    }
+
+    /** has_defects=0: only books without any defect. */
+    public function test_has_defects_0_lists_only_books_without_defects(): void
+    {
+        $clean = Book::factory()->create();
+        Book::factory()->create()->defects()->attach(Defect::firstOrCreate(['code' => 'odor'], ['name' => 'Olor']));
+
+        $this->assertSame([$clean->id], $this->ids($this->getJson('/api/catalog?has_defects=0')));
+    }
+
+    /** Without has_defects nothing is filtered; a value that isn't a boolean is 422. */
+    public function test_has_defects_is_optional_and_must_be_a_boolean(): void
+    {
+        Book::factory()->create();
+        Book::factory()->create()->defects()->attach(Defect::firstOrCreate(['code' => 'odor'], ['name' => 'Olor']));
+
+        $this->assertCount(2, $this->ids($this->getJson('/api/catalog')));
+        $this->getJson('/api/catalog?has_defects=maybe')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['has_defects']);
+    }
+
     public function test_is_donation_and_year_range(): void
     {
         $match = Book::factory()->donation()->create(['publication_year' => 2000]);

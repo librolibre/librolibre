@@ -6,11 +6,13 @@
     <div class="filtros-cabecera">
       <h2>Filtros</h2>
       @if (
+        busqueda() ||
         categoriaActiva() ||
-        estadosActivos().size ||
+        estadoMinimoActivo() ||
         idiomaActivo() ||
         formatoActivo() ||
-        defectoActivo()
+        defectosExcluidos().size ||
+        soloDonacion()
       ) {
         <button type="button" class="btn-limpiar" (click)="limpiarFiltros()">Limpiar</button>
       }
@@ -38,18 +40,28 @@
       }
     </div>
 
+    <hr />
+    <div class="grupo-filtro">
+      <h3>Tipo de intercambio</h3>
+      <label class="opcion-check">
+        <input type="checkbox" [checked]="soloDonacion()" (change)="toggleDonacion()" />
+        <span>Solo donaciones</span>
+      </label>
+    </div>
+
     @if (estadosDisponibles().length) {
       <hr />
       <div class="grupo-filtro">
         <h3>Estado</h3>
-        @for (est of estadosDisponibles(); track est) {
-          <label class="opcion-check">
+        @for (est of estadosDisponibles(); track est.code) {
+          <label class="opcion-radio">
             <input
-              type="checkbox"
-              [checked]="estadosActivos().has(est)"
-              (change)="toggleEstado(est)"
+              type="radio"
+              name="estado"
+              [checked]="estadoMinimoActivo() === est.code"
+              (click)="toggleRadio(estadoMinimoActivo, est.code)"
             />
-            <span>{{ est }}</span>
+            <span>{{ est.name }}</span>
           </label>
         }
       </div>
@@ -77,15 +89,15 @@
       <hr />
       <div class="grupo-filtro">
         <h3>Formato</h3>
-        @for (fmt of formatosDisponibles(); track fmt) {
+        @for (fmt of formatosDisponibles(); track fmt.code) {
           <label class="opcion-radio">
             <input
               type="radio"
               name="formato"
-              [checked]="formatoActivo() === fmt"
-              (click)="toggleRadio(formatoActivo, fmt)"
+              [checked]="formatoActivo() === fmt.code"
+              (click)="toggleRadio(formatoActivo, fmt.code)"
             />
-            <span>{{ fmt }}</span>
+            <span>{{ fmt.name }}</span>
           </label>
         }
       </div>
@@ -93,42 +105,43 @@
 
     <hr />
     <div class="grupo-filtro">
+      <h3>Defectos</h3>
+      <label class="opcion-check">
+        <input type="checkbox" [checked]="filtroConDefectos()" (change)="toggleConDefectos()" />
+        <span>Con defectos</span>
+      </label>
+      <label class="opcion-check">
+        <input type="checkbox" [checked]="filtroSinDefectos()" (change)="toggleSinDefectos()" />
+        <span>Sin defectos</span>
+      </label>
+    </div>
+
+    <hr />
+    <div class="grupo-filtro">
       <h3>Ubicación</h3>
       <p class="ubicacion-texto">Sin ubicación</p>
       <button type="button" class="btn-cambiar">Cambiar</button>
     </div>
-
-    @if (defectosDisponibles().length) {
-      <hr />
-      <div class="grupo-filtro">
-        <h3>Defectos</h3>
-        @for (def of defectosDisponibles(); track def) {
-          <label class="opcion-radio">
-            <input
-              type="radio"
-              name="defecto"
-              [checked]="defectoActivo() === def"
-              (click)="toggleRadio(defectoActivo, def)"
-            />
-            <span>{{ def }}</span>
-          </label>
-        }
-      </div>
-    }
   </aside>
 
   <!-- Zona principal de resultados -->
   <main class="resultados">
     <header class="resultados-cabecera">
-      <h1>Ver resultados</h1>
-      <p>{{ librosFiltrados().length }} anuncios para ti</p>
+      <h1>
+        @if (busqueda()) {
+          Resultados para «{{ busqueda() }}»
+        } @else {
+          Ver resultados
+        }
+      </h1>
+      <p>{{ totalResultados() }} anuncios para ti</p>
     </header>
 
     @if (cargando()) {
       <p>Cargando catálogo...</p>
     } @else {
       <div class="grid-libros">
-        @for (libro of librosPaginados(); track libro.id) {
+        @for (libro of libros(); track libro.id) {
           <app-libro-card [libro]="libro" />
         } @empty {
           <p class="sin-resultados">No hay libros que coincidan con los filtros seleccionados.</p>
