@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin.guard';
 import { authGuard } from './core/auth.guard';
+import { SubirLibro } from './pages/subir-libro/subir-libro/subir-libro';
 import { AdminLayout } from './pages/admin/layout/admin-layout/admin-layout';
 import { AdminLibros } from './pages/admin/libros/admin-libros/admin-libros';
 import { AdminUsuarios } from './pages/admin/usuarios/admin-usuarios/admin-usuarios';
@@ -32,6 +33,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     component: PerfilComponent,
   },
+  { path: 'subir-libro', component: SubirLibro, canActivate: [authGuard] },
   { path: 'catalogo', component: CatalogoComponent },
   { path: 'libros/:id', component: LibroDetalleComponent },
   { path: '**', redirectTo: '' },

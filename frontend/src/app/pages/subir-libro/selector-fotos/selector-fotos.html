@@ -1,0 +1,31 @@
+<div
+  class="tarjeta"
+  [class.arrastrando]="arrastrando()"
+  (dragover)="alArrastrar($event)"
+  (dragleave)="arrastrando.set(false)"
+  (drop)="alSoltar($event)"
+>
+  <h2>Añade las fotos de tu libro</h2>
+  <div class="fotos">
+    @for (foto of fotos(); track foto.url; let i = $index) {
+      <div class="foto">
+        <img [src]="foto.url" alt="Foto {{ i + 1 }} del libro" />
+        <button type="button" class="quitar" aria-label="Quitar foto {{ i + 1 }}" (click)="quitarFoto(i)">×</button>
+      </div>
+    }
+    @if (fotos().length < maxFotos) {
+      <label class="anadir-foto">
+        <input type="file" accept="image/*" multiple (change)="alSeleccionar($event)" />
+        <span aria-hidden="true">+</span>
+        <span class="solo-lector">Añadir fotos</span>
+      </label>
+    }
+  </div>
+  @if (aviso()) {
+    <small class="error">{{ aviso() }}</small>
+  }
+  @if (ocupado()) {
+    <small class="ayuda">Preparando fotos…</small>
+  }
+  <small class="ayuda">Arrastra las fotos aquí o pulsa +. Hasta {{ maxFotos }} fotos.</small>
+</div>

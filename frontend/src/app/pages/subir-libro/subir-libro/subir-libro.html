@@ -1,0 +1,158 @@
+<app-header />
+
+@let c = formulario.controls;
+
+<section class="subir">
+  <h1>Añade tu libro</h1>
+
+  <form [formGroup]="formulario" (ngSubmit)="publicar()">
+    <div class="tarjeta modalidad">
+      <label class="opcion" [class.activa]="c.is_donation.value">
+        <input type="radio" formControlName="is_donation" [value]="true" />
+        <span class="caja" aria-hidden="true">♡</span>
+        Donación
+      </label>
+      <label class="opcion" [class.activa]="!c.is_donation.value">
+        <input type="radio" formControlName="is_donation" [value]="false" />
+        <span class="caja" aria-hidden="true">⇄</span>
+        Trueque
+      </label>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Información del libro</h2>
+      <div class="rejilla">
+      <app-buscador-isbn class="ancho" (encontrado)="rellenarConIsbn($event)" />
+
+        @if (portada()) {
+          <div class="ancho portada-fila">
+            <img class="portada-preview" [src]="portada()" alt="Portada encontrada" />
+          </div>
+        }
+
+        <label class="campo ancho">
+          Título *
+          <input type="text" formControlName="title" />
+          @if (c.title.touched && c.title.invalid) {
+            <small class="error">El título es obligatorio.</small>
+          }
+        </label>
+
+        <label class="campo ancho">
+          Descripción
+          <textarea formControlName="notes" rows="3" placeholder="Edición con cantos tintados, dedicatoria…"></textarea>
+          <small class="contador">{{ c.notes.value.length }}/500</small>
+        </label>
+
+        <label class="campo">
+          Autor *
+          <input type="text" formControlName="author" />
+          @if (c.author.touched && c.author.invalid) {
+            <small class="error">El autor es obligatorio.</small>
+          }
+        </label>
+
+        <label class="campo">
+          Editorial
+          <input type="text" formControlName="publisher" />
+        </label>
+
+        <label class="campo">
+          Año de publicación
+          <input type="number" formControlName="publication_year" />
+          @if (c.publication_year.invalid) {
+            <small class="error">Pon un año válido.</small>
+          }
+        </label>
+
+        <label class="campo">
+          Lugar de publicación
+          <input type="text" formControlName="publication_place" />
+        </label>
+
+        <label class="campo">
+          Edición
+          <input type="text" formControlName="edition_name" />
+        </label>
+
+        <label class="campo">
+          Número de páginas
+          <input type="number" formControlName="page_count" min="1" />
+        </label>
+
+        <label class="campo">
+          Idioma *
+          <select formControlName="language">
+            @for (idioma of idiomas(); track idioma.code) {
+              <option [value]="idioma.code">{{ idioma.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Selecciona el estado de tu libro</h2>
+      <div class="rejilla">
+        <label class="campo">
+          Estado *
+          <select formControlName="condition">
+            <option value="" disabled>Elige el estado…</option>
+            @for (e of conservaciones; track e.code) {
+              <option [value]="e.code">{{ e.name }}</option>
+            }
+          </select>
+          @if (c.condition.touched && c.condition.invalid) {
+            <small class="error">Elige el estado.</small>
+          }
+        </label>
+        <label class="campo">
+          Formato *
+          <select formControlName="binding_type">
+            <option value="" disabled>Elige el formato…</option>
+            @for (f of formatos; track f.code) {
+              <option [value]="f.code">{{ f.name }}</option>
+            }
+          </select>
+          @if (c.binding_type.touched && c.binding_type.invalid) {
+            <small class="error">Elige el formato.</small>
+          }
+        </label>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Selecciona los géneros de tu libro</h2>
+      <div class="chips">
+        @for (cat of categorias(); track cat.code) {
+          <button
+            type="button"
+            class="chip"
+            [class.activo]="c.categories.value.includes(cat.code)"
+            [attr.aria-pressed]="c.categories.value.includes(cat.code)"
+            (click)="toggleCategoria(cat.code)"
+          >{{ cat.name }}</button>
+        }
+      </div>
+      @if (c.categories.touched && c.categories.invalid) {
+        <small class="error">Elige al menos un género.</small>
+      }
+    </div>
+
+    <app-selector-fotos (cambiar)="archivos.set($event)" (procesando)="procesandoFotos.set($event)" />
+
+    @if (errorEnvio()) {
+      <p class="error-envio" role="alert">{{ errorEnvio() }}</p>
+    }
+
+    <button type="submit" class="publicar">
+      @if (enviando()) {
+        Publicando…
+      } @else if (libroCreado()) {
+        Reintentar subir fotos
+      } @else {
+        Publicar libro
+      }
+    </button>
+  </form>
+</section>
