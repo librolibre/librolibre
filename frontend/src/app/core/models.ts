@@ -269,3 +269,14 @@ export interface AdminBookFilter {
    is_donation: boolean;
    notes: string | null;
  }
+
+ export interface IsbnLookup {
+  found: boolean;
+  isbn: string;
+  title?: string;
+  author?: string;
+  publisher?: string | null;
+  publication_year?: number | null;
+  page_count?: number | null;
+  cover_url?: string | null;
+}

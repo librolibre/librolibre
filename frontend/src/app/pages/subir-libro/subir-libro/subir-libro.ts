@@ -13,6 +13,11 @@ interface FotoElegida {
   url: string;
 }
 
+interface Aviso {
+  tipo: 'ok' | 'error';
+  texto: string;
+}
+
 const MAX_BYTES_FOTO = 2 * 1024 * 1024; // 2 MB, the back's limit
 
 @Component({
@@ -46,6 +51,12 @@ export class SubirLibro {
     { code: 'good', name: 'Bueno' },
     { code: 'acceptable', name: 'Aceptable' },
   ];
+
+  // ISBN
+  protected readonly buscandoIsbn = signal(false);
+  protected readonly avisoIsbn = signal<Aviso | null>(null);
+  /** Cover found by ISBN; sent as cover_url when publishing. */
+  protected readonly portada = signal<string | null>(null);
 
   // Fotos
   protected readonly maxFotos = 5;
@@ -95,6 +106,55 @@ export class SubirLibro {
       actuales.includes(code) ? actuales.filter((c) => c !== code) : [...actuales, code],
     );
     control.markAsTouched();
+  }
+
+  // ---- ISBN ----
+
+  protected buscarIsbn(): void {
+    if (this.buscandoIsbn()) {
+      return;
+    }
+    const limpio = this.formulario.controls.isbn.value.replace(/[\s-]/g, '');
+    if (!/^(\d{9}[\dXx]|\d{13})$/.test(limpio)) {
+      this.avisoIsbn.set({ tipo: 'error', texto: 'El ISBN debe tener 10 o 13 cifras.' });
+      return;
+    }
+
+    this.buscandoIsbn.set(true);
+    this.avisoIsbn.set(null);
+
+    this.libros.buscarPorIsbn(limpio).subscribe({
+      next: (resultado) => {
+        this.buscandoIsbn.set(false);
+        if (!resultado.found) {
+          this.avisoIsbn.set({
+            tipo: 'error',
+            texto: 'No hemos encontrado este ISBN. Puedes rellenar los datos a mano.',
+          });
+          return;
+        }
+
+        // Only overwrite what Open Library actually returned
+        const actual = this.formulario.getRawValue();
+        this.formulario.patchValue({
+          isbn: limpio,
+          title: resultado.title ?? actual.title,
+          author: resultado.author ?? actual.author,
+          publisher: resultado.publisher ?? actual.publisher,
+          publication_year: resultado.publication_year ?? actual.publication_year,
+          page_count: resultado.page_count ?? actual.page_count,
+        });
+        this.portada.set(resultado.cover_url ?? null);
+        this.avisoIsbn.set({ tipo: 'ok', texto: 'Datos rellenados. Revísalos antes de publicar.' });
+      },
+      error: () => {
+        this.buscandoIsbn.set(false);
+        this.avisoIsbn.set({
+          tipo: 'error',
+          texto: 'No se ha podido buscar el ISBN. Rellena los datos a mano.',
+        });
+      },
+    });
   }
 
   // ---- Fotos ----
@@ -195,7 +255,7 @@ export class SubirLibro {
       page_count: v.page_count,
       dimensions: null,
       weight: null,
-      cover_url: null,
+      cover_url: this.portada(),
       categories: v.categories,
       language: v.language,
       binding_type: v.binding_type,

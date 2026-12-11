@@ -22,10 +22,31 @@
     <div class="tarjeta">
       <h2>Información del libro</h2>
       <div class="rejilla">
-        <label class="campo ancho">
-          ISBN
-          <input type="text" formControlName="isbn" inputmode="numeric" placeholder="9788401498930" />
-        </label>
+        <div class="campo ancho">
+          <label for="isbn">ISBN</label>
+          <div class="isbn-fila">
+            <input
+              id="isbn"
+              type="text"
+              formControlName="isbn"
+              inputmode="numeric"
+              placeholder="9788401498930"
+              (keydown.enter)="$event.preventDefault(); buscarIsbn()"
+            />
+            <button type="button" class="boton-secundario" (click)="buscarIsbn()">
+              {{ buscandoIsbn() ? 'Buscando…' : 'Rellenar datos' }}
+            </button>
+          </div>
+          @if (avisoIsbn(); as aviso) {
+            <small [class]="aviso.tipo === 'ok' ? 'ok' : 'error'" role="status">{{ aviso.texto }}</small>
+          }
+        </div>
+
+        @if (portada()) {
+          <div class="ancho portada-fila">
+            <img class="portada-preview" [src]="portada()" alt="Portada encontrada" />
+          </div>
+        }
 
         <label class="campo ancho">
           Título *

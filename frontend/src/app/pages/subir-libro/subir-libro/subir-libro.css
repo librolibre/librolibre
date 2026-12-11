@@ -257,3 +257,46 @@ form {
     grid-template-columns: 1fr;
   }
 }
+
+.isbn-fila {
+  display: flex;
+  gap: 10px;
+}
+
+.isbn-fila input {
+  flex: 1;
+}
+
+.boton-secundario {
+  padding: 8px 14px;
+  border: 1px solid #c57a45;
+  border-radius: 6px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.boton-secundario:hover {
+  background: rgba(197, 122, 69, 0.15);
+}
+
+.ok {
+  color: #9fd19a;
+  font-size: 0.75rem;
+}
+
+.portada-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.portada-preview {
+  width: 60px;
+  height: 90px;
+  border-radius: 4px;
+  object-fit: cover;
+}
