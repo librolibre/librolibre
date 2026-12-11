@@ -1,4 +1,5 @@
-import { Component, DestroyRef, inject, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { BookPhoto } from '../../../core/models';
 import { reducirFoto } from '../utils/reducir-foto';
 
 interface FotoElegida {
@@ -6,7 +7,7 @@ interface FotoElegida {
   url: string;
 }
 
-const MAX_BYTES_FOTO = 2 * 1024 * 1024;
+const MAX_BYTES_FOTO = 2 * 1024 * 1024; 
 
 @Component({
   selector: 'app-selector-fotos',
@@ -14,8 +15,11 @@ const MAX_BYTES_FOTO = 2 * 1024 * 1024;
   styleUrls: ['../styles/formulario.css', './selector-fotos.css'],
 })
 export class SelectorFotos {
+  readonly existentes = input<BookPhoto[]>([]);
+
   readonly cambiar = output<File[]>();
   readonly procesando = output<boolean>();
+  readonly quitarExistente = output<BookPhoto>();
 
   private readonly destroyRef = inject(DestroyRef);
 
@@ -25,19 +29,22 @@ export class SelectorFotos {
   protected readonly ocupado = signal(false);
   protected readonly aviso = signal<string | null>(null);
 
-  constructor() {
+  protected readonly huecos = computed(
+    () => this.maxFotos - this.existentes().length - this.fotos().length,
+  );
 
+  constructor() {
     this.destroyRef.onDestroy(() => this.fotos().forEach((f) => URL.revokeObjectURL(f.url)));
   }
 
   protected alSeleccionar(evento: Event): void {
     const input = evento.target as HTMLInputElement;
     this.anadirFotos(input.files);
-    input.value = ''; 
+    input.value = '';
   }
 
   protected alArrastrar(evento: DragEvent): void {
-    evento.preventDefault(); 
+    evento.preventDefault();
     this.arrastrando.set(true);
   }
 
@@ -58,10 +65,9 @@ export class SelectorFotos {
     if (!archivos) {
       return;
     }
-    const todas = Array.from(archivos); 
+    const todas = Array.from(archivos);
     const imagenes = todas.filter((archivo) => archivo.type.startsWith('image/'));
-    const huecos = this.maxFotos - this.fotos().length;
-    const aProcesar = imagenes.slice(0, huecos);
+    const aProcesar = imagenes.slice(0, Math.max(0, this.huecos()));
 
     this.ocupado.set(true);
     this.procesando.emit(true);
@@ -78,7 +84,7 @@ export class SelectorFotos {
           fallidas++;
         }
       } catch {
-        fallidas++; 
+        fallidas++;
       }
     }
 

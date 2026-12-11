@@ -3,9 +3,13 @@
 @let c = formulario.controls;
 
 <section class="subir">
-  <h1>Añade tu libro</h1>
+  <h1>{{ editando ? 'Edita tu libro' : 'Añade tu libro' }}</h1>
 
-  <form [formGroup]="formulario" (ngSubmit)="publicar()">
+  @if (cargandoLibro()) {
+    <p class="cargando">Cargando tu libro…</p>
+  }
+
+  <form [formGroup]="formulario" (ngSubmit)="publicar()" [class.oculto]="cargandoLibro()">
     <div class="tarjeta modalidad">
       <label class="opcion" [class.activa]="c.is_donation.value">
         <input type="radio" formControlName="is_donation" [value]="true" />
@@ -22,11 +26,11 @@
     <div class="tarjeta">
       <h2>Información del libro</h2>
       <div class="rejilla">
-      <app-buscador-isbn class="ancho" (encontrado)="rellenarConIsbn($event)" />
+        <app-buscador-isbn class="ancho" (encontrado)="rellenarConIsbn($event)" />
 
         @if (portada()) {
           <div class="ancho portada-fila">
-            <img class="portada-preview" [src]="portada()" alt="Portada encontrada" />
+            <img class="portada-preview" [src]="portada()" alt="Portada del libro" />
           </div>
         }
 
@@ -139,7 +143,12 @@
       }
     </div>
 
-    <app-selector-fotos (cambiar)="archivos.set($event)" (procesando)="procesandoFotos.set($event)" />
+    <app-selector-fotos
+      [existentes]="fotosExistentes()"
+      (cambiar)="archivos.set($event)"
+      (procesando)="procesandoFotos.set($event)"
+      (quitarExistente)="quitarFotoExistente($event)"
+    />
 
     @if (errorEnvio()) {
       <p class="error-envio" role="alert">{{ errorEnvio() }}</p>
@@ -147,9 +156,11 @@
 
     <button type="submit" class="publicar">
       @if (enviando()) {
-        Publicando…
+        Guardando…
       } @else if (libroCreado()) {
         Reintentar subir fotos
+      } @else if (editando) {
+        Guardar cambios
       } @else {
         Publicar libro
       }

@@ -10,6 +10,10 @@ const libro: AdminBook = {
   publisher: null,
   publication_year: null,
   edition_name: null,
+  publication_place: null,
+  page_count: null,
+  dimensions: null,
+  weight: null,
   cover_url: null,
   categories: [],
   language: { code: 'eu', name: 'Euskera' },
@@ -22,6 +26,7 @@ const libro: AdminBook = {
   status: 'available',
   owner: { id: 1, username: 'Ane', photo_url: null },
   created_at: '2026-11-15T10:00:00Z',
+  is_mine: false,
 };
 
 describe('LibroDetalle', () => {

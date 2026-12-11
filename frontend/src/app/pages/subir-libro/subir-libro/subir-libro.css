@@ -119,3 +119,12 @@ form {
   color: #8a2b2b;
   font-size: 0.85rem;
 }
+
+.cargando {
+  color: #5f6360;
+  text-align: center;
+}
+
+.oculto {
+  display: none;
+}
