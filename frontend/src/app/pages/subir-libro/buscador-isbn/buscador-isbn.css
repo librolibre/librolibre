@@ -4,9 +4,11 @@
 
 .isbn-fila {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .isbn-fila input {
   flex: 1;
+  min-width: 160px;
 }

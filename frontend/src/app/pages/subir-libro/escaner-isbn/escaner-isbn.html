@@ -1,0 +1,37 @@
+<div class="fondo" (click)="cerrar.emit()">
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-escaner"
+    (click)="$event.stopPropagation()"
+  >
+    <header>
+      <h2 id="titulo-escaner">Escanea el código de barras</h2>
+      <button type="button" class="cerrar" aria-label="Cerrar escáner" (click)="cerrar.emit()">×</button>
+    </header>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    } @else {
+      <div class="visor">
+        <video #video muted playsinline></video>
+        <div class="marco" aria-hidden="true"></div>
+      </div>
+      <p class="ayuda" role="status">
+        @if (abriendo()) {
+          Abriendo la cámara…
+        } @else if (aviso()) {
+          {{ aviso() }}
+        } @else {
+          Apunta al código de barras de la contraportada.
+        }
+      </p>
+      @if (camaras().length > 1) {
+        <button type="button" class="cambiar" (click)="cambiarCamara()">
+          Cambiar cámara ({{ indiceCamara() + 1 }} de {{ camaras().length }})
+        </button>
+      }
+    }
+  </div>
+</div>

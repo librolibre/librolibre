@@ -11,7 +11,7 @@ export async function reducirFoto(archivo: File, ladoMax = 1600, calidad = 0.85)
   if (!ctx) {
     throw new Error('Canvas no disponible');
   }
-  ctx.fillStyle = '#fff'; // PNG transparency would turn black in a JPEG
+  ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, ancho, alto);
   ctx.drawImage(imagen, 0, 0, ancho, alto);
   imagen.close();

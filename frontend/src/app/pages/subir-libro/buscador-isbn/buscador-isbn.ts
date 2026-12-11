@@ -2,6 +2,7 @@ import { Component, inject, output, signal } from '@angular/core';
 import { ControlContainer, ReactiveFormsModule } from '@angular/forms';
 import { LibrosService } from '../../../core/libros.service';
 import { IsbnLookup } from '../../../core/models';
+import { EscanerIsbn } from '../escaner-isbn/escaner-isbn';
 import { esIsbnValido, limpiarIsbn } from '../utils/isbn';
 
 interface Aviso {
@@ -11,7 +12,7 @@ interface Aviso {
 
 @Component({
   selector: 'app-buscador-isbn',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, EscanerIsbn],
   templateUrl: './buscador-isbn.html',
   styleUrls: ['../styles/formulario.css', './buscador-isbn.css'],
   viewProviders: [
@@ -22,9 +23,17 @@ export class BuscadorIsbn {
   readonly encontrado = output<IsbnLookup>();
 
   private readonly libros = inject(LibrosService);
+  private readonly contenedor = inject(ControlContainer);
 
   protected readonly buscando = signal(false);
+  protected readonly escaneando = signal(false);
   protected readonly aviso = signal<Aviso | null>(null);
+
+  protected alLeer(isbn: string): void {
+    this.escaneando.set(false);
+    this.contenedor.control?.get('isbn')?.setValue(isbn);
+    this.buscar(isbn);
+  }
 
   protected buscar(isbn: string): void {
     if (this.buscando()) {

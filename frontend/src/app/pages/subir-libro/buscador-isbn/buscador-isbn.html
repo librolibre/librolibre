@@ -10,6 +10,7 @@
       placeholder="9788401498930"
       (keydown.enter)="$event.preventDefault(); buscar(campo.value)"
     />
+    <button type="button" class="boton-secundario" (click)="escaneando.set(true)">Escanear</button>
     <button type="button" class="boton-secundario" (click)="buscar(campo.value)">
       {{ buscando() ? 'Buscando…' : 'Rellenar datos' }}
     </button>
@@ -18,3 +19,7 @@
     <small [class]="a.tipo === 'ok' ? 'ok' : 'error'" role="status">{{ a.texto }}</small>
   }
 </div>
+
+@if (escaneando()) {
+  <app-escaner-isbn (leido)="alLeer($event)" (cerrar)="escaneando.set(false)" />
+}
