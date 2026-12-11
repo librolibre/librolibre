@@ -1,0 +1,12 @@
+:host {
+  display: block;
+}
+
+.isbn-fila {
+  display: flex;
+  gap: 10px;
+}
+
+.isbn-fila input {
+  flex: 1;
+}

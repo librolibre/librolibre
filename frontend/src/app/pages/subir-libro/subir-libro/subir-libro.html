@@ -22,25 +22,7 @@
     <div class="tarjeta">
       <h2>Información del libro</h2>
       <div class="rejilla">
-        <div class="campo ancho">
-          <label for="isbn">ISBN</label>
-          <div class="isbn-fila">
-            <input
-              id="isbn"
-              type="text"
-              formControlName="isbn"
-              inputmode="numeric"
-              placeholder="9788401498930"
-              (keydown.enter)="$event.preventDefault(); buscarIsbn()"
-            />
-            <button type="button" class="boton-secundario" (click)="buscarIsbn()">
-              {{ buscandoIsbn() ? 'Buscando…' : 'Rellenar datos' }}
-            </button>
-          </div>
-          @if (avisoIsbn(); as aviso) {
-            <small [class]="aviso.tipo === 'ok' ? 'ok' : 'error'" role="status">{{ aviso.texto }}</small>
-          }
-        </div>
+      <app-buscador-isbn class="ancho" (encontrado)="rellenarConIsbn($event)" />
 
         @if (portada()) {
           <div class="ancho portada-fila">
@@ -157,37 +139,7 @@
       }
     </div>
 
-    <div
-      class="tarjeta"
-      [class.arrastrando]="arrastrando()"
-      (dragover)="alArrastrar($event)"
-      (dragleave)="arrastrando.set(false)"
-      (drop)="alSoltar($event)"
-    >
-      <h2>Añade las fotos de tu libro</h2>
-      <div class="fotos">
-        @for (foto of fotos(); track foto.url; let i = $index) {
-          <div class="foto">
-            <img [src]="foto.url" alt="Foto {{ i + 1 }} del libro" />
-            <button type="button" class="quitar" aria-label="Quitar foto {{ i + 1 }}" (click)="quitarFoto(i)">×</button>
-          </div>
-        }
-        @if (fotos().length < maxFotos) {
-          <label class="anadir-foto">
-            <input type="file" accept="image/*" multiple (change)="alSeleccionar($event)" />
-            <span aria-hidden="true">+</span>
-            <span class="solo-lector">Añadir fotos</span>
-          </label>
-        }
-      </div>
-      @if (avisoFotos()) {
-        <small class="error">{{ avisoFotos() }}</small>
-      }
-      @if (procesandoFotos()) {
-        <small class="ayuda">Preparando fotos…</small>
-      }
-      <small class="ayuda">Arrastra las fotos aquí o pulsa +. Hasta {{ maxFotos }} fotos.</small>
-    </div>
+    <app-selector-fotos (cambiar)="archivos.set($event)" (procesando)="procesandoFotos.set($event)" />
 
     @if (errorEnvio()) {
       <p class="error-envio" role="alert">{{ errorEnvio() }}</p>
