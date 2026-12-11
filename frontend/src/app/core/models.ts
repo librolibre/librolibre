@@ -229,6 +229,10 @@ export interface AdminBook {
   publisher: string | null;
   publication_year: number | null;
   edition_name: string | null;
+  publication_place: string | null;
+  page_count: number | null;
+  dimensions: string | null;
+  weight: number | null;
   cover_url: string | null;
   categories: Category[];
   language: Language;
@@ -241,6 +245,7 @@ export interface AdminBook {
   status: BookStatus;
   owner: UserSummary;
   created_at: string;
+  is_mine: boolean;
 }
 
 export interface AdminBookFilter {

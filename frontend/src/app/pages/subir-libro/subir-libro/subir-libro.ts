@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Observable } from 'rxjs';
 import { HeaderComponent } from '../../../components/header/header';
 import { LibrosService } from '../../../core/libros.service';
-import {AdminBook,BookInput,Category,CodigoNombre,IsbnLookup,Language} from '../../../core/models';
+import {AdminBook,BookInput,BookPhoto,Category,IsbnLookup,Language,} from '../../../core/models';
 import { ReferenceDataService } from '../../../core/reference-data.service';
 import { BuscadorIsbn } from '../buscador-isbn/buscador-isbn';
 import { SelectorFotos } from '../selector-fotos/selector-fotos';
@@ -21,25 +22,25 @@ export class SubirLibro {
   private readonly referencia = inject(ReferenceDataService);
   private readonly libros = inject(LibrosService);
   private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
 
-  protected readonly formatos = FORMATOS;
-  protected readonly conservaciones = CONSERVACIONES;
-
+  protected readonly libroId = Number(this.ruta.snapshot.paramMap.get('id')) || null;
+  protected readonly editando = this.libroId !== null;
+  private readonly original = signal<AdminBook | null>(null);
+  protected readonly cargandoLibro = signal(false);
 
   protected readonly idiomas = signal<Language[]>([]);
   protected readonly categorias = signal<Category[]>([]);
-
+  protected readonly formatos = FORMATOS;
+  protected readonly conservaciones = CONSERVACIONES;
 
   protected readonly portada = signal<string | null>(null);
 
-
   protected readonly archivos = signal<File[]>([]);
   protected readonly procesandoFotos = signal(false);
-
-
+  protected readonly fotosExistentes = signal<BookPhoto[]>([]);
   protected readonly enviando = signal(false);
   protected readonly errorEnvio = signal<string | null>(null);
-
   protected readonly libroCreado = signal<AdminBook | null>(null);
 
   protected readonly formulario = this.fb.nonNullable.group({
@@ -65,6 +66,10 @@ export class SubirLibro {
   constructor() {
     this.referencia.getLanguages().subscribe((lista) => this.idiomas.set(lista));
     this.referencia.getCategories().subscribe((lista) => this.categorias.set(lista));
+
+    if (this.libroId) {
+      this.cargarLibro(this.libroId);
+    }
   }
 
   protected toggleCategoria(code: string): void {
@@ -75,7 +80,6 @@ export class SubirLibro {
     );
     control.markAsTouched();
   }
-
 
   protected rellenarConIsbn(resultado: IsbnLookup): void {
     const actual = this.formulario.getRawValue();
@@ -90,16 +94,26 @@ export class SubirLibro {
     this.portada.set(resultado.cover_url ?? null);
   }
 
+  protected quitarFotoExistente(foto: BookPhoto): void {
+    if (!this.libroId) {
+      return;
+    }
+    this.libros.borrarFoto(this.libroId, foto.id).subscribe({
+      next: () => this.fotosExistentes.update((lista) => lista.filter((f) => f.id !== foto.id)),
+      error: () => this.errorEnvio.set('No se ha podido borrar la foto.'),
+    });
+  }
+
   protected publicar(): void {
     if (this.enviando() || this.procesandoFotos()) {
       return;
     }
 
-    const yaCreado = this.libroCreado();
-    if (yaCreado) {
+    const yaGuardado = this.libroCreado();
+    if (yaGuardado) {
       this.enviando.set(true);
       this.errorEnvio.set(null);
-      this.subirFotosYSalir(yaCreado);
+      this.subirFotosYSalir(yaGuardado);
       return;
     }
 
@@ -110,6 +124,7 @@ export class SubirLibro {
 
     const v = this.formulario.getRawValue();
     const vacio = (texto: string) => texto.trim() || null;
+    const original = this.original();
 
     const libro: BookInput = {
       isbn: vacio(v.isbn),
@@ -120,29 +135,70 @@ export class SubirLibro {
       publication_place: vacio(v.publication_place),
       edition_name: vacio(v.edition_name),
       page_count: v.page_count,
-      dimensions: null,
-      weight: null,
+      dimensions: original?.dimensions ?? null,
+      weight: original?.weight ?? null,
+      defects: original?.defects.map((d) => d.code) ?? [],
       cover_url: this.portada(),
       categories: v.categories,
       language: v.language,
       binding_type: v.binding_type,
       condition: v.condition,
-      defects: [],
       is_donation: v.is_donation,
       notes: vacio(v.notes),
     };
 
+    const peticion: Observable<AdminBook> = this.libroId
+      ? this.libros.editar(this.libroId, libro)
+      : this.libros.publicar(libro);
+
     this.enviando.set(true);
     this.errorEnvio.set(null);
 
-    this.libros.publicar(libro).subscribe({
-      next: (creado) => {
-        this.libroCreado.set(creado);
-        this.subirFotosYSalir(creado);
+    peticion.subscribe({
+      next: (guardado) => {
+        this.libroCreado.set(guardado);
+        this.subirFotosYSalir(guardado);
       },
       error: (err: HttpErrorResponse) => {
         this.enviando.set(false);
-        this.errorEnvio.set(err.error?.message ?? 'No se ha podido publicar el libro.');
+        this.errorEnvio.set(err.error?.message ?? 'No se ha podido guardar el libro.');
+      },
+    });
+  }
+
+  private cargarLibro(id: number): void {
+    this.cargandoLibro.set(true);
+    this.libros.obtener(id).subscribe({
+      next: (libro) => {
+        this.cargandoLibro.set(false);
+        if (!libro.is_mine) {
+          this.errorEnvio.set('Solo puedes editar tus propios libros.');
+          return;
+        }
+        this.original.set(libro);
+        this.formulario.patchValue({
+          isbn: libro.isbn ?? '',
+          title: libro.title,
+          notes: libro.notes ?? '',
+          author: libro.author,
+          publisher: libro.publisher ?? '',
+          publication_year: libro.publication_year,
+          publication_place: libro.publication_place ?? '',
+          edition_name: libro.edition_name ?? '',
+          page_count: libro.page_count,
+          // The API returns { code, name }; the form works with codes
+          categories: libro.categories.map((c) => c.code),
+          language: libro.language.code,
+          binding_type: libro.binding_type.code,
+          condition: libro.condition.code,
+          is_donation: libro.is_donation,
+        });
+        this.portada.set(libro.cover_url);
+        this.fotosExistentes.set(libro.photos);
+      },
+      error: () => {
+        this.cargandoLibro.set(false);
+        this.errorEnvio.set('No se ha podido cargar el libro.');
       },
     });
   }
@@ -150,20 +206,28 @@ export class SubirLibro {
   private subirFotosYSalir(libro: AdminBook): void {
     const archivos = this.archivos();
     if (archivos.length === 0) {
-      this.router.navigate(['/libros', libro.id]);
+      this.salir(libro);
       return;
     }
 
     this.libros.subirFotos(libro.id, archivos).subscribe({
-      next: () => this.router.navigate(['/libros', libro.id]),
+      next: () => this.salir(libro),
       error: (err: HttpErrorResponse) => {
         this.enviando.set(false);
         this.errorEnvio.set(
-          `El libro se ha publicado, pero las fotos no se han podido subir` +
+          `El libro se ha guardado, pero las fotos no se han podido subir` +
             (err.error?.message ? `: ${err.error.message}` : '.') +
             ' Pulsa el botón para reintentarlo.',
         );
       },
     });
+  }
+
+  private salir(libro: AdminBook): void {
+    if (this.editando) {
+      this.router.navigate(['/perfil/catalogo']);
+    } else {
+      this.router.navigate(['/libros', libro.id]);
+    }
   }
 }

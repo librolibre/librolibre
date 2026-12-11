@@ -7,9 +7,10 @@ import { HeaderComponent } from '../../components/header/header';
 import { AuthService } from '../../core/auth.service';
 import { OwnUser } from '../../core/models';
 import { PerfilService } from '../../core/perfil.service';
+import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 
 @Component({
-  imports: [HeaderComponent, Footer, RouterLink, ReactiveFormsModule],
+  imports: [HeaderComponent, Footer, ReactiveFormsModule, PerfilNav],
   selector: 'app-perfil-component',
   styleUrl: './perfil-component.css',
   templateUrl: './perfil-component.html',

@@ -7,13 +7,24 @@
 >
   <h2>Añade las fotos de tu libro</h2>
   <div class="fotos">
-    @for (foto of fotos(); track foto.url; let i = $index) {
+    @for (foto of existentes(); track foto.id; let i = $index) {
       <div class="foto">
         <img [src]="foto.url" alt="Foto {{ i + 1 }} del libro" />
-        <button type="button" class="quitar" aria-label="Quitar foto {{ i + 1 }}" (click)="quitarFoto(i)">×</button>
+        <button
+          type="button"
+          class="quitar"
+          aria-label="Borrar foto {{ i + 1 }}"
+          (click)="quitarExistente.emit(foto)"
+        >×</button>
       </div>
     }
-    @if (fotos().length < maxFotos) {
+    @for (foto of fotos(); track foto.url; let i = $index) {
+      <div class="foto nueva">
+        <img [src]="foto.url" alt="Foto nueva {{ i + 1 }}" />
+        <button type="button" class="quitar" aria-label="Quitar foto nueva {{ i + 1 }}" (click)="quitarFoto(i)">×</button>
+      </div>
+    }
+    @if (huecos() > 0) {
       <label class="anadir-foto">
         <input type="file" accept="image/*" multiple (change)="alSeleccionar($event)" />
         <span aria-hidden="true">+</span>
