@@ -15,6 +15,13 @@
 /auth.json
 /node_modules
 /public/build
+# Angular build that Laravel Cloud's build command copies into public/ (never committed)
+/public/index.html
+/public/main-*.js
+/public/chunk-*.js
+/public/polyfills-*.js
+/public/styles-*.css
+/public/logo-*.png
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
