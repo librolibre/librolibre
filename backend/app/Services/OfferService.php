@@ -75,9 +75,6 @@ class OfferService
      */
     private function ensureNotOwnBook(User $requester, Book $requested): void
     {
-        // if ($requester->id === $requested->user_id) {
-        //     throw new BusinessRuleException('INVALID_STATUS', 'No puedes solicitar tu propio libro.');
-        // }
         if ($requester->id === $requested->user_id) {
             throw new BusinessRuleException('OWN_BOOK', 'No puedes solicitar tu propio libro.');
         }
@@ -90,10 +87,6 @@ class OfferService
      */
     private function ensureNotBlocked(User $requester, User $owner): void
     {
-        // Block::where((fn ($q) => 'user_blocker_id' === $owner && 'user_blocked_id' === $requester) ||
-        // (fn ($q) => 'user_blocker_id' === $requester && 'user_blocked_id' === $owner))->exists();
-
-        // Each closure adds its pair of conditions to the query; the database compares the ids
         $blocked = Block::where(fn ($q) => $q->where('user_blocker_id', $owner->id)->where('user_blocked_id', $requester->id))
             ->orWhere(fn ($q) => $q->where('user_blocker_id', $requester->id)->where('user_blocked_id', $owner->id))
             ->exists();
@@ -111,9 +104,6 @@ class OfferService
      */
     private function ensureRequestable(Book $requested): void
     {
-        // $requested->offers()->whereNot('status', '=', 'REQUESTABLE_STATUSES') || $requested->user->status !== 'active';
-
-        // The status is the book's own column (already loaded and locked), not something in its offers
         if (! in_array($requested->status, self::REQUESTABLE_STATUSES, true) || $requested->user->status !== 'active') {
             throw new BusinessRuleException('BOOK_NOT_AVAILABLE', 'Este libro ya no está disponible.');
         }
@@ -127,10 +117,6 @@ class OfferService
      */
     private function ensureDonationAllowed(Book $requested): void
     {
-        // // type is donation and ! $requested->is_donation.
-        // if ($requested->type !== 'donation' && $requested->is_donation) {
-        //     throw new BusinessRuleException('INVALID_STATUS', 'Este libro es solo para intercambios');
-        // }
         if (! $requested->is_donation) {
             throw new BusinessRuleException('TRADE_ONLY', 'Este libro es solo para intercambios.');
         }
@@ -143,8 +129,6 @@ class OfferService
      */
     private function ensureNoOpenOffer(User $requester, Book $requested): void
     {
-        // $requester->offers()->where('book_requested_id', $requested) ->whereHas('status', fn ($q) => $q->whereIn('code', OPEN_STATUSES))->exists();
-
         $alreadyOpen = $requester->offers()
             ->where('book_requested_id', $requested->id)
             ->whereHas('status', fn ($q) => $q->whereIn('code', self::OPEN_STATUSES))

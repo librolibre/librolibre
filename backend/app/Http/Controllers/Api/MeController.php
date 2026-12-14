@@ -48,7 +48,6 @@ class MeController extends Controller
 
         // 1. Location, decided before saving anything (a 422 must leave the user untouched)
         if (array_key_exists('location', $data)) {
-            // Sent by the front end (null clears it); Google Maps is not called
             $user->latitude = $data['location'] === null ? null : round((float) $data['location']['latitude'], 2);
             $user->longitude = $data['location'] === null ? null : round((float) $data['location']['longitude'], 2);
         } elseif (isset($data['postal_code'])) {
@@ -68,7 +67,6 @@ class MeController extends Controller
         // 3. Save
         $user->save();
 
-        // 4. Languages, only if the key was sent: the codes replace the previous list
         if (array_key_exists('languages', $data)) {
             $user->languages()->sync(Language::whereIn('code', $data['languages'])->pluck('id'));
         }
@@ -124,35 +122,10 @@ class MeController extends Controller
             'photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
 
-        // return response()->json([
-        //     'data' => [
-        //         'id' => 3,
-        //         'username' => 'Ane',
-        //         'photo_url' => 'https://example.com/storage/photo_url.jpg',
-        //         'description' => 'Lectora de novela y ensayo.',
-        //         'languages' => ['es', 'eu'],
-        //         'average_rating' => 4.6,
-        //         'ratings_count' => 5,
-        //         'exchanges_count' => 7,
-        //         'member_since' => '2026-11-15T10:00:00Z',
-        //         'blocked_by_me' => false,
-        //         'email' => 'ane@example.com',
-        //         'location' => [
-        //             'latitude' => 42.85,
-        //             'longitude' => -2.67,
-        //         ],
-        //         'role' => 'user',
-        //         'privacy_accepted' => false,
-        //         'postal_code' => '01005',
-        //     ],
-        // ]);
-
         $user = $request->user();
-        // The photos disk comes from config (public locally, a bucket in production)
         $disk = config('filesystems.photos_disk');
         $oldPath = $user->photo_path;
 
-        // store() gives the file a random name and returns its path; only the path is saved
         $user->photo_path = $request->file('photo')->store('profile-photos', $disk);
         $user->save();
 

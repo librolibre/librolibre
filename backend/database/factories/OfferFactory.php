@@ -24,7 +24,6 @@ class OfferFactory extends Factory
             'type' => 'trade',
             'requester_id' => User::factory(),
             'book_requested_id' => Book::factory(),
-            // The offered book belongs to the requester
             'book_offered_id' => fn (array $attributes) => Book::factory()->create(['user_id' => $attributes['requester_id']])->id,
             'offer_status_id' => OfferStatus::firstOrCreate(['code' => 'pending'], ['name' => 'Pendiente'])->id,
         ];

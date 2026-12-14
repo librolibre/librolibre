@@ -21,14 +21,6 @@ class CategoryController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
-        // return response()->json([
-        //     'data' => [
-        //         [
-        //             'id' => 1,
-        //             'name' => 'Novela',
-        //         ],
-        //     ],
-        // ]);
         return CategoryResource::collection(Category::orderBy('name')->get());
     }
 }

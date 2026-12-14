@@ -27,18 +27,6 @@ class CatalogBookResource extends BookResource
         return [
             ...parent::toArray($request),
             'categories' => CategoryResource::collection($this->categories),
-            // /** Código ISO 639-1. @example es */
-            // 'language' => $this->language->code,
-            // /** @var 'paperback'|'hardcover'|'pocket'|'other' */
-            // 'binding_type' => $this->bindingType->code,
-            // /** @var 'new'|'like_new'|'very_good'|'good'|'acceptable' */
-            // 'condition' => $this->condition->code,
-            // /**
-            //  * Códigos de los defectos.
-            //  * @var list<string>
-            //  */
-            // 'defects' => $this->defects->pluck('code'),
-            // Código y nombre en español, como las categorías: el front muestra el nombre de la base de datos - Laurence
             /** Idioma del libro: código ISO 639-1 y nombre. */
             'language' => new LanguageResource($this->language),
             /** Formato: código (`paperback`, `hardcover`, `pocket`, `other`) y nombre. */

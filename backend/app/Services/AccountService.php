@@ -52,9 +52,6 @@ class AccountService
      */
     public function suspend(User $user, User $admin, string $reason): void
     {
-        // The rules are checked before anything is saved: a throw stops the method here,
-        // and BusinessRuleException::render() answers 409 with the code
-        // is(): same model (same table and id). Checked first so the message is the specific one
         if ($user->is($admin)) {
             throw new BusinessRuleException('ADMIN_PROTECTED', 'No puedes suspender tu propia cuenta.');
         }
@@ -68,14 +65,11 @@ class AccountService
         }
 
         DB::transaction(function () use ($user, $admin, $reason) {
-            // The account is suspended
             $user->status = 'suspended';
             $user->save();
 
-            // All their sessions end: their next request gets 401
             $this->revokeTokens($user);
 
-            // Who suspended and why (admin_id is from adminActions() relation)
             $admin->adminActions()->create([
                 'action' => 'suspend_user',
                 'target_type' => 'user',
@@ -105,12 +99,10 @@ class AccountService
         }
 
         DB::transaction(function () use ($user, $admin, $reason) {
-            // The account is active again, with a clean slate
             $user->status = 'active';
             $user->strikes = 0;
             $user->save();
 
-            // Who reactivated and why (admin_id is from adminActions() relation)
             $admin->adminActions()->create([
                 'action' => 'reactivate_user',
                 'target_type' => 'user',

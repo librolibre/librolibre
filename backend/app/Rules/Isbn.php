@@ -25,14 +25,12 @@ class Isbn implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        // JSON can send a number or null: only strings can be an ISBN
         if (! is_string($value)) {
             $fail('El ISBN no es válido.');
 
             return;
         }
 
-        // First check - ISBN 10 or 13? Anything else is invalid
         if (preg_match('/^\d{9}[\dX]\z/', $value)) {
             $valid = $this->isValidIsbn10($value);
         } elseif (preg_match('/^\d{13}\z/', $value)) {

@@ -37,7 +37,6 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
-        // Reference data the demo rows point to (these seeders are safe to run again)
         $this->call([
             ProfileSeeder::class,
             LanguageSeeder::class,
@@ -50,7 +49,6 @@ class DemoSeeder extends Seeder
         $users = require database_path('seeders/demo/users.php');
         $books = require database_path('seeders/demo/books.php');
 
-        // All or nothing: a half-loaded demo would be harder to clean up
         DB::transaction(function () use ($users, $books) {
             $demoUsers = $this->seedUsers($users);
             $this->seedSuspensions($users, $demoUsers);
@@ -70,7 +68,6 @@ class DemoSeeder extends Seeder
         $demoUsers = [];
 
         foreach ($users as $data) {
-            // firstOrNew by email: the second run finds the same row and updates it
             $user = User::firstOrNew(['email' => $data['slug'].'@'.self::EMAIL_DOMAIN]);
 
             $user->fill([
@@ -82,7 +79,6 @@ class DemoSeeder extends Seeder
                 'longitude' => $data['longitude'],
                 'privacy_accepted_at' => $user->privacy_accepted_at ?? now(),
             ]);
-            // Not fillable on purpose (a request must never set them), so they are assigned one by one
             $user->profile_id = $profileIds[$data['role'] ?? 'user'];
             $user->status = $data['status'] ?? 'active';
             $user->strikes = $data['strikes'] ?? 0;
@@ -125,7 +121,6 @@ class DemoSeeder extends Seeder
                 continue;
             }
 
-            // firstOrCreate: only one suspension row per user, however many times this runs
             $admin->adminActions()->firstOrCreate(
                 ['action' => 'suspend_user', 'target_type' => 'user', 'target_id' => $demoUsers[$data['slug']]->id],
                 ['reason' => $data['suspension_reason']],
@@ -147,7 +142,6 @@ class DemoSeeder extends Seeder
         ];
 
         foreach ($blocks as $blocker => $blocked) {
-            // syncWithoutDetaching: adds the block if missing, never duplicates it
             $demoUsers[$blocker]->blockedUsers()->syncWithoutDetaching([$demoUsers[$blocked]->id]);
         }
     }
@@ -183,13 +177,11 @@ class DemoSeeder extends Seeder
                 'condition_id' => $conditionIds[$data['condition']],
                 'is_donation' => $data['is_donation'],
             ]);
-            // Not fillable on purpose, like in the API
             $book->user_id = $owner->id;
             $book->status = $data['status'];
             $book->save();
 
             $book->categories()->sync($categoryIds->only($data['categories'])->values());
-            // sync, not attach: running the seeder again leaves exactly the defects listed in books.php
             $book->defects()->sync($defectIds->only($data['defects'] ?? [])->values());
         }
     }

@@ -73,7 +73,6 @@ class Book extends Model
             'photos',
             'user' => fn ($owner) => $owner
                 ->with('languages')
-                // Only published ratings (RN-13)
                 ->withAvg('publishedRatingsReceived', 'score')
                 ->withCount('publishedRatingsReceived')
                 ->withExchangesCount()

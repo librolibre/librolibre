@@ -22,7 +22,6 @@ class DemoToken extends Command
     {
         $email = $this->argument('email');
 
-        // Both marks: the demo email domain and the demo google_id
         $user = User::where('email', $email)
             ->where('email', 'like', '%@'.DemoSeeder::EMAIL_DOMAIN)
             ->where('google_id', 'like', DemoSeeder::GOOGLE_ID_PREFIX.'%')
@@ -37,7 +36,6 @@ class DemoToken extends Command
         $token = $user->createToken('demo')->plainTextToken;
 
         $this->info("Token para {$user->username} ({$user->email}, rol {$user->profile->code}, estado {$user->status}):");
-        // The token goes last, on its own line, so it is easy to copy
         $this->line($token);
 
         return self::SUCCESS;

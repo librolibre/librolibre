@@ -13,7 +13,6 @@ class UpdateProfileRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // auth:sanctum already guarantees a logged-in user; users can always edit their own profile
         return true;
     }
 
@@ -24,7 +23,6 @@ class UpdateProfileRequest extends FormRequest
      */
     public function rules(): array
     {
-        // The comments on each rule become the field descriptions in Scramble (in Spanish, like the contract)
         return [
             'username' => ['sometimes', 'string', 'min:2', 'max:60'],
             'description' => ['nullable', 'string', 'max:300'],

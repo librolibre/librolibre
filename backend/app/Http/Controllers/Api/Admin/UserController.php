@@ -44,7 +44,6 @@ class UserController extends Controller
             }))
             ->when($request->status, fn ($query, $status) => $query->where('status', $status))
             ->withCount('books')
-            // La media en la misma consulta, no una por usuario - Laurence
             ->withAvg('ratingsReceived', 'score')
             ->orderBy('username')
             ->paginate(20);
@@ -63,26 +62,8 @@ class UserController extends Controller
     {
         $user->load([
             'profile',
-            // 'books' => fn ($q) => $q->with(['categories', 'photos', 'user.profile'])->latest(),
-            // BookResource: aún no listos categorías, fotos, propietarios - Laurence
             'books' => fn ($q) => $q->latest(),
-            // 'offers' => fn ($q) => $q->with([
-            //    'requestedBook.categories',
-            //    'requestedBook.photos',
-            //    'requestedBook.owner.profile',
-            //    'offeredBook.categories',
-            //    'offeredBook.photos',
-            //    'offeredBook.owner.profile',
-            //    'requester',
-            //    'owner',
-            // ])->latest(),
             'ratingsReceived' => fn ($q) => $q->with('rater')->latest(),
-            // 'reportsReceived' => fn ($q) => $q->with([
-            //    'reporter',
-            //    'reportedUser.profile',
-            //    'resolution.admin',
-            // ])->latest(),
-            // 'adminActions' => fn ($q) => $q->with('admin')->latest(),
             // Las acciones sobre la cuenta, no las que hizo como admin - Laurence
             'actionsReceived' => fn ($q) => $q->with('admin')->latest(),
         ])->loadCount('books');
@@ -125,20 +106,6 @@ class UserController extends Controller
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
-        // return response()->json([
-        //     'data' => [
-        //         'id' => 3,
-        //         'username' => 'Ane',
-        //         'photo_url' => 'https://example.com/storage/photo_url.jpg',
-        //         'email' => 'ane@example.com',
-        //         'status' => 'active',
-        //         'role' => 'user',
-        //         'created_at' => '2026-11-15T10:00:00Z',
-        //         'books_count' => 3,
-        //         'average_rating' => 1.5,
-        //         'strikes' => 1,
-        //     ],
-        // ]);
         $accounts->reactivate($user, $request->user(), $validated['reason']);
 
         return new AdminUserResource($user->fresh());

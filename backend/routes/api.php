@@ -26,11 +26,6 @@ use Illuminate\Support\Facades\Route;
 
 
 
-// Laravel's default route returned the raw model (status, strikes...); replaced by GET /me
-// Route::get('/user', function (Request $request) {
-//     return $request->user();
-// })->middleware('auth:sanctum');
-
 // Los ids numéricos del spec; las notificaciones usan UUID.
 Route::pattern('user', '[0-9]+');
 Route::pattern('book', '[0-9]+');

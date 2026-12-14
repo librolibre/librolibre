@@ -16,11 +16,6 @@ use Illuminate\Validation\Rule;
 /**
  * The admin's book list, and hiding and restoring books (#53). The rules are in BookService (hide, restore).
  */
-// /**
-//  * STUB: todos los métodos devuelven datos fijos. No hay lógica ni base de datos.
-//  * Los parámetros de ruta son escalares (no modelos) a propósito: con route model binding
-//  * Laravel iría a la base de datos y devolvería 404.
-//  */
 #[Group('Admin')]
 class BookController extends Controller
 {
@@ -43,7 +38,6 @@ class BookController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        // Every book, whatever its status or its owner's: the admin has to be able to find any of them
         $books = Book::query()
             ->when($filters['q'] ?? null, function (Builder $query, string $q) {
                 // % and _ typed by the admin are searched as text, not as wildcards
@@ -55,7 +49,6 @@ class BookController extends Controller
             })
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->latest()
-            // Stable order between pages when created_at ties
             ->orderByDesc('id')
             ->withCardRelations($request->user())
             ->paginate(20)
@@ -63,82 +56,6 @@ class BookController extends Controller
 
         return CatalogBookResource::collection($books);
     }
-
-    // Stub before #53 (fixed data, no database)
-    // public function index(Request $request)
-    // {
-    //     $request->validate([
-    //         /** Título, autor o propietario. */
-    //         'q' => ['sometimes', 'string'],
-    //         'status' => ['sometimes', 'in:available,locked,reserved,delivered,paused,hidden,withdrawn'],
-    //         'page' => ['sometimes', 'integer', 'min:1'],
-    //     ]);
-    //
-    //     return response()->json([
-    //         'data' => [
-    //             [
-    //                 'id' => 42,
-    //                 'isbn' => '9788420412146',
-    //                 'title' => 'Cien años de soledad',
-    //                 'author' => 'Gabriel García Márquez',
-    //                 'publisher' => 'Alfaguara',
-    //                 'publication_year' => 1,
-    //                 'publication_place' => 'Madrid',
-    //                 'edition_name' => 'Edición conmemorativa',
-    //                 'page_count' => 3,
-    //                 'dimensions' => '21 x 14 cm',
-    //                 'weight' => 1,
-    //                 'cover_image_url' => 'https://example.com/storage/cover_image_url.jpg',
-    //                 'categories' => [
-    //                     [
-    //                         'code' => 'novel',
-    //                         'name' => 'Novela',
-    //                     ],
-    //                 ],
-    //                 'language' => 'es',
-    //                 'binding_type' => 'paperback',
-    //                 'condition' => 'new',
-    //                 'defects' => ['underlining'],
-    //                 'is_donation' => true,
-    //                 'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-    //                 'photos' => [
-    //                     [
-    //                         'id' => 1,
-    //                         'url' => 'https://example.com/storage/url.jpg',
-    //                     ],
-    //                 ],
-    //                 'status' => 'available',
-    //                 'distance_km' => 1.2,
-    //                 'owner' => [
-    //                     'id' => 3,
-    //                     'username' => 'Ane',
-    //                     'photo_url' => 'https://example.com/storage/photo_url.jpg',
-    //                     'description' => 'Lectora de novela y ensayo.',
-    //                     'languages' => ['es', 'eu'],
-    //                     'average_rating' => 4.6,
-    //                     'ratings_count' => 5,
-    //                     'exchanges_count' => 7,
-    //                     'member_since' => '2026-11-15T10:00:00Z',
-    //                     'blocked_by_me' => false,
-    //                 ],
-    //                 'is_mine' => false,
-    //                 'created_at' => '2026-11-15T10:00:00Z',
-    //             ],
-    //         ],
-    //         'links' => [
-    //             'first' => 'http://localhost:8000/api/admin/books?page=1',
-    //             'last' => 'http://localhost:8000/api/admin/books?page=5',
-    //             'prev' => 'http://localhost:8000/api/admin/books?page=1',
-    //             'next' => 'http://localhost:8000/api/admin/books?page=3',
-    //         ],
-    //         'meta' => [
-    //             'current_page' => 1,
-    //             'last_page' => 5,
-    //             'per_page' => 20,
-    //             'total' => 93,
-    //         ],
-    //     ]);
-    // }
 
     /**
      * Ocultar un libro
@@ -166,66 +83,6 @@ class BookController extends Controller
         );
     }
 
-    // Stub before #53 (fixed data, no database)
-    // public function hide(Request $request, int $book)
-    // {
-    //     $request->validate([
-    //         'reason' => ['required', 'string', 'max:500'],
-    //         'confirm_cancellation' => ['sometimes', 'boolean'],
-    //     ]);
-    //
-    //     return response()->json([
-    //         'data' => [
-    //             'id' => 42,
-    //             'isbn' => '9788420412146',
-    //             'title' => 'Cien años de soledad',
-    //             'author' => 'Gabriel García Márquez',
-    //             'publisher' => 'Alfaguara',
-    //             'publication_year' => 1,
-    //             'publication_place' => 'Madrid',
-    //             'edition_name' => 'Edición conmemorativa',
-    //             'page_count' => 3,
-    //             'dimensions' => '21 x 14 cm',
-    //             'weight' => 1,
-    //             'cover_image_url' => 'https://example.com/storage/cover_image_url.jpg',
-    //             'categories' => [
-    //                 [
-    //                     'code' => 'novel',
-    //                     'name' => 'Novela',
-    //                 ],
-    //             ],
-    //             'language' => 'es',
-    //             'binding_type' => 'paperback',
-    //             'condition' => 'new',
-    //             'defects' => ['underlining'],
-    //             'is_donation' => true,
-    //             'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-    //             'photos' => [
-    //                 [
-    //                     'id' => 1,
-    //                     'url' => 'https://example.com/storage/url.jpg',
-    //                 ],
-    //             ],
-    //             'status' => 'available',
-    //             'distance_km' => 1.2,
-    //             'owner' => [
-    //                 'id' => 3,
-    //                 'username' => 'Ane',
-    //                 'photo_url' => 'https://example.com/storage/photo_url.jpg',
-    //                 'description' => 'Lectora de novela y ensayo.',
-    //                 'languages' => ['es', 'eu'],
-    //                 'average_rating' => 4.6,
-    //                 'ratings_count' => 5,
-    //                 'exchanges_count' => 7,
-    //                 'member_since' => '2026-11-15T10:00:00Z',
-    //                 'blocked_by_me' => false,
-    //             ],
-    //             'is_mine' => false,
-    //             'created_at' => '2026-11-15T10:00:00Z',
-    //         ],
-    //     ]);
-    // }
-
     /**
      * Restaurar un libro oculto
      *
@@ -239,59 +96,4 @@ class BookController extends Controller
     {
         return new CatalogBookResource($books->restore($book, $request->user()));
     }
-
-    // Stub before #53 (fixed data, no database)
-    // public function restore(int $book)
-    // {
-    //     return response()->json([
-    //         'data' => [
-    //             'id' => 42,
-    //             'isbn' => '9788420412146',
-    //             'title' => 'Cien años de soledad',
-    //             'author' => 'Gabriel García Márquez',
-    //             'publisher' => 'Alfaguara',
-    //             'publication_year' => 1,
-    //             'publication_place' => 'Madrid',
-    //             'edition_name' => 'Edición conmemorativa',
-    //             'page_count' => 3,
-    //             'dimensions' => '21 x 14 cm',
-    //             'weight' => 1,
-    //             'cover_image_url' => 'https://example.com/storage/cover_image_url.jpg',
-    //             'categories' => [
-    //                 [
-    //                     'code' => 'novel',
-    //                     'name' => 'Novela',
-    //                 ],
-    //             ],
-    //             'language' => 'es',
-    //             'binding_type' => 'paperback',
-    //             'condition' => 'new',
-    //             'defects' => ['underlining'],
-    //             'is_donation' => true,
-    //             'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-    //             'photos' => [
-    //                 [
-    //                     'id' => 1,
-    //                     'url' => 'https://example.com/storage/url.jpg',
-    //                 ],
-    //             ],
-    //             'status' => 'available',
-    //             'distance_km' => 1.2,
-    //             'owner' => [
-    //                 'id' => 3,
-    //                 'username' => 'Ane',
-    //                 'photo_url' => 'https://example.com/storage/photo_url.jpg',
-    //                 'description' => 'Lectora de novela y ensayo.',
-    //                 'languages' => ['es', 'eu'],
-    //                 'average_rating' => 4.6,
-    //                 'ratings_count' => 5,
-    //                 'exchanges_count' => 7,
-    //                 'member_since' => '2026-11-15T10:00:00Z',
-    //                 'blocked_by_me' => false,
-    //             ],
-    //             'is_mine' => false,
-    //             'created_at' => '2026-11-15T10:00:00Z',
-    //         ],
-    //     ]);
-    // }
 }

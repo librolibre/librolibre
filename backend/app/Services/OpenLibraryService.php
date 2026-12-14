@@ -25,7 +25,6 @@ class OpenLibraryService
      */
     public function lookup(string $isbn): array
     {
-        // The clean ISBN in the key: "978-84-…" and "97884…" are the same cache entry
         $cacheKey = "openlibrary:isbn:$isbn";
 
         $cached = Cache::get($cacheKey);
@@ -65,25 +64,20 @@ class OpenLibraryService
             return ['found' => false, 'isbn' => $isbn];
         }
 
-        // Open Library answers {"ISBN:…": {…}}, or {} when it doesn't know the ISBN.
-        // A 500 or a non-JSON body also gives null here, so it is "not found" too
         $book = $response->json("ISBN:$isbn");
 
         if (! is_array($book)) {
             return ['found' => false, 'isbn' => $isbn];
         }
 
-        // Every key of the contract, always present: null when Open Library doesn't have that field
         return [
             'found' => true,
             'isbn' => $isbn,
             'title' => $book['title'] ?? null,
-            // authors is a list of {name: …}: several authors become "A, B". No authors → null, not ""
             'author' => collect($book['authors'] ?? [])->pluck('name')->filter()->join(', ') ?: null,
             'publisher' => data_get($book, 'publishers.0.name'),
             'publication_year' => $this->yearFrom($book['publish_date'] ?? null),
             'page_count' => $book['number_of_pages'] ?? null,
-            // Only when Open Library has a cover: never build a URL that would give 404
             'cover_url' => data_get($book, 'cover.large'),
         ];
     }

@@ -47,16 +47,13 @@ class BookService
      */
     public function create(User $owner, array $data): Book
     {
-        // One transaction: if the categories or defects fail, there is no half-created book left behind
         $book = DB::transaction(function () use ($owner, $data) {
-            // Through the relation, so the owner is always the logged-in user
             $book = $owner->books()->create($this->columns($data));
             $this->syncLists($book, $data);
 
             return $book;
         });
 
-        // fresh(): reads the row again, so status and created_at come from the database
         return $book->fresh(self::RELATIONS);
     }
 
@@ -207,7 +204,6 @@ class BookService
         DB::transaction(function () use ($book, $newStatus, $check, $after) {
             $check(Book::whereKey($book->id)->lockForUpdate()->value('status'));
 
-            // status is not fillable: forceFill, because it is our code that sets it
             $book->forceFill(['status' => $newStatus])->save();
 
             if ($after !== null) {
@@ -215,23 +211,6 @@ class BookService
             }
         });
     }
-
-    // Before #53 (no $after)
-    // /**
-    //  * Checks the current status and saves the new one in a transaction, with the row locked:
-    //  * an offer accepted at the same moment can't change the status between the check and the save.
-    //  *
-    //  * @param  callable(string): void  $check  throws BusinessRuleException when the change is not allowed
-    //  */
-    // private function changeStatus(Book $book, string $newStatus, callable $check): void
-    // {
-    //     DB::transaction(function () use ($book, $newStatus, $check) {
-    //         $check(Book::whereKey($book->id)->lockForUpdate()->value('status'));
-    //
-    //         // status is not fillable: forceFill, because it is our code that sets it
-    //         $book->forceFill(['status' => $newStatus])->save();
-    //     });
-    // }
 
     /** Who did what to which book, and why (admin_actions, like suspending an account in AccountService). */
     private function recordAdminAction(User $admin, string $action, Book $book, ?string $reason = null): void

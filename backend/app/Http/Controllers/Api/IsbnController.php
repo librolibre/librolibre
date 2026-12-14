@@ -24,7 +24,6 @@ class IsbnController extends Controller
     #[Response(status: 422, description: 'Error de validación.', type: 'array{message: string, errors: array}')]
     public function __invoke(IsbnLookupRequest $request, OpenLibraryService $openLibrary)
     {
-        // The clean ISBN (IsbnLookupRequest removed hyphens and spaces), never the raw route parameter
         return response()->json($openLibrary->lookup($request->validated('isbn')));
     }
 }

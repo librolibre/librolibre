@@ -30,7 +30,6 @@ class UserRole extends Command
             return self::FAILURE;
         }
 
-        // Deleted accounts are anonymised (#29): they cannot get a role back
         $user = User::whereRaw('lower(email) = ?', [mb_strtolower($email)])
             ->where('status', '!=', 'deleted')
             ->first();
@@ -47,7 +46,6 @@ class UserRole extends Command
             return self::SUCCESS;
         }
 
-        // Without any admin left, nobody could reach the admin panel
         if ($user->isAdmin() && $this->adminCount() <= 1) {
             $this->error("{$user->email} es el último administrador: no se le puede quitar el rol.");
 
@@ -56,7 +54,6 @@ class UserRole extends Command
 
         $previous = $user->profile?->code;
 
-        // Not fillable on purpose, so it is assigned directly
         $user->profile_id = $role->id;
         $user->save();
 

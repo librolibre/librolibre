@@ -21,14 +21,6 @@ class LanguageController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
-        // return response()->json([
-        //     'data' => [
-        //         [
-        //             'code' => 'es',
-        //             'name' => 'Castellano',
-        //         ],
-        //     ],
-        // ]);
         return LanguageResource::collection(Language::orderBy('name')->get());
     }
 }

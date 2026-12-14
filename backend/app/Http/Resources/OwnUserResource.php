@@ -21,22 +21,15 @@ class OwnUserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        // $averageRating = $this->ratingsReceived()->avg('score');
-        // Media y número de valoraciones en una sola consulta - Laurence
-        // $ratings = $this->ratingsReceived()->selectRaw('avg(score) as average, count(*) as total')->first();
-        // Solo las publicadas (RN-13): las mismas que ven los demás en mi perfil público - Laurence
         $ratings = $this->publishedRatingsReceived()->selectRaw('avg(score) as average, count(*) as total')->first();
         $averageRating = $ratings->average;
-        // The photos disk comes from config (public locally, a bucket in production)
         /** @var FilesystemAdapter $photosDisk */
         $photosDisk = Storage::disk(config('filesystems.photos_disk'));
 
-        // The comments on each key become the field descriptions in Scramble (in Spanish, like the contract)
         return [
             'id' => $this->id,
             'username' => $this->username,
             /** @var string|null */
-            // 'photo_url' => $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null,
             'photo_url' => $this->photo_path ? $photosDisk->url($this->photo_path) : null,
             'description' => $this->description,
             /**
@@ -48,7 +41,6 @@ class OwnUserResource extends JsonResource
              */
             'languages' => $this->languages->pluck('code'),
             'average_rating' => $averageRating === null ? null : round((float) $averageRating, 1),
-            // 'ratings_count' => $this->ratingsReceived()->count(),
             'ratings_count' => (int) $ratings->total,
             /** Intercambios completados, como solicitante o como dueño del libro. */
             'exchanges_count' => $this->completedExchangesCount(),
