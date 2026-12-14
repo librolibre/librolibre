@@ -48,7 +48,6 @@ class DemoClear extends Command
         DB::transaction(function () use ($userIds, $bookIds) {
             $this->deleteOffersAndReports($userIds, $bookIds);
 
-            // Admin actions taken by a demo admin, or about a demo user or book
             AdminAction::whereIn('admin_id', $userIds)
                 ->orWhere(fn ($query) => $query->where('target_type', 'user')->whereIn('target_id', $userIds))
                 ->orWhere(fn ($query) => $query->where('target_type', 'book')->whereIn('target_id', $bookIds))
@@ -58,14 +57,11 @@ class DemoClear extends Command
             DB::table('personal_access_tokens')->where('tokenable_type', User::class)->whereIn('tokenable_id', $userIds)->delete();
             DB::table('notifications')->where('notifiable_type', User::class)->whereIn('notifiable_id', $userIds)->delete();
 
-            // Books (their categories, defects and photos go with them: cascade)
             Book::whereIn('id', $bookIds)->delete();
 
-            // Users (their languages and blocks go with them: cascade)
             User::whereIn('id', $userIds)->delete();
         });
 
-        // Las fotos, después de la transacción - Laurence
         Storage::disk(config('filesystems.photos_disk'))->delete($photoPaths->all());
 
         $this->info("Borrados {$userIds->count()} usuarios de prueba y {$bookIds->count()} libros.");
@@ -94,7 +90,6 @@ class DemoClear extends Command
         // A demo admin may have resolved a real report: keep the report, forget who resolved it
         UserReport::whereIn('resolved_by', $userIds)->update(['resolved_by' => null]);
 
-        // Their messages and ratings go with them (cascade)
         Offer::whereIn('id', $offerIds)->delete();
 
         // A demo user's message left in a real conversation: keep it as a system message

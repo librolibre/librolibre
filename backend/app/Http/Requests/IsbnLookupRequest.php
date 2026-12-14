@@ -14,7 +14,6 @@ class IsbnLookupRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // auth:sanctum already guarantees a logged-in user, and any logged-in user can look up an ISBN
         return true;
     }
 
@@ -26,10 +25,6 @@ class IsbnLookupRequest extends FormRequest
     #[Override]
     protected function prepareForValidation(): void
     {
-        // $isbn = $this->route('isbn');
-        // $clean = strtoupper(str_replace(['-', ' '], '', $isbn));
-        // $this->merge(['isbn' => $clean]);
-        // The same cleaning as POST /books: it lives in the Isbn rule
         $this->merge(['isbn' => Isbn::normalize((string) $this->route('isbn'))]);
     }
 

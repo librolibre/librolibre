@@ -14,10 +14,6 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class LoginController extends Controller
 {
-    // Esto causaba un 500 en GET /login
-    // die("hola");
-
-    // public function index(): RedirectResponse
     public function index(): RedirectResponse|BinaryFileResponse
     {
         // Con Angular en el mismo dominio (Laravel Cloud), /login es la página de Angular:
@@ -26,11 +22,6 @@ class LoginController extends Controller
             return SpaController::index();
         }
 
-        // Redirigir a FRONTEND_URL - que es el index de Angular.
-        // Si no sale lo esperado:
-        // 1. Es que la configuración de las páginas en Angular está mal
-        // o 2. simplemente no existe lo que debe existir
-        // Para cambiar donde se redirige index, cambiar FRONTEND_URL en el .env
         return redirect()->away(config('app.frontend_url'));
     }
 }

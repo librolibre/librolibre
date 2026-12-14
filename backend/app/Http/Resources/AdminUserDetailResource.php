@@ -60,11 +60,7 @@ class AdminUserDetailResource extends JsonResource
             'strikes' => $this->strikes,
 
             /** Libros del usuario. */
-            //'books' => $this->whenLoaded('books', fn () => $this->books->map(
-            //    fn ($book) => $this->transformBook($book, $photosDisk, $request)
-            //)->values()),
 
-            // Los libros con BookResource; transformBook() no existe - Laurence
             /** Libros del usuario, en cualquier estado, del más reciente al más antiguo. */
             'books' => BookResource::collection($this->whenLoaded('books')),
 
@@ -118,7 +114,6 @@ class AdminUserDetailResource extends JsonResource
                 'created_at' => $rating->created_at,
             ])->values()),
 
-            // Faltaban las acciones del contrato (actions) - Laurence
             /** Acciones de administración sobre la cuenta, de la más reciente a la más antigua. */
             'actions' => $this->whenLoaded('actionsReceived', fn () => $this->actionsReceived->map(fn ($action) => [
                 'action' => $action->action,

@@ -17,7 +17,6 @@ class UpdateBookRequest extends StoreBookRequest
     #[Override]
     public function authorize(): bool
     {
-        // Throws the policy's 403, with its message
         Gate::authorize('update', $this->route('book'));
 
         return true;

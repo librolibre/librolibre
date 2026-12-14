@@ -18,9 +18,7 @@ class UserPolicy
     public function view(?User $viewer, User $user): Response
     {
         $notVisible =
-            // Deleted accounts are anonymised, not removed (#29): hide them as if they did not exist
             $user->status === 'deleted'
-            // Whoever this user has blocked cannot see their pages (#73); a visitor cannot be blocked
             || ($viewer !== null && $user->blockedUsers()->whereKey($viewer->id)->exists());
 
         return $notVisible

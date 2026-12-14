@@ -12,7 +12,6 @@ class OfferStatusSeeder extends Seeder
      */
     public function run(): void
     {
-        // Same codes as OfferStatus in the API contract (request states in the functional analysis).
         OfferStatus::updateOrCreate(['code' => 'pending'],      ['name' => 'Pendiente']);
         OfferStatus::updateOrCreate(['code' => 'counteroffer'], ['name' => 'Contraoferta']);
         OfferStatus::updateOrCreate(['code' => 'accepted'],     ['name' => 'Aceptada']);

@@ -20,7 +20,6 @@ class StoreBookRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        // auth:sanctum already guarantees a logged-in user, and any logged-in user can publish a book
         return true;
     }
 
