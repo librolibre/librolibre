@@ -81,7 +81,9 @@ class Book extends Model
                     ->selectRaw('count(*) > 0')
                     ->where('user_blocker_id', $viewer->id)
                     ->whereColumn('user_blocked_id', 'users.id'),
-                ])),
+                ]))
+                // And the other way round, for BookPolicy/UserPolicy (the offers show books the viewer may no longer see)
+                ->when($viewer, fn ($o) => $o->withBlockedMe($viewer)),
         ]);
     }
 
@@ -103,7 +105,6 @@ class Book extends Model
         return $this->belongsTo(BindingType::class);
     }
 
-    // Column is condition_id, not book_condition_id
     /** @return BelongsTo<BookCondition, $this> */
     public function condition(): BelongsTo
     {

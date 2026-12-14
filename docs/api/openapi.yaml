@@ -421,12 +421,14 @@ paths:
     get:
       tags: [Offers]
       summary: Ver una solicitud
-      description: Solo para las dos partes del intercambio.
+      description: |
+        Para las dos partes del intercambio y para los administradores. A cualquier otra persona se le responde
+        `404`, como si no existiera. Si la otra parte me ha bloqueado o ha eliminado su cuenta, aparece como
+        «Usuario desconocido»; un libro que ya no puedo ver (oculto, retirado...) aparece solo con su título y autor.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       responses:
         '200': { $ref: '#/components/responses/OfferOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
-        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
   /offers/{offer}/accept:
     post:
@@ -441,6 +443,7 @@ paths:
         '200': { $ref: '#/components/responses/OfferOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /offers/{offer}/reject:
     post:
@@ -451,6 +454,7 @@ paths:
         '200': { $ref: '#/components/responses/OfferOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /offers/{offer}/counteroffer:
     post:
@@ -474,6 +478,7 @@ paths:
         '200': { $ref: '#/components/responses/OfferOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
   /offers/{offer}/cancel:
@@ -481,13 +486,14 @@ paths:
       tags: [Offers]
       summary: Cancelar una solicitud
       description: |
-        El solicitante cancela su solicitud que está en`pending` (RF-24), o cualquiera de las partes
+        El solicitante cancela su solicitud que está en `pending` (RF-24), o cualquiera de las partes
         cancela un intercambio `accepted` antes de que se complete.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       responses:
         '200': { $ref: '#/components/responses/OfferOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
   /offers/{offer}/confirm-delivery:
     post:
@@ -501,6 +507,7 @@ paths:
         '200': { $ref: '#/components/responses/OfferOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
 
   # ------------------------------------------------------------------ Chat
@@ -520,6 +527,7 @@ paths:
               schema: { $ref: '#/components/schemas/PaginatedMessages' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [Chat]
       summary: Enviar un mensaje
@@ -545,6 +553,7 @@ paths:
                   data: { $ref: '#/components/schemas/Message' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
   /offers/{offer}/messages/read:
@@ -556,6 +565,7 @@ paths:
         '204': { description: Mensajes marcados como leídos. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ------------------------------------------------------------------ Ratings
   /offers/{offer}/rating:
@@ -585,6 +595,7 @@ paths:
                   data: { $ref: '#/components/schemas/Rating' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
@@ -1359,16 +1370,16 @@ components:
         id: { type: integer, example: 15 }
         type: { $ref: '#/components/schemas/OfferType' }
         status: { $ref: '#/components/schemas/OfferStatus' }
-        requested_book: { $ref: '#/components/schemas/Book' }
-        offered_book: { oneOf: [{ $ref: '#/components/schemas/Book' }, { type: 'null' }] }
-        requester: { $ref: '#/components/schemas/UserSummary' }
-        owner: { $ref: '#/components/schemas/UserSummary' }
+        requested_book: { oneOf: [{ $ref: '#/components/schemas/Book' }, { $ref: '#/components/schemas/UnavailableBook' }] }
+        offered_book: { oneOf: [{ $ref: '#/components/schemas/Book' }, { $ref: '#/components/schemas/UnavailableBook' }, { type: 'null' }] }
+        requester: { oneOf: [{ $ref: '#/components/schemas/UserSummary' }, { $ref: '#/components/schemas/UnknownUser' }] }
+        owner: { oneOf: [{ $ref: '#/components/schemas/UserSummary' }, { $ref: '#/components/schemas/UnknownUser' }] }
         message: { type: [string, 'null'] }
         counteroffer_made: { type: boolean }
-        delivery_confirmed_by_me: { type: boolean }
-        delivery_confirmed_by_other: { type: boolean }
+        delivery_confirmed_by_me: { type: [boolean, 'null'], description: null para un administrador que no es parte. }
+        delivery_confirmed_by_other: { type: [boolean, 'null'], description: null para un administrador que no es parte. }
         chat_read_only: { type: boolean }
-        unread_messages: { type: integer }
+        unread_messages: { type: [integer, 'null'], description: null para un administrador que no es parte. }
         can_rate: { type: boolean }
         expires_at:
           type: [string, 'null']
@@ -1376,6 +1387,22 @@ components:
           description: Fecha de caducidad si sigue pendiente o en contraoferta (RN-10).
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    UnavailableBook:
+      type: object
+      description: Un libro de la solicitud que ya no puedo ver (oculto, retirado, o su propietario me ha bloqueado o ya no está activo).
+      required: [id, title]
+      properties:
+        id: { type: 'null' }
+        title: { type: string, example: Cien años de soledad }
+        author: { type: [string, 'null'], example: Gabriel García Márquez }
+    UnknownUser:
+      type: object
+      description: La otra parte de una solicitud cuando me ha bloqueado o ha eliminado su cuenta.
+      required: [id, username]
+      properties:
+        id: { type: 'null' }
+        username: { type: string, example: Usuario desconocido }
+        photo_url: { type: 'null' }
     Message:
       type: object
       properties:

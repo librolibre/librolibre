@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\OfferFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,6 +31,109 @@ class Offer extends Model
             'owner_last_read_at' => 'datetime',
             'requester_last_read_at' => 'datetime',
         ];
+    }
+
+    /** The user who made the request. */
+    public function isRequester(User $user): bool
+    {
+        return $this->requester_id === $user->id;
+    }
+
+    /** The owner of the requested book: there is no owner column, the book says who it is. */
+    public function isOwner(User $user): bool
+    {
+        return $this->requestedBook->user_id === $user->id;
+    }
+
+    /** One of the two sides of the exchange (an admin who only looks is not). */
+    public function isParty(User $user): bool
+    {
+        return $this->isRequester($user) || $this->isOwner($user);
+    }
+
+    /**
+     * Everything OfferResource shows: status, requester and both books with their card relations
+     * (Book::withCardRelations), so a page of offers is a fixed number of queries.
+     * For a query use withResourceRelations(); for an offer already loaded, $offer->load(Offer::resourceRelations($viewer)).
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function resourceRelations(User $viewer): array
+    {
+        return [
+            'status',
+            'requester' => fn ($user) => $user->withBlockedMe($viewer),
+            'requestedBook' => fn ($book) => $book->withCardRelations($viewer),
+            'offeredBook' => fn ($book) => $book->withCardRelations($viewer),
+        ];
+    }
+
+    /**
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeWithResourceRelations(Builder $query, User $viewer): void
+    {
+        $query->with(self::resourceRelations($viewer));
+    }
+
+    /**
+     * Offers the user made (they are the requester).
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeSentBy(Builder $query, User $user): void
+    {
+        $query->where('requester_id', $user->id);
+    }
+
+    /**
+     * Offers for the user's books (they own the requested book).
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeReceivedBy(Builder $query, User $user): void
+    {
+        $query->whereHas('requestedBook', fn (Builder $book) => $book->where('user_id', $user->id));
+    }
+
+    /**
+     * Offers where the user is either side. The OR is grouped, so later conditions apply to both sides.
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeInvolving(Builder $query, User $user): void
+    {
+        $query->where(fn (Builder $either) => $either->sentBy($user)->orWhere(fn (Builder $received) => $received->receivedBy($user)));
+    }
+
+    /**
+     * Offers in one of these statuses, by code (pending, counteroffer, accepted…).
+     *
+     * @param  Builder<Offer>  $query
+     * @param  list<string>  $codes
+     */
+    public function scopeWithStatus(Builder $query, array $codes): void
+    {
+        $query->whereHas('status', fn (Builder $status) => $status->whereIn('code', $codes));
+    }
+
+    /**
+     * Adds unread_messages: messages the viewer did not send (system cards included) after their last read,
+     * or all of them if they never opened the chat. Which last-read column applies depends on each row
+     * (requester or owner), hence the CASE. Read by OfferResource instead of one query per offer.
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeWithUnreadCount(Builder $query, User $viewer): void
+    {
+        $lastRead = 'case when offers.requester_id = ? then offers.requester_last_read_at else offers.owner_last_read_at end';
+
+        $query->withCount(['messages as unread_messages' => fn (Builder $messages) => $messages
+            ->where(fn ($q) => $q->whereNull('user_sender_id')->orWhere('user_sender_id', '!=', $viewer->id))
+            ->where(fn ($q) => $q
+                ->whereRaw("($lastRead) is null", [$viewer->id])
+                ->orWhereRaw("messages.created_at > ($lastRead)", [$viewer->id])),
+        ]);
     }
 
     /** @return BelongsTo<User, $this> */
