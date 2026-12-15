@@ -94,6 +94,9 @@ class ShowOfferTest extends TestCase
     /** Anyone else gets 404 and nothing of the offer: they don't even learn that it exists. */
     public function test_someone_else_gets_404(): void
     {
+        // Debug off, as in production: with debug on (CI) Laravel adds the exception details to the body
+        config(['app.debug' => false]);
+
         $this->show($this->offer, User::factory()->create())
             ->assertNotFound()
             ->assertExactJson(['message' => 'El recurso no existe o no es visible para el usuario.']);
