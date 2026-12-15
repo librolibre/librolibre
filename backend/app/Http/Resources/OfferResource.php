@@ -2,13 +2,17 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Book;
 use App\Models\Offer;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Gate;
 
 /**
- * An offer as one of its two sides sees it (Offer in the API contract): the "me"/"other" fields depend on the viewer.
- * Expects status, requester, and requestedBook/offeredBook with Book::withCardRelations() loaded.
+ * An offer as one of its two sides sees it (Offer in the API contract): the "me"/"other" fields depend on the viewer,
+ * and are null for an admin who only looks. People and books the viewer can no longer see are masked (#65).
+ * Expects Offer::resourceRelations() loaded.
  *
  * @mixin Offer
  */
@@ -24,42 +28,37 @@ class OfferResource extends JsonResource
     {
         $viewer = $request->user();
         $owner = $this->requestedBook->user;
-        $iAmRequester = $viewer->id === $this->requester_id;
+        $iAmRequester = $this->isRequester($viewer);
+        $isParty = $this->isParty($viewer);
 
         $mine = $iAmRequester ? $this->requester_confirmed_at : $this->owner_confirmed_at;
         $other = $iAmRequester ? $this->owner_confirmed_at : $this->requester_confirmed_at;
         $lastRead = $iAmRequester ? $this->requester_last_read_at : $this->owner_last_read_at;
 
-        // Mensajes que no he enviado yo (las tarjetas del sistema no tienen remitente) y posteriores a mi última lectura.
-        // Una consulta por oferta: bien para una sola; el listado (GET /offers) tendrá que precargarlo - Laurence
-        $unread = $this->messages()
-            ->where(fn ($q) => $q->whereNull('user_sender_id')->orWhere('user_sender_id', '!=', $viewer->id))
-            ->when($lastRead !== null, fn ($q) => $q->where('created_at', '>', $lastRead))
-            ->count();
+        // El listado lo precarga (Offer::withUnreadCount); una sola oferta (store) hace la consulta aquí - Laurence
+        $unread = $isParty ? (int) $this->preloaded(
+            'unread_messages',
+            fn () => $this->messages()
+                ->where(fn ($q) => $q->whereNull('user_sender_id')->orWhere('user_sender_id', '!=', $viewer->id))
+                ->when($lastRead !== null, fn ($q) => $q->where('created_at', '>', $lastRead))
+                ->count(),
+        ) : null;
 
         return [
             'id' => $this->id,
             'type' => $this->type,
             'status' => $this->status->code,
-            'requested_book' => new CatalogBookResource($this->requestedBook),
-            'offered_book' => $this->offeredBook ? new CatalogBookResource($this->offeredBook) : null,
-            'requester' => new UserSummaryResource($this->requester),
-            'owner' => new UserSummaryResource($owner),
+            'requested_book' => $this->bookFor($this->requestedBook, $viewer),
+            'offered_book' => $this->offeredBook ? $this->bookFor($this->offeredBook, $viewer) : null,
+            'requester' => $this->personFor($this->requester, $viewer),
+            'owner' => $this->personFor($owner, $viewer),
             'message' => $this->message,
             'counteroffer_made' => (bool) $this->counteroffer_made,
-            // 'delivery_confirmed_by_me' => $this->requester_confirmed_at !== null,
-            // 'delivery_confirmed_by_other' => $this->owner_confirmed_at !== null,
-            // Desde el lado de quien mira: "me" es su columna, "other" la de la otra parte - Laurence
-            'delivery_confirmed_by_me' => $mine !== null,
-            'delivery_confirmed_by_other' => $other !== null,
-            // Siempre false de momento: depende de RN-14 (cierre del chat) - Laurence
+            'delivery_confirmed_by_me' => $isParty ? $mine !== null : null,
+            'delivery_confirmed_by_other' => $isParty ? $other !== null : null,
             'chat_read_only' => false,
-            // 'unread_messages' => $this->messages()->where(fn ($q) => $q->whereNull('user_sender_id')->orWhere('user_sender_id', '!=', $viewer->id))->when(where('created_at', '>', $lastRead)),
             'unread_messages' => $unread,
-            // Siempre false de momento: depende de RN-13 (valoraciones) - Laurence
             'can_rate' => false,
-            // 'expires_at' => ($this->status === 'pending' || $this->status === 'counteroffer') ? $this->created_at->copy()->addDays(3) : null,
-            // $this->status es el modelo OfferStatus: se compara su código - Laurence
             /** Fecha de caducidad si sigue pendiente o en contraoferta (RN-10). */
             'expires_at' => in_array($this->status->code, self::EXPIRING_STATUSES, true)
                 ? $this->created_at->copy()->addDays(3)
@@ -67,5 +66,46 @@ class OfferResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    /**
+     * The book's card, or only its title and author when the viewer can no longer see it (BookPolicy::view:
+     * hidden, withdrawn, its owner suspended or deleted, or the owner blocked them). Admins always see it whole.
+     *
+     * @return CatalogBookResource|array{id: null, title: string, author: string|null}
+     */
+    private function bookFor(Book $book, User $viewer): CatalogBookResource|array
+    {
+        if (Gate::forUser($viewer)->allows('view', $book) || $viewer->isAdmin()) {
+            return new CatalogBookResource($book);
+        }
+
+        return ['id' => null, 'title' => $book->title, 'author' => $book->author];
+    }
+
+    /**
+     * The person, or «Usuario desconocido» when the viewer can't see their profile (UserPolicy::view:
+     * they blocked the viewer, or deleted their account). Admins always see who it is.
+     *
+     * @return UserSummaryResource|array{id: null, username: string, photo_url: null}
+     */
+    private function personFor(User $user, User $viewer): UserSummaryResource|array
+    {
+        if (Gate::forUser($viewer)->allows('view', $user) || $viewer->isAdmin()) {
+            return new UserSummaryResource($user);
+        }
+
+        return ['id' => null, 'username' => 'Usuario desconocido', 'photo_url' => null];
+    }
+
+    /**
+     * The column if the query already selected it (even when it is null), or else the result of $query.
+     * Same helper as PublicUserResource.
+     */
+    private function preloaded(string $column, callable $query): mixed
+    {
+        return array_key_exists($column, $this->resource->getAttributes())
+            ? $this->resource->getAttribute($column)
+            : $query();
     }
 }

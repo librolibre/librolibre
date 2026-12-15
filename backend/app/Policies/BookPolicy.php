@@ -24,7 +24,7 @@ class BookPolicy
 
         $notVisible = in_array($book->status, ['hidden', 'withdrawn'], true)
             || $book->user->status !== 'active'
-            || ($user !== null && $book->user->blockedUsers()->whereKey($user->id)->exists());
+            || ($user !== null && $book->user->hasBlocked($user));
 
         return $notVisible
             ? Response::denyAsNotFound('El recurso no existe o no es visible para el usuario.')

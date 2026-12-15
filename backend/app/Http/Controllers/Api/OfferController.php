@@ -5,172 +5,63 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOfferRequest;
 use App\Http\Resources\OfferResource;
+use App\Models\Offer;
 use App\Services\OfferService;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 /**
- * STUB: todos los métodos devuelven datos fijos. No hay lógica ni base de datos.
- * Los parámetros de ruta son int (no modelos) a propósito: con route model binding
- * Laravel iría a la base de datos y devolvería 404.
+ * index, show, cancel (#65) and store (#55, #59) are implemented; the rest are still stubs.
  */
 #[Group('Offers')]
 class OfferController extends Controller
 {
+    /** Statuses of the «Enviadas» and «Recibidas» tabs: still in progress. */
+    private const IN_PROGRESS = ['pending', 'counteroffer', 'accepted'];
+
+    /** Statuses of the «Historial» tab: closed, from either side. */
+    private const CLOSED = ['completed', 'rejected', 'cancelled'];
+
     /**
      * Mostrar lista de mis solicitudes
      *
-     * RF-26. Pestañas de enviadas, recibidas e historial.
+     * RF-26. Pestañas: `sent` (las que he hecho) y `received` (las de mis libros) muestran las que siguen en curso
+     * (`pending`, `counteroffer`, `accepted`); `history` las cerradas de ambos lados (`completed`, `rejected`, `cancelled`).
+     * La actividad más reciente primero, 20 por página.
      */
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $request->validate([
+        $filters = $request->validate([
             /** Pestaña: enviadas, recibidas o historial. */
             'inbox' => ['required', 'in:sent,received,history'],
             /** Solo las solicitudes sobre este libro propio (para elegir destinatario de una donación, RF-23). */
-            'book_id' => ['sometimes', 'integer'],
+            'book_id' => ['sometimes', 'integer', Rule::exists('books', 'id')->where('user_id', $request->user()->id)],
             /** Número de página (20 elementos por página). */
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
+        $viewer = $request->user();
 
-        return response()->json([
-            'data' => [
-                [
-                    'id' => 15,
-                    'type' => 'trade',
-                    'status' => 'pending',
-                    'requested_book' => [
-                        'id' => 42,
-                        'isbn' => '9788420412146',
-                        'title' => 'Cien años de soledad',
-                        'author' => 'Gabriel García Márquez',
-                        'publisher' => 'Alfaguara',
-                        'publication_year' => 1967,
-                        'publication_place' => 'Madrid',
-                        'edition_name' => 'Edición conmemorativa',
-                        'page_count' => 471,
-                        'dimensions' => '21 x 14 cm',
-                        'weight' => 450,
-                        'cover_image_url' => 'https://example.com/storage/covers/42.jpg',
-                        'categories' => [
-                            [
-                                'code' => 'novel',
-                                'name' => 'Novela',
-                            ],
-                        ],
-                        'language' => 'es',
-                        'binding_type' => 'paperback',
-                        'condition' => 'good',
-                        'defects' => ['underlining'],
-                        'is_donation' => true,
-                        'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                        'photos' => [
-                            [
-                                'id' => 1,
-                                'url' => 'https://example.com/storage/books/42/1.jpg',
-                            ],
-                        ],
-                        'status' => 'available',
-                        'distance_km' => 1.2,
-                        'owner' => [
-                            'id' => 3,
-                            'username' => 'Ane',
-                            'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                            'description' => 'Lectora de novela y ensayo.',
-                            'languages' => ['es', 'eu'],
-                            'average_rating' => 4.6,
-                            'ratings_count' => 5,
-                            'exchanges_count' => 7,
-                            'member_since' => '2026-01-15T10:00:00Z',
-                            'blocked_by_me' => false,
-                        ],
-                        'is_mine' => false,
-                        'created_at' => '2026-11-02T13:30:00Z',
-                    ],
-                    'offered_book' => [
-                        'id' => 57,
-                        'isbn' => '9788497592451',
-                        'title' => 'El amor en los tiempos del cólera',
-                        'author' => 'Gabriel García Márquez',
-                        'publisher' => 'Alfaguara',
-                        'publication_year' => 1967,
-                        'publication_place' => 'Madrid',
-                        'edition_name' => 'Edición conmemorativa',
-                        'page_count' => 471,
-                        'dimensions' => '21 x 14 cm',
-                        'weight' => 450,
-                        'cover_image_url' => 'https://example.com/storage/covers/57.jpg',
-                        'categories' => [
-                            [
-                                'code' => 'novel',
-                                'name' => 'Novela',
-                            ],
-                        ],
-                        'language' => 'es',
-                        'binding_type' => 'paperback',
-                        'condition' => 'good',
-                        'defects' => ['underlining'],
-                        'is_donation' => true,
-                        'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                        'photos' => [
-                            [
-                                'id' => 1,
-                                'url' => 'https://example.com/storage/books/57/1.jpg',
-                            ],
-                        ],
-                        'status' => 'available',
-                        'distance_km' => 1.2,
-                        'owner' => [
-                            'id' => 3,
-                            'username' => 'Ane',
-                            'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                            'description' => 'Lectora de novela y ensayo.',
-                            'languages' => ['es', 'eu'],
-                            'average_rating' => 4.6,
-                            'ratings_count' => 5,
-                            'exchanges_count' => 7,
-                            'member_since' => '2026-01-15T10:00:00Z',
-                            'blocked_by_me' => false,
-                        ],
-                        'is_mine' => false,
-                        'created_at' => '2026-11-02T13:30:00Z',
-                    ],
-                    'requester' => [
-                        'id' => 3,
-                        'username' => 'Ane',
-                        'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                    ],
-                    'owner' => [
-                        'id' => 8,
-                        'username' => 'Iker',
-                        'photo_url' => 'https://example.com/storage/photos/iker.jpg',
-                    ],
-                    'message' => 'Hola, me interesa tu libro. ¿Te parece bien el cambio?',
-                    'counteroffer_made' => false,
-                    'delivery_confirmed_by_me' => false,
-                    'delivery_confirmed_by_other' => false,
-                    'chat_read_only' => false,
-                    'unread_messages' => 2,
-                    'can_rate' => false,
-                    'expires_at' => '2026-11-22T13:30:00Z',
-                    'created_at' => '2026-11-15T10:00:00Z',
-                    'updated_at' => '2026-11-15T10:00:00Z',
-                ],
-            ],
-            'links' => [
-                'first' => 'http://localhost:8000/api/offers?page=1',
-                'last' => 'http://localhost:8000/api/offers?page=5',
-                'prev' => 'http://localhost:8000/api/offers?page=1',
-                'next' => 'http://localhost:8000/api/offers?page=3',
-            ],
-            'meta' => [
-                'current_page' => 2,
-                'last_page' => 5,
-                'per_page' => 20,
-                'total' => 93,
-            ],
-        ]);
+        $offers = match ($filters['inbox']) {
+            'sent' => Offer::sentBy($viewer)->withStatus(self::IN_PROGRESS),
+            'received' => Offer::receivedBy($viewer)->withStatus(self::IN_PROGRESS),
+            default => Offer::involving($viewer)->withStatus(self::CLOSED),
+        };
+
+        $offers = $offers
+            ->when($filters['book_id'] ?? null, fn (Builder $q, int|string $bookId) => $q->where('book_requested_id', $bookId))
+            ->withResourceRelations($viewer)
+            ->withUnreadCount($viewer)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return OfferResource::collection($offers);
     }
 
     /**
@@ -184,151 +75,8 @@ class OfferController extends Controller
     public function store(StoreOfferRequest $request, OfferService $offers)
     {
         $offer = $offers->create($request->user(), $request->validated());
-        // $request->validate([
-        //     /** Trueque o donación. */
-        //     'type' => ['required', 'in:trade,donation'],
-        //     /** Libro que se pide. */
-        //     'requested_book_id' => ['required', 'integer'],
-        //     /** Obligatorio si `type` es `trade`; vacío si es `donation`. */
-        //     'offered_book_id' => ['nullable', 'integer', 'required_if:type,trade'],
-        //     /** Mensaje opcional para el propietario. */
-        //     'message' => ['nullable', 'string', 'max:500'],
-        // ]);
 
-        // return response()->json([
-        //     'data' => [
-        //         'id' => 15,
-        //         'type' => 'trade',
-        //         'status' => 'pending',
-        //         'requested_book' => [
-        //             'id' => 42,
-        //             'isbn' => '9788420412146',
-        //             'title' => 'Cien años de soledad',
-        //             'author' => 'Gabriel García Márquez',
-        //             'publisher' => 'Alfaguara',
-        //             'publication_year' => 1967,
-        //             'publication_place' => 'Madrid',
-        //             'edition_name' => 'Edición conmemorativa',
-        //             'page_count' => 471,
-        //             'dimensions' => '21 x 14 cm',
-        //             'weight' => 450,
-        //             'cover_image_url' => 'https://example.com/storage/covers/42.jpg',
-        //             'categories' => [
-        //                 [
-        //                     'code' => 'novel',
-        //                     'name' => 'Novela',
-        //                 ],
-        //             ],
-        //             'language' => 'es',
-        //             'binding_type' => 'paperback',
-        //             'condition' => 'good',
-        //             'defects' => ['underlining'],
-        //             'is_donation' => true,
-        //             'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-        //             'photos' => [
-        //                 [
-        //                     'id' => 1,
-        //                     'url' => 'https://example.com/storage/books/42/1.jpg',
-        //                 ],
-        //             ],
-        //             'status' => 'available',
-        //             'distance_km' => 1.2,
-        //             'owner' => [
-        //                 'id' => 3,
-        //                 'username' => 'Ane',
-        //                 'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-        //                 'description' => 'Lectora de novela y ensayo.',
-        //                 'languages' => ['es', 'eu'],
-        //                 'average_rating' => 4.6,
-        //                 'ratings_count' => 5,
-        //                 'exchanges_count' => 7,
-        //                 'member_since' => '2026-01-15T10:00:00Z',
-        //                 'blocked_by_me' => false,
-        //             ],
-        //             'is_mine' => false,
-        //             'created_at' => '2026-11-02T13:30:00Z',
-        //         ],
-        //         'offered_book' => [
-        //             'id' => 57,
-        //             'isbn' => '9788497592451',
-        //             'title' => 'El amor en los tiempos del cólera',
-        //             'author' => 'Gabriel García Márquez',
-        //             'publisher' => 'Alfaguara',
-        //             'publication_year' => 1967,
-        //             'publication_place' => 'Madrid',
-        //             'edition_name' => 'Edición conmemorativa',
-        //             'page_count' => 471,
-        //             'dimensions' => '21 x 14 cm',
-        //             'weight' => 450,
-        //             'cover_image_url' => 'https://example.com/storage/covers/57.jpg',
-        //             'categories' => [
-        //                 [
-        //                     'code' => 'novel',
-        //                     'name' => 'Novela',
-        //                 ],
-        //             ],
-        //             'language' => 'es',
-        //             'binding_type' => 'paperback',
-        //             'condition' => 'good',
-        //             'defects' => ['underlining'],
-        //             'is_donation' => true,
-        //             'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-        //             'photos' => [
-        //                 [
-        //                     'id' => 1,
-        //                     'url' => 'https://example.com/storage/books/57/1.jpg',
-        //                 ],
-        //             ],
-        //             'status' => 'available',
-        //             'distance_km' => 1.2,
-        //             'owner' => [
-        //                 'id' => 3,
-        //                 'username' => 'Ane',
-        //                 'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-        //                 'description' => 'Lectora de novela y ensayo.',
-        //                 'languages' => ['es', 'eu'],
-        //                 'average_rating' => 4.6,
-        //                 'ratings_count' => 5,
-        //                 'exchanges_count' => 7,
-        //                 'member_since' => '2026-01-15T10:00:00Z',
-        //                 'blocked_by_me' => false,
-        //             ],
-        //             'is_mine' => false,
-        //             'created_at' => '2026-11-02T13:30:00Z',
-        //         ],
-        //         'requester' => [
-        //             'id' => 3,
-        //             'username' => 'Ane',
-        //             'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-        //         ],
-        //         'owner' => [
-        //             'id' => 8,
-        //             'username' => 'Iker',
-        //             'photo_url' => 'https://example.com/storage/photos/iker.jpg',
-        //         ],
-        //         'message' => 'Hola, me interesa tu libro. ¿Te parece bien el cambio?',
-        //         'counteroffer_made' => false,
-        //         'delivery_confirmed_by_me' => false,
-        //         'delivery_confirmed_by_other' => false,
-        //         'chat_read_only' => false,
-        //         'unread_messages' => 2,
-        //         'can_rate' => false,
-        //         'expires_at' => '2026-11-22T13:30:00Z',
-        //         'created_at' => '2026-11-15T10:00:00Z',
-        //         'updated_at' => '2026-11-15T10:00:00Z',
-        //     ],
-        // ]);
-        // Respuesta provisional mientras no existía OfferResource - Laurence
-        // return response()->json(['data' => ['id' => $offer->id]], 201);
-
-        // Las relaciones que necesitan OfferResource y CatalogBookResource, cargadas de una vez - Laurence
-        $viewer = $request->user();
-        $offer->load([
-            'status',
-            'requester',
-            'requestedBook' => fn ($q) => $q->withCardRelations($viewer),
-            'offeredBook' => fn ($q) => $q->withCardRelations($viewer),
-        ]);
+        $offer->load(Offer::resourceRelations($request->user()));
 
         /** @status 201 */
         return new OfferResource($offer);
@@ -337,135 +85,18 @@ class OfferController extends Controller
     /**
      * Ver una solicitud
      *
-     * Solo para las dos partes del intercambio.
+     * Para las dos partes del intercambio y para los administradores. Si la otra parte me ha bloqueado
+     * o ha eliminado su cuenta, aparece como «Usuario desconocido»; un libro que ya no puedo ver
+     * (oculto, retirado...) aparece solo con su título y autor.
      */
-    #[Response(status: 403, description: 'El usuario no es parte de la solicitud.', type: 'array{message: string}')]
-    #[Response(status: 404, description: 'La solicitud no existe o no es visible para el usuario.', type: 'array{message: string}')]
-    public function show(int $offer)
+    #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]
+    public function show(Request $request, Offer $offer): OfferResource
     {
-        return response()->json([
-            'data' => [
-                'id' => 15,
-                'type' => 'trade',
-                'status' => 'pending',
-                'requested_book' => [
-                    'id' => 42,
-                    'isbn' => '9788420412146',
-                    'title' => 'Cien años de soledad',
-                    'author' => 'Gabriel García Márquez',
-                    'publisher' => 'Alfaguara',
-                    'publication_year' => 1967,
-                    'publication_place' => 'Madrid',
-                    'edition_name' => 'Edición conmemorativa',
-                    'page_count' => 471,
-                    'dimensions' => '21 x 14 cm',
-                    'weight' => 450,
-                    'cover_image_url' => 'https://example.com/storage/covers/42.jpg',
-                    'categories' => [
-                        [
-                            'code' => 'novel',
-                            'name' => 'Novela',
-                        ],
-                    ],
-                    'language' => 'es',
-                    'binding_type' => 'paperback',
-                    'condition' => 'good',
-                    'defects' => ['underlining'],
-                    'is_donation' => true,
-                    'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                    'photos' => [
-                        [
-                            'id' => 1,
-                            'url' => 'https://example.com/storage/books/42/1.jpg',
-                        ],
-                    ],
-                    'status' => 'available',
-                    'distance_km' => 1.2,
-                    'owner' => [
-                        'id' => 3,
-                        'username' => 'Ane',
-                        'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                        'description' => 'Lectora de novela y ensayo.',
-                        'languages' => ['es', 'eu'],
-                        'average_rating' => 4.6,
-                        'ratings_count' => 5,
-                        'exchanges_count' => 7,
-                        'member_since' => '2026-01-15T10:00:00Z',
-                        'blocked_by_me' => false,
-                    ],
-                    'is_mine' => false,
-                    'created_at' => '2026-11-02T13:30:00Z',
-                ],
-                'offered_book' => [
-                    'id' => 57,
-                    'isbn' => '9788497592451',
-                    'title' => 'El amor en los tiempos del cólera',
-                    'author' => 'Gabriel García Márquez',
-                    'publisher' => 'Alfaguara',
-                    'publication_year' => 1967,
-                    'publication_place' => 'Madrid',
-                    'edition_name' => 'Edición conmemorativa',
-                    'page_count' => 471,
-                    'dimensions' => '21 x 14 cm',
-                    'weight' => 450,
-                    'cover_image_url' => 'https://example.com/storage/covers/57.jpg',
-                    'categories' => [
-                        [
-                            'code' => 'novel',
-                            'name' => 'Novela',
-                        ],
-                    ],
-                    'language' => 'es',
-                    'binding_type' => 'paperback',
-                    'condition' => 'good',
-                    'defects' => ['underlining'],
-                    'is_donation' => true,
-                    'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                    'photos' => [
-                        [
-                            'id' => 1,
-                            'url' => 'https://example.com/storage/books/57/1.jpg',
-                        ],
-                    ],
-                    'status' => 'available',
-                    'distance_km' => 1.2,
-                    'owner' => [
-                        'id' => 3,
-                        'username' => 'Ane',
-                        'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                        'description' => 'Lectora de novela y ensayo.',
-                        'languages' => ['es', 'eu'],
-                        'average_rating' => 4.6,
-                        'ratings_count' => 5,
-                        'exchanges_count' => 7,
-                        'member_since' => '2026-01-15T10:00:00Z',
-                        'blocked_by_me' => false,
-                    ],
-                    'is_mine' => false,
-                    'created_at' => '2026-11-02T13:30:00Z',
-                ],
-                'requester' => [
-                    'id' => 3,
-                    'username' => 'Ane',
-                    'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                ],
-                'owner' => [
-                    'id' => 8,
-                    'username' => 'Iker',
-                    'photo_url' => 'https://example.com/storage/photos/iker.jpg',
-                ],
-                'message' => 'Hola, me interesa tu libro. ¿Te parece bien el cambio?',
-                'counteroffer_made' => false,
-                'delivery_confirmed_by_me' => false,
-                'delivery_confirmed_by_other' => false,
-                'chat_read_only' => false,
-                'unread_messages' => 2,
-                'can_rate' => false,
-                'expires_at' => '2026-11-22T13:30:00Z',
-                'created_at' => '2026-11-15T10:00:00Z',
-                'updated_at' => '2026-11-15T10:00:00Z',
-            ],
-        ]);
+        Gate::inspect('view', $offer)->authorize();
+
+        $offer->load(Offer::resourceRelations($request->user()));
+
+        return new OfferResource($offer);
     }
 
     /**
@@ -879,136 +510,22 @@ class OfferController extends Controller
     /**
      * Cancelar una solicitud
      *
-     * El solicitante cancela su solicitud que está en `pending` (RF-24), o cualquiera de las partes
-     * cancela un intercambio `accepted` antes de que se complete.
+     * El solicitante cancela su solicitud que está en `pending` (RF-24): el libro que ofrecía vuelve a
+     * estar disponible, el chat recibe la tarjeta `cancelled` y el propietario la notificación
+     * `offer_cancelled`. Desde cualquier otro estado, 409 `INVALID_STATUS`.
      */
     #[Response(status: 403, description: 'El usuario no puede cancelar esta solicitud.', type: 'array{message: string}')]
+    #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]
     #[Response(status: 409, description: 'La operación incumple una regla de negocio.', type: 'array{message: string, code: string}')]
-    public function cancel(int $offer)
+    public function cancel(Request $request, Offer $offer, OfferService $offers): OfferResource
     {
-        return response()->json([
-            'data' => [
-                'id' => 15,
-                'type' => 'trade',
-                'status' => 'pending',
-                'requested_book' => [
-                    'id' => 42,
-                    'isbn' => '9788420412146',
-                    'title' => 'Cien años de soledad',
-                    'author' => 'Gabriel García Márquez',
-                    'publisher' => 'Alfaguara',
-                    'publication_year' => 1967,
-                    'publication_place' => 'Madrid',
-                    'edition_name' => 'Edición conmemorativa',
-                    'page_count' => 471,
-                    'dimensions' => '21 x 14 cm',
-                    'weight' => 450,
-                    'cover_image_url' => 'https://example.com/storage/covers/42.jpg',
-                    'categories' => [
-                        [
-                            'code' => 'novel',
-                            'name' => 'Novela',
-                        ],
-                    ],
-                    'language' => 'es',
-                    'binding_type' => 'paperback',
-                    'condition' => 'good',
-                    'defects' => ['underlining'],
-                    'is_donation' => true,
-                    'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                    'photos' => [
-                        [
-                            'id' => 1,
-                            'url' => 'https://example.com/storage/books/42/1.jpg',
-                        ],
-                    ],
-                    'status' => 'available',
-                    'distance_km' => 1.2,
-                    'owner' => [
-                        'id' => 3,
-                        'username' => 'Ane',
-                        'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                        'description' => 'Lectora de novela y ensayo.',
-                        'languages' => ['es', 'eu'],
-                        'average_rating' => 4.6,
-                        'ratings_count' => 5,
-                        'exchanges_count' => 7,
-                        'member_since' => '2026-01-15T10:00:00Z',
-                        'blocked_by_me' => false,
-                    ],
-                    'is_mine' => false,
-                    'created_at' => '2026-11-02T13:30:00Z',
-                ],
-                'offered_book' => [
-                    'id' => 57,
-                    'isbn' => '9788497592451',
-                    'title' => 'El amor en los tiempos del cólera',
-                    'author' => 'Gabriel García Márquez',
-                    'publisher' => 'Alfaguara',
-                    'publication_year' => 1967,
-                    'publication_place' => 'Madrid',
-                    'edition_name' => 'Edición conmemorativa',
-                    'page_count' => 471,
-                    'dimensions' => '21 x 14 cm',
-                    'weight' => 450,
-                    'cover_image_url' => 'https://example.com/storage/covers/57.jpg',
-                    'categories' => [
-                        [
-                            'code' => 'novel',
-                            'name' => 'Novela',
-                        ],
-                    ],
-                    'language' => 'es',
-                    'binding_type' => 'paperback',
-                    'condition' => 'good',
-                    'defects' => ['underlining'],
-                    'is_donation' => true,
-                    'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                    'photos' => [
-                        [
-                            'id' => 1,
-                            'url' => 'https://example.com/storage/books/57/1.jpg',
-                        ],
-                    ],
-                    'status' => 'available',
-                    'distance_km' => 1.2,
-                    'owner' => [
-                        'id' => 3,
-                        'username' => 'Ane',
-                        'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                        'description' => 'Lectora de novela y ensayo.',
-                        'languages' => ['es', 'eu'],
-                        'average_rating' => 4.6,
-                        'ratings_count' => 5,
-                        'exchanges_count' => 7,
-                        'member_since' => '2026-01-15T10:00:00Z',
-                        'blocked_by_me' => false,
-                    ],
-                    'is_mine' => false,
-                    'created_at' => '2026-11-02T13:30:00Z',
-                ],
-                'requester' => [
-                    'id' => 3,
-                    'username' => 'Ane',
-                    'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                ],
-                'owner' => [
-                    'id' => 8,
-                    'username' => 'Iker',
-                    'photo_url' => 'https://example.com/storage/photos/iker.jpg',
-                ],
-                'message' => 'Hola, me interesa tu libro. ¿Te parece bien el cambio?',
-                'counteroffer_made' => false,
-                'delivery_confirmed_by_me' => false,
-                'delivery_confirmed_by_other' => false,
-                'chat_read_only' => false,
-                'unread_messages' => 2,
-                'can_rate' => false,
-                'expires_at' => '2026-11-22T13:30:00Z',
-                'created_at' => '2026-11-15T10:00:00Z',
-                'updated_at' => '2026-11-15T10:00:00Z',
-            ],
-        ]);
+        Gate::authorize('cancel', $offer);
+
+        $offer = $offers->cancel($offer);
+
+        $offer->load(Offer::resourceRelations($request->user()));
+
+        return new OfferResource($offer);
     }
 
     /**

@@ -8,11 +8,12 @@ use App\Models\Book;
 use App\Models\Offer;
 use App\Models\OfferStatus;
 use App\Models\User;
+use App\Notifications\OfferCancelled;
 use App\Notifications\OfferReceived;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Creating offers: trades (#55) and donation requests (#59).
+ * Creating offers: trades (#55) and donation requests (#59); cancelling them (#65).
  * StoreOfferRequest checks the shape of the request (422); the business rules live here (409).
  * Laravel injects it into the controllers by type-hint (no constructor needed).
  */
@@ -25,7 +26,7 @@ class OfferService
     public function create(User $requester, array $data): Offer
     {
         $offer = DB::transaction(function () use ($requester, $data) {
-            // The requested book and, in a trade, the offered one: locked in one query, in id order (no deadlocks)
+            // The requested book and, in a trade, the offered one: locked in one query, in id order
             $ids = array_filter([$data['requested_book_id'], $data['offered_book_id'] ?? null]);
             $books = Book::with('user')->whereKey($ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
@@ -64,6 +65,39 @@ class OfferService
         });
 
         $offer->requestedBook->user->notify(new OfferReceived($offer));
+
+        return $offer;
+    }
+
+    /**
+     * RF-24: the requester withdraws a pending request. OfferPolicy::cancel already checked who;
+     * here, the status (cancelling an accepted exchange is #63).
+     *
+     * @throws BusinessRuleException INVALID_STATUS
+     */
+    public function cancel(Offer $offer): Offer
+    {
+        DB::transaction(function () use ($offer) {
+            $locked = Offer::with('status')->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status->code !== 'pending') {
+                throw new BusinessRuleException('INVALID_STATUS', 'Solo se puede cancelar una solicitud pendiente.');
+            }
+
+            $locked->forceFill(['offer_status_id' => OfferStatus::where('code', 'cancelled')->value('id')])->save();
+
+            // RN-07: the offered book was locked by this request; it is free again
+            if ($locked->book_offered_id !== null) {
+                Book::whereKey($locked->book_offered_id)->where('status', 'locked')->update(['status' => 'available']);
+            }
+
+            $card = $locked->messages()->create(['type' => 'cancelled']);
+
+            $locked->forceFill(['requester_last_read_at' => $card->created_at])->save();
+        });
+
+        $offer->refresh();
+        $offer->requestedBook->user->notify(new OfferCancelled($offer));
 
         return $offer;
     }

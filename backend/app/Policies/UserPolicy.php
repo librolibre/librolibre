@@ -19,7 +19,7 @@ class UserPolicy
     {
         $notVisible =
             $user->status === 'deleted'
-            || ($viewer !== null && $user->blockedUsers()->whereKey($viewer->id)->exists());
+            || ($viewer !== null && $user->hasBlocked($viewer));
 
         return $notVisible
             ? Response::denyAsNotFound('El recurso no existe o no es visible para el usuario.')

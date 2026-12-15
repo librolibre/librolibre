@@ -75,14 +75,15 @@ class CatalogController extends Controller
             unset($filters['max_distance']);
         }
 
-        // Haversine in km between the viewer and the owner; null if the owner has no location.
-        // least/greatest: rounding can push the cosine just past 1 and acos would fail.
-        // The case is needed because PostgreSQL's least/greatest skip nulls: without it a missing location gives -1 (20015 km).
+        // Haversine distance in km between the viewer and the owner (the same formula as User::distanceTo); null if the owner has no location.
+        // least: rounding can push the value under the root just past 1 and asin would fail.
+        // The case is needed because PostgreSQL's least skips nulls: without it a missing location gives 1 (20015 km).
         $distanceSql = '(case when owners.latitude is null or owners.longitude is null then null'
-            . ' else 6371 * acos(least(1, greatest(-1,'
-            . ' cos(radians(?)) * cos(radians(owners.latitude)) * cos(radians(owners.longitude) - radians(?))'
-            . ' + sin(radians(?)) * sin(radians(owners.latitude))))) end)';
-        $distanceBindings = $hasLocation ? [$viewer->latitude, $viewer->longitude, $viewer->latitude] : [];
+            . ' else 2 * 6371 * asin(sqrt(least(1,'
+            . ' power(sin((radians(owners.latitude) - radians(?)) / 2), 2)'
+            . ' + cos(radians(?)) * cos(radians(owners.latitude)) * power(sin((radians(owners.longitude) - radians(?)) / 2), 2)'
+            . '))) end)';
+        $distanceBindings = $hasLocation ? [$viewer->latitude, $viewer->latitude, $viewer->longitude] : [];
 
         $books = Book::query()
             ->select('books.*')

@@ -129,7 +129,33 @@ class User extends Authenticatable
     }
 
     /**
-     * Approximate distance in km to another user (Haversine, the same formula as the catalogue's SQL),
+     * Adds blocked_me: whether this user has blocked $viewer, in the same query (the mirror of blocked_by_me).
+     * hasBlocked() reads it instead of one query per user, e.g. for the people in a page of offers.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeWithBlockedMe(Builder $query, User $viewer): void
+    {
+        $query->addSelect(['blocked_me' => Block::query()
+            ->selectRaw('count(*) > 0')
+            ->where('user_blocked_id', $viewer->id)
+            ->whereColumn('user_blocker_id', 'users.id'),
+        ]);
+    }
+
+    /**
+     * Whether this user has blocked $other. Uses blocked_me when the query preloaded it (withBlockedMe),
+     * which is always for the logged-in user, so $other must be that same user.
+     */
+    public function hasBlocked(User $other): bool
+    {
+        return array_key_exists('blocked_me', $this->getAttributes())
+            ? (bool) $this->getAttribute('blocked_me')
+            : $this->blockedUsers()->whereKey($other->id)->exists();
+    }
+
+    /**
+     * Approximate distance in km to another user (haversine, the same formula as the catalogue's SQL),
      * or null if either of the two has no location. The coordinates are already rounded to about 1 km.
      */
     public function distanceTo(User $other): ?float
@@ -143,13 +169,12 @@ class User extends Authenticatable
             [$this->latitude, $this->longitude, $other->latitude, $other->longitude],
         );
 
-        // min/max: rounding can push the cosine just past 1 and acos would give NAN
-        $cosine = cos($lat1) * cos($lat2) * cos($lng2 - $lng1) + sin($lat1) * sin($lat2);
+        $a = sin(($lat2 - $lat1) / 2) ** 2 + cos($lat1) * cos($lat2) * sin(($lng2 - $lng1) / 2) ** 2;
 
-        return 6371 * acos(max(-1.0, min(1.0, $cosine)));
+        // min: rounding can push $a just past 1 and asin would give NAN
+        return 2 * 6371 * asin(sqrt(min(1.0, $a)));
     }
 
-    // Completed exchanges, as requester or as owner of the requested book
     public function completedExchangesCount(): int
     {
         return Offer::whereHas('status', fn ($query) => $query->where('code', 'completed'))
