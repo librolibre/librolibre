@@ -7,14 +7,21 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
 /**
- * To the owner, when the requester cancels a pending request (#65).
+ * An offer was cancelled. $reason says why, and so who gets it:
+ * - withdrawn: the requester cancelled their pending request (#65); to the owner.
+ * - book_reserved: the book offered in it was just reserved in another exchange (RN-07, #57); to the owner.
+ * - expired: nobody answered in 3 days (RN-10, #57); to both parties.
  */
 class OfferCancelled extends Notification
 {
     use Queueable;
 
+    /**
+     * @param  'withdrawn'|'book_reserved'|'expired'  $reason
+     */
     public function __construct(
         private readonly Offer $offer,
+        private readonly string $reason = 'withdrawn',
     ) {}
 
     /**
@@ -26,7 +33,7 @@ class OfferCancelled extends Notification
     }
 
     /**
-     * What the owner sees in the notification list; the link opens the offer.
+     * What they see in the notification list; the link opens the offer.
      *
      * @return array{type: string, text: string, link: array{resource: string, id: int}}
      */
@@ -35,9 +42,18 @@ class OfferCancelled extends Notification
         $requester = $this->offer->requester->username;
         $requestedBook = $this->offer->requestedBook->title;
 
+        $text = match ($this->reason) {
+            'book_reserved' => $requester.' ya ha reservado «'.$this->offer->offeredBook?->title.'» en otro intercambio, '
+                .'así que su solicitud de «'.$requestedBook.'» se ha cancelado.',
+            'expired' => $notifiable->getKey() === $this->offer->requester_id
+                ? 'Tu solicitud de «'.$requestedBook.'» ha caducado: pasaron '.Offer::EXPIRY_DAYS.' días sin respuesta.'
+                : 'La solicitud de '.$requester.' por «'.$requestedBook.'» ha caducado: pasaron '.Offer::EXPIRY_DAYS.' días sin respuesta.',
+            default => $requester.' ha cancelado su solicitud de «'.$requestedBook.'».',
+        };
+
         return [
             'type' => 'offer_cancelled',
-            'text' => $requester.' ha cancelado su solicitud de «'.$requestedBook.'».',
+            'text' => $text,
             'link' => ['resource' => 'offer', 'id' => $this->offer->id],
         ];
     }

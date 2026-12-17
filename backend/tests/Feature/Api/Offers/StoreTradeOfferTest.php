@@ -143,6 +143,9 @@ class StoreTradeOfferTest extends TestCase
     /** An unanswered request expires 3 days after it was created (RN-10; the expiry itself is #57). */
     public function test_expires_three_days_after_creation(): void
     {
+        // expires_at y created_at salen de dos now() distintos; con el reloj parado no pueden caer en segundos distintos - Laurence
+        $this->freezeSecond();
+
         $response = $this->propose($this->trade())->assertCreated();
 
         $created = Carbon::parse($response->json('data.created_at'));

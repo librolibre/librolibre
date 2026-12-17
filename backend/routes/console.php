@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 
 // Deletes tokens that expired more than 24 hours ago (tokens last 30 days, see config/sanctum.php)
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+// RN-10: cancels the offers with no answer in 3 days. onOneServer: only one instance runs it if there are several
+Schedule::command('offers:expire')->hourly()->withoutOverlapping()->onOneServer();

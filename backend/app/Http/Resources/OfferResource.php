@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Gate;
  */
 class OfferResource extends JsonResource
 {
-    /** Statuses that can still expire (RN-10). */
-    private const EXPIRING_STATUSES = ['pending', 'counteroffer'];
+    // /** Statuses that can still expire (RN-10). */
+    // private const EXPIRING_STATUSES = ['pending', 'counteroffer'];
 
     /**
      * @return array<string, mixed>
@@ -60,9 +60,11 @@ class OfferResource extends JsonResource
             'unread_messages' => $unread,
             'can_rate' => false,
             /** Fecha de caducidad si sigue pendiente o en contraoferta (RN-10). */
-            'expires_at' => in_array($this->status->code, self::EXPIRING_STATUSES, true)
-                ? $this->created_at->copy()->addDays(3)
-                : null,
+            // 'expires_at' => in_array($this->status->code, self::EXPIRING_STATUSES, true)
+            //     ? $this->created_at->copy()->addDays(3)
+            //     : null,
+            // La contraoferta reinicia el plazo, así que ahora la fecha se guarda - Laurence
+            'expires_at' => in_array($this->status->code, Offer::OPEN_STATUSES, true) ? $this->expires_at : null,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

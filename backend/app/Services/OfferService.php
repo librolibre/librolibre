@@ -5,23 +5,35 @@ namespace App\Services;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Block;
 use App\Models\Book;
+use App\Models\Message;
 use App\Models\Offer;
 use App\Models\OfferStatus;
 use App\Models\User;
+use App\Notifications\CounterofferReceived;
+use App\Notifications\OfferAccepted;
 use App\Notifications\OfferCancelled;
 use App\Notifications\OfferReceived;
+use App\Notifications\OfferRejected;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Creating offers: trades (#55) and donation requests (#59); cancelling them (#65).
+ * Creating offers: trades (#55) and donation requests (#59); cancelling them (#65); accepting, rejecting,
+ * counteroffering and expiring them (#57, #61).
  * StoreOfferRequest checks the shape of the request (422); the business rules live here (409).
  * Laravel injects it into the controllers by type-hint (no constructor needed).
+ *
+ * Every answer locks the offer's books first (in id order, as create() does) and then the offer, so two
+ * answers that touch the same book wait for each other instead of deadlocking. Cards and notifications are
+ * written in the same transaction: if anything fails, nothing is saved.
  */
 class OfferService
 {
     private const REQUESTABLE_STATUSES = ['available', 'locked'];
 
-    private const OPEN_STATUSES = ['pending', 'counteroffer'];
+    private const OPEN_STATUSES = Offer::OPEN_STATUSES;
+
+    /** @var array<string, int> offer_statuses ids by code, looked up once */
+    private array $statusIds = [];
 
     public function create(User $requester, array $data): Offer
     {
@@ -51,7 +63,11 @@ class OfferService
                 'book_offered_id' => $data['offered_book_id'] ?? null,
                 'message' => $data['message'] ?? null,
             ]);
-            $offer->forceFill(['offer_status_id' => OfferStatus::where('code', 'pending')->value('id')])->save();
+            // $offer->forceFill(['offer_status_id' => OfferStatus::where('code', 'pending')->value('id')])->save();
+            $offer->forceFill([
+                'offer_status_id' => $this->statusId('pending'),
+                'expires_at' => now()->addDays(Offer::EXPIRY_DAYS),
+            ])->save();
 
             if ($offered !== null) {
                 $offered->forceFill(['status' => 'locked'])->save();
@@ -100,6 +116,269 @@ class OfferService
         $offer->requestedBook->user->notify(new OfferCancelled($offer));
 
         return $offer;
+    }
+
+    /**
+     * RF-21, RF-23: the owner accepts a pending request, or the requester accepts the counteroffer.
+     * Both books become reserved (RN-08). Every other open offer that asks for one of them is rejected (RN-06),
+     * and the one where one of them was offered is cancelled (RN-07); the books those offers locked are free again.
+     *
+     * @throws BusinessRuleException INVALID_STATUS when it isn't $actor's turn any more,
+     *                               BOOK_NOT_AVAILABLE when a book or a user changed since the request was made
+     */
+    public function accept(Offer $offer, User $actor): Offer
+    {
+        DB::transaction(function () use ($offer, $actor) {
+            $locked = $this->lockOffer($offer);
+            $this->ensureTurn($locked, $actor);
+            $this->ensureStillPossible($locked);
+
+            $this->setStatus($locked, 'accepted');
+
+            $bookIds = array_values(array_filter([$locked->book_requested_id, $locked->book_offered_id]));
+            Book::whereKey($bookIds)->update(['status' => 'reserved']);
+
+            $this->closeOffersForReservedBooks($locked, $bookIds);
+
+            $card = $locked->messages()->create(['type' => 'accepted']);
+            $this->markReadBy($locked, $actor, $card);
+
+            $this->otherParty($locked, $actor)->notify(new OfferAccepted($locked));
+        });
+
+        return $offer->refresh();
+    }
+
+    /**
+     * The owner rejects a pending request, or the requester rejects the counteroffer.
+     * The book offered in it is free again; the requested one doesn't change.
+     *
+     * @throws BusinessRuleException INVALID_STATUS when it isn't $actor's turn any more
+     */
+    public function reject(Offer $offer, User $actor): Offer
+    {
+        DB::transaction(function () use ($offer, $actor) {
+            $locked = $this->lockOffer($offer);
+            $this->ensureTurn($locked, $actor);
+
+            $this->setStatus($locked, 'rejected');
+            $this->releaseOfferedBook($locked);
+
+            $card = $locked->messages()->create(['type' => 'rejected']);
+            $this->markReadBy($locked, $actor, $card);
+
+            $this->otherParty($locked, $actor)->notify(new OfferRejected($locked));
+        });
+
+        return $offer->refresh();
+    }
+
+    /**
+     * RN-09: the owner asks for another book of the requester instead of the one offered, once per trade.
+     * The old book is free again, the new one is locked, and the 3 days start again (RN-10).
+     * That the new book is the requester's and a different one was checked by the controller (422).
+     *
+     * @throws BusinessRuleException INVALID_STATUS (not pending, or a donation), COUNTEROFFER_ALREADY_MADE,
+     *                               BOOK_LOCKED or BOOK_NOT_AVAILABLE (the new book)
+     */
+    public function counteroffer(Offer $offer, int $newBookId): Offer
+    {
+        DB::transaction(function () use ($offer, $newBookId) {
+            $locked = $this->lockOffer($offer, [$newBookId]);
+            $status = $locked->status->code;
+
+            // The checks - order matters!!
+            if (! in_array($status, self::OPEN_STATUSES, true)) {
+                throw new BusinessRuleException('INVALID_STATUS', 'Esta solicitud ya no está pendiente.');
+            }
+            if ($locked->counteroffer_made) {
+                throw new BusinessRuleException('COUNTEROFFER_ALREADY_MADE', 'Ya has hecho una contraoferta en esta solicitud.');
+            }
+            if ($locked->type !== 'trade' || $status !== 'pending') {
+                throw new BusinessRuleException('INVALID_STATUS', 'Solo se puede hacer una contraoferta a un trueque pendiente.');
+            }
+
+            /** @var Book $newBook */
+            $newBook = Book::findOrFail($newBookId);
+            $this->ensureOfferable($newBook);
+
+            $previous = $locked->offeredBook;
+            $this->releaseOfferedBook($locked);
+            $newBook->forceFill(['status' => 'locked'])->save();
+
+            $locked->forceFill([
+                'book_offered_id' => $newBook->id,
+                'counteroffer_made' => true,
+                'offer_status_id' => $this->statusId('counteroffer'),
+                'expires_at' => now()->addDays(Offer::EXPIRY_DAYS),
+            ])->save();
+            $locked->setRelation('offeredBook', $newBook);
+
+            $card = $locked->messages()->create([
+                'type' => 'counteroffer',
+                'payload' => ['previous_offered_book_id' => $previous?->id, 'offered_book_id' => $newBook->id],
+            ]);
+            $this->markReadBy($locked, $locked->requestedBook->user, $card);
+
+            $locked->requester->notify(new CounterofferReceived($locked, (string) $previous?->title));
+        });
+
+        return $offer->refresh();
+    }
+
+    /**
+     * RN-10: nobody answered in 3 days. Called by offers:expire for each offer past its expires_at; it checks
+     * again with the offer locked, in case someone answered meanwhile.
+     *
+     * @return bool whether it expired it
+     */
+    public function expire(Offer $offer): bool
+    {
+        return DB::transaction(function () use ($offer) {
+            $locked = $this->lockOffer($offer);
+
+            $stillOpen = in_array($locked->status->code, self::OPEN_STATUSES, true);
+            if (! $stillOpen || $locked->expires_at === null || now()->lessThan($locked->expires_at)) {
+                return false;
+            }
+
+            $this->setStatus($locked, 'cancelled');
+            $this->releaseOfferedBook($locked);
+
+            $locked->messages()->create(['type' => 'cancelled', 'payload' => ['reason' => 'expired']]);
+
+            $locked->requester->notify(new OfferCancelled($locked, 'expired'));
+            $locked->requestedBook->user->notify(new OfferCancelled($locked, 'expired'));
+
+            return true;
+        });
+    }
+
+    /**
+     * Locks the offer's books (and $extraBookIds) in id order, and then the offer. The books are set as the
+     * offer's relations, with their owners, so the checks and the notifications use what was just locked.
+     *
+     * @param  list<int>  $extraBookIds
+     *
+     * @throws BusinessRuleException INVALID_STATUS when the offer changed its book meanwhile (a counteroffer)
+     */
+    private function lockOffer(Offer $offer, array $extraBookIds = []): Offer
+    {
+        $ids = array_values(array_unique(array_filter([$offer->book_requested_id, $offer->book_offered_id, ...$extraBookIds])));
+        $books = Book::with('user')->whereKey($ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+        $locked = Offer::with(['status', 'requester'])->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+
+        // A counteroffer changed the offered book after we read it: the book we locked isn't this one
+        if ($locked->book_offered_id !== $offer->book_offered_id) {
+            throw new BusinessRuleException('INVALID_STATUS', 'La solicitud ha cambiado: vuelve a cargarla.');
+        }
+
+        $locked->setRelation('requestedBook', $books[$locked->book_requested_id]);
+        $locked->setRelation('offeredBook', $locked->book_offered_id !== null ? $books[$locked->book_offered_id] : null);
+
+        return $locked;
+    }
+
+    /**
+     * Whose turn it is: the owner answers a pending request, the requester a counteroffer. OfferPolicy::respond
+     * already checked it, but with the offer read before the lock; this is the same check on the locked one.
+     *
+     * @throws BusinessRuleException INVALID_STATUS
+     */
+    private function ensureTurn(Offer $offer, User $actor): void
+    {
+        $expected = $offer->isRequester($actor) ? 'counteroffer' : 'pending';
+
+        if ($offer->status->code !== $expected) {
+            throw new BusinessRuleException('INVALID_STATUS', 'Esta solicitud ya no está pendiente de tu respuesta.');
+        }
+    }
+
+    /**
+     * Before accepting, the exchange is still possible: the requested book can still be asked for (available,
+     * or locked in another trade that this one will cancel), the offered one is still locked by this offer,
+     * and both people are still active.
+     *
+     * @throws BusinessRuleException BOOK_NOT_AVAILABLE
+     */
+    private function ensureStillPossible(Offer $offer): void
+    {
+        $possible = in_array($offer->requestedBook->status, self::REQUESTABLE_STATUSES, true)
+            && ($offer->offeredBook === null || $offer->offeredBook->status === 'locked')
+            && $offer->requestedBook->user->status === 'active'
+            && $offer->requester->status === 'active';
+
+        if (! $possible) {
+            throw new BusinessRuleException('BOOK_NOT_AVAILABLE', 'Este intercambio ya no es posible: uno de los libros o de los usuarios ya no está disponible.');
+        }
+    }
+
+    /**
+     * After accepting: every other open offer that asks for one of the reserved books is rejected (RN-06),
+     * and any where one of them was offered is cancelled (RN-07). Each gets its card, says why in its payload,
+     * and frees the book it had locked; the person who didn't act is notified.
+     *
+     * @param  list<int>  $bookIds  the books just reserved
+     */
+    private function closeOffersForReservedBooks(Offer $accepted, array $bookIds): void
+    {
+        $others = Offer::with(['status', 'requester', 'requestedBook.user', 'offeredBook'])
+            ->whereKeyNot($accepted->id)
+            ->withStatus(self::OPEN_STATUSES)
+            ->where(fn ($q) => $q->whereIn('book_requested_id', $bookIds)->orWhereIn('book_offered_id', $bookIds))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($others as $other) {
+            $rejected = in_array($other->book_requested_id, $bookIds, true);
+
+            $this->setStatus($other, $rejected ? 'rejected' : 'cancelled');
+            // A reserved book is not locked any more, so only the other books go back to available
+            $this->releaseOfferedBook($other);
+
+            $other->messages()->create(['type' => $rejected ? 'rejected' : 'cancelled', 'payload' => ['reason' => 'book_reserved']]);
+
+            if ($rejected) {
+                $other->requester->notify(new OfferRejected($other, 'book_reserved'));
+            } else {
+                $other->requestedBook->user->notify(new OfferCancelled($other, 'book_reserved'));
+            }
+        }
+    }
+
+    /** The book offered in it, locked by this offer (RN-07), is available again. */
+    private function releaseOfferedBook(Offer $offer): void
+    {
+        if ($offer->book_offered_id !== null) {
+            Book::whereKey($offer->book_offered_id)->where('status', 'locked')->update(['status' => 'available']);
+        }
+    }
+
+    private function setStatus(Offer $offer, string $code): void
+    {
+        $offer->forceFill(['offer_status_id' => $this->statusId($code)])->save();
+        $offer->unsetRelation('status');
+    }
+
+    private function statusId(string $code): int
+    {
+        return $this->statusIds[$code] ??= (int) OfferStatus::where('code', $code)->value('id');
+    }
+
+    /** Whoever acted has seen their own card: it doesn't count as unread for them. */
+    private function markReadBy(Offer $offer, User $actor, Message $card): void
+    {
+        $column = $offer->isRequester($actor) ? 'requester_last_read_at' : 'owner_last_read_at';
+
+        $offer->forceFill([$column => $card->created_at])->save();
+    }
+
+    /** The other side of the exchange from $actor. */
+    private function otherParty(Offer $offer, User $actor): User
+    {
+        return $offer->isRequester($actor) ? $offer->requestedBook->user : $offer->requester;
     }
 
     /**

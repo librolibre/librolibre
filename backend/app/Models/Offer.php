@@ -17,6 +17,12 @@ class Offer extends Model
     /** @use HasFactory<OfferFactory> */
     use HasFactory;
 
+    /** RN-10: days an open offer waits for an answer (from when it was made, or from the counteroffer). */
+    public const EXPIRY_DAYS = 3;
+
+    /** Still waiting for an answer: they can be accepted, rejected or expire. */
+    public const OPEN_STATUSES = ['pending', 'counteroffer'];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -26,6 +32,7 @@ class Offer extends Model
     {
         return [
             'counteroffer_made' => 'boolean',
+            'expires_at' => 'datetime',
             'owner_confirmed_at' => 'datetime',
             'requester_confirmed_at' => 'datetime',
             'owner_last_read_at' => 'datetime',
