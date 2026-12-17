@@ -26,6 +26,7 @@ class OfferFactory extends Factory
             'book_requested_id' => Book::factory(),
             'book_offered_id' => fn (array $attributes) => Book::factory()->create(['user_id' => $attributes['requester_id']])->id,
             'offer_status_id' => OfferStatus::firstOrCreate(['code' => 'pending'], ['name' => 'Pendiente'])->id,
+            'expires_at' => now()->addDays(Offer::EXPIRY_DAYS),
         ];
     }
 

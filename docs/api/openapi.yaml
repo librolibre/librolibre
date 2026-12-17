@@ -435,9 +435,19 @@ paths:
       tags: [Offers]
       summary: Aceptar una solicitud o una contraoferta
       description: |
-        El propietario acepta una solicitud que está en `pending`, o el solicitante acepta una `counteroffer`.
-        Reserva los libros (RN-08), rechaza las demás solicitudes sobre el libro (RN-06) y cancela el trueque
-        en el que se ofrecía (RN-07).
+        RF-21, RF-23. El propietario acepta una solicitud `pending`, o el solicitante acepta la `counteroffer`.
+        Los dos libros pasan a `reserved` (RN-08). Las demás solicitudes abiertas que piden alguno de ellos pasan a
+        `rejected` (RN-06), y la que ofrecía alguno de ellos a `cancelled` (RN-07); los libros que esas solicitudes
+        tenían bloqueados vuelven a `available`. Cada solicitud cerrada recibe su tarjeta (`payload.reason: book_reserved`)
+        y quien no ha actuado, su notificación (`offer_rejected` u `offer_cancelled`); la otra parte de esta, `offer_accepted`.
+
+        En una donación solo se reserva el libro pedido: así se elige a quién se regala (RF-23); las demás
+        solicitudes del libro se listan con `GET /offers?inbox=received&book_id=…`.
+
+        Antes de aceptar se comprueba otra vez que el intercambio sigue siendo posible (el libro pedido sigue
+        `available` o `locked`, el ofrecido sigue `locked` y los dos usuarios siguen activos); si no, 409 `BOOK_NOT_AVAILABLE`.
+        Quien no es parte de la solicitud recibe `404`; la parte a la que no le toca, o un administrador, `403`.
+        Una solicitud que ya no está abierta, 409 `INVALID_STATUS`.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       responses:
         '200': { $ref: '#/components/responses/OfferOk' }
@@ -449,6 +459,11 @@ paths:
     post:
       tags: [Offers]
       summary: Rechazar una solicitud o una contraoferta
+      description: |
+        El propietario rechaza una solicitud `pending`, o el solicitante rechaza la `counteroffer`. El libro ofrecido
+        vuelve a `available` (el pedido no cambia); el chat recibe la tarjeta `rejected` y la otra parte, `offer_rejected`.
+        Quien no es parte de la solicitud recibe `404`; la parte a la que no le toca, o un administrador, `403`.
+        Una solicitud que ya no está abierta, 409 `INVALID_STATUS`.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       responses:
         '200': { $ref: '#/components/responses/OfferOk' }
@@ -460,8 +475,16 @@ paths:
     post:
       tags: [Offers]
       summary: Hacer una contraoferta
-      description: Solo en trueques y solo una vez por solicitud (RN-09). El propietario puede elegir otro libro 
-                   de la biblioteca del solicitante.
+      description: |
+        RN-09. Solo el propietario, solo en trueques `pending` y solo una vez: pide otro libro `available` del solicitante
+        en lugar del ofrecido. El libro anterior vuelve a `available`, el nuevo pasa a `locked`, la solicitud pasa a
+        `counteroffer` y vuelven a contar los 3 días (`expires_at`, RN-10). El chat recibe la tarjeta `counteroffer`
+        y el solicitante, `counteroffer_received`. Después, el solicitante solo acepta o rechaza.
+
+        `422` si el libro no es del solicitante o es el mismo que ofrecía. `409` con `BOOK_LOCKED` si ya está ofrecido
+        en otro trueque, `BOOK_NOT_AVAILABLE` si no está disponible, `COUNTEROFFER_ALREADY_MADE` en una segunda
+        contraoferta, e `INVALID_STATUS` en una donación o en una solicitud que ya no está pendiente.
+        El solicitante y los administradores reciben `403`; quien no es parte de la solicitud, `404`.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       requestBody:
         required: true
@@ -473,7 +496,7 @@ paths:
               properties:
                 offered_book_id:
                   type: integer
-                  description: Libro del solicitante que pide el propietario.
+                  description: Otro libro del solicitante, distinto del que ofrecía.
       responses:
         '200': { $ref: '#/components/responses/OfferOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -1384,7 +1407,10 @@ components:
         expires_at:
           type: [string, 'null']
           format: date-time
-          description: Fecha de caducidad si sigue pendiente o en contraoferta (RN-10).
+          description: |
+            Fecha de caducidad si sigue pendiente o en contraoferta (RN-10): 3 días desde la solicitud, o desde la
+            contraoferta. Una tarea programada cada hora cancela las que han caducado (tarjeta `cancelled` con
+            `payload.reason: expired` y `offer_cancelled` a las dos partes).
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     UnavailableBook:
@@ -1409,7 +1435,13 @@ components:
         id: { type: integer }
         offer_id: { type: integer }
         type: { $ref: '#/components/schemas/MessageType' }
-        payload: { type: [object, 'null'] }
+        payload:
+          type: [object, 'null']
+          description: |
+            Datos de la tarjeta; null si no tiene. `counteroffer`: `previous_offered_book_id` y `offered_book_id`.
+            `rejected` y `cancelled` que no ha hecho una persona: `reason`, que es `book_reserved` (el libro se ha
+            reservado en otro intercambio, RN-06 y RN-07) o `expired` (nadie respondió en 3 días, RN-10).
+          example: { reason: book_reserved }
         sender: { oneOf: [{ $ref: '#/components/schemas/UserSummary' }, { type: 'null' }] }
         body: { type: [string, 'null'] }
         created_at: { type: string, format: date-time }

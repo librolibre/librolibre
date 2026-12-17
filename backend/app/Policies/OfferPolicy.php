@@ -38,6 +38,19 @@ class OfferPolicy
         return $this->onlyIf($allowed, $user, $offer);
     }
 
+    /**
+     * Counteroffer (RN-09): only the owner. They pass while it is open, also in counteroffer, so a second one
+     * gets 409 COUNTEROFFER_ALREADY_MADE rather than 403; the requester never counteroffers.
+     */
+    public function counteroffer(User $user, Offer $offer): Response
+    {
+        $allowed = in_array($offer->status->code, Offer::OPEN_STATUSES, true)
+            ? $offer->isOwner($user)
+            : $offer->isParty($user);
+
+        return $this->onlyIf($allowed, $user, $offer);
+    }
+
     /** Cancel: the requester while it is pending (RF-24); either party once accepted (#63). */
     public function cancel(User $user, Offer $offer): Response
     {
