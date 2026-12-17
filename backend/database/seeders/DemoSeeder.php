@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Demo data (#14): ~20 users and ~40 real books, so the front end and the demo have something to show.
+ * Demo data (#14): ~20 users and ~130 real books, so the front end and the demo have something to show.
  * Run by hand, never automatically: `php artisan db:seed --class=DemoSeeder`.
  *
  * It goes into the shared database, so every demo row is marked and never touches real users:

@@ -71,7 +71,10 @@ class DemoDataTest extends TestCase
         $this->assertNotEmpty($withDefects);
 
         foreach ($withDefects as $data) {
-            $book = Book::where('title', $data['title'])->firstOrFail();
+            // $book = Book::where('title', $data['title'])->firstOrFail();
+            // Some titles have several owners, so the owner is needed to find the right copy
+            $book = Book::whereRelation('user', 'email', $data['owner'].'@'.DemoSeeder::EMAIL_DOMAIN)
+                ->where('title', $data['title'])->firstOrFail();
             $this->assertEqualsCanonicalizing($data['defects'], $book->defects()->pluck('code')->all(), $data['title']);
         }
 
