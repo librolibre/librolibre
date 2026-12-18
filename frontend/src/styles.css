@@ -13,3 +13,15 @@ body {
   color: var(--oscuro);
   font-family: var(--font-sans);
 }
+
+app-root > *:not(router-outlet) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+app-root > *:not(router-outlet) > main {
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+}

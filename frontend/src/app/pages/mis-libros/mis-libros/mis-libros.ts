@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Footer } from '../../../components/footer/footer';
 import { HeaderComponent } from '../../../components/header/header';
 import { PerfilNav } from '../../../components/perfil-nav/perfil-nav';
+import { AuthService } from '../../../core/auth.service';
 import { AvisoService } from '../../../core/aviso.service';
 import { LibrosService } from '../../../core/libros.service';
 import { AdminBook, BookStatus } from '../../../core/models';
@@ -26,6 +27,7 @@ const ESTADOS_RETIRABLES: BookStatus[] = ['available', 'paused', 'hidden'];
   styleUrl: './mis-libros.css',
 })
 export class MisLibros {
+  protected readonly auth = inject(AuthService);
   private readonly librosService = inject(LibrosService);
   private readonly avisos = inject(AvisoService);
 
@@ -51,9 +53,11 @@ export class MisLibros {
   protected readonly nombresEstado = NOMBRES_ESTADO_LIBRO;
   protected readonly filasFalsas = [1, 2, 3, 4];
 
-  constructor() {
-    this.cargar();
-  }
+  private readonly route = inject(ActivatedRoute);
+  protected readonly routeUserId = signal<number | null>(null);
+  protected readonly esPropio = computed(
+    () => !this.routeUserId() || this.routeUserId() === this.auth.user()?.id,
+  );
 
   protected cargar(conEsqueleto = true): void {
     if (conEsqueleto) {
@@ -61,15 +65,31 @@ export class MisLibros {
     }
     this.error.set(null);
 
-    this.librosService.misLibros(1, '', 100).subscribe({
+    const peticion = this.esPropio()
+      ? this.librosService.misLibros(1, '', 100)
+      : this.librosService.librosDeUsuario(this.routeUserId()!);
+
+    peticion.subscribe({
       next: (respuesta) => {
         this.todos.set(respuesta.data);
         this.cargando.set(false);
       },
       error: () => {
-        this.error.set('No se han podido cargar tus libros.');
+        this.error.set(
+          this.esPropio()
+            ? 'No se han podido cargar tus libros.'
+            : 'No se han podido cargar los libros de este usuario.',
+        );
         this.cargando.set(false);
       },
+    });
+  }
+
+  ngOnInit(): void {
+    this.route.paramMap.subscribe((params) => {
+      const idParam = params.get('id');
+      this.routeUserId.set(idParam ? Number(idParam) : null);
+      this.cargar();
     });
   }
 

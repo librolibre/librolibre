@@ -1,0 +1,133 @@
+<app-header />
+<app-perfil-nav />
+
+<main class="ofertas">
+  <div class="cabecera">
+    <div>
+      @if (libroSeleccionado(); as libro) {
+        <button type="button" class="btn-volver" (click)="volverALibros()">
+          ← Volver a todos mis libros
+        </button>
+        <h1>Ofertas para «{{ libro.title }}»</h1>
+        <p>{{ ofertasDelLibro().length }} oferta(s) recibida(s) para este libro.</p>
+      } @else {
+        <h1>Ofertas</h1>
+        <p>Selecciona un libro para ver y gestionar las ofertas recibidas.</p>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="lista">
+    @if (libroSeleccionado()) {
+      <!-- Vista 2: Ofertas del libro seleccionado -->
+      @if (cargandoDetalle()) {
+        @for (f of filasFalsas; track f) {
+          <div class="fila" aria-hidden="true">
+            <div class="miniatura sk"></div>
+            <div class="datos">
+              <div class="sk sk-texto"></div>
+              <div class="sk sk-texto corto"></div>
+            </div>
+          </div>
+        }
+      } @else {
+        @for (oferta of ofertasDelLibro(); track oferta.id) {
+          <article class="fila fila-oferta" [class.ocupada]="ocupado() === oferta.id">
+            <div class="avatar-usuario">
+              @if (oferta.requester?.photo_url) {
+                <img
+                  [src]="oferta.requester?.photo_url"
+                  [alt]="oferta.requester?.username"
+                  referrerpolicy="no-referrer"
+                />
+              } @else {
+                <span>{{ (oferta.requester?.username || '?').charAt(0).toUpperCase() }}</span>
+              }
+            </div>
+
+            <div class="datos">
+              <h2 class="titulo">{{ oferta.requester?.username }}</h2>
+              @if (oferta.offered_book) {
+                <p class="detalle">
+                  Ofrece a cambio:
+                  <a [routerLink]="['/libros', oferta.offered_book.id]">
+                    {{ oferta.offered_book.title }}
+                  </a>
+                </p>
+              } @else {
+                <p class="detalle">Solicitud de donación</p>
+              }
+              @if (oferta.message) {
+                <p class="mensaje">«{{ oferta.message }}»</p>
+              }
+            </div>
+
+            <span class="badge" [class]="'badge estado-' + oferta.status">
+              {{ nombresEstado[oferta.status] }}
+            </span>
+
+            <div class="fecha">
+              <span class="etiqueta">Fecha</span>
+              <span>{{ oferta.created_at | date: 'dd/MM/yyyy' }}</span>
+            </div>
+
+            @if (oferta.status === 'pending') {
+              <div class="acciones">
+                <button type="button" class="btn-accion aceptar" (click)="aceptar(oferta)">
+                  Aceptar
+                </button>
+                <button type="button" class="btn-accion rechazar" (click)="rechazar(oferta)">
+                  Rechazar
+                </button>
+              </div>
+            }
+          </article>
+        } @empty {
+          <div class="vacio">
+            <p>Este libro todavía no ha recibido ninguna oferta.</p>
+          </div>
+        }
+      }
+    } @else {
+      <!-- Vista 1: Todos tus libros -->
+      @if (cargando()) {
+        @for (f of filasFalsas; track f) {
+          <div class="fila" aria-hidden="true">
+            <div class="miniatura sk"></div>
+            <div class="datos">
+              <div class="sk sk-texto"></div>
+              <div class="sk sk-texto corto"></div>
+            </div>
+          </div>
+        }
+      } @else {
+        @for (libro of misLibros(); track libro.id) {
+          <article class="fila fila-clicable" (click)="abrirLibro(libro)">
+            @if (imagenLibro(libro); as url) {
+              <img class="miniatura" [src]="url" [alt]="libro.title" />
+            } @else {
+              <div class="miniatura sin-imagen">{{ libro.title.charAt(0) }}</div>
+            }
+
+            <div class="datos">
+              <h2 class="titulo">{{ libro.title }}</h2>
+              <p class="detalle">{{ libro.is_donation ? 'Donación' : 'Trueque' }}</p>
+            </div>
+
+            <span class="btn-ver-ofertas">Ver ofertas →</span>
+          </article>
+        } @empty {
+          <div class="vacio">
+            <p>Todavía no tienes libros publicados.</p>
+          </div>
+        }
+      }
+    }
+  </div>
+</main>
+
+<app-footer />

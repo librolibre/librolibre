@@ -51,6 +51,9 @@ export class CatalogoComponent implements OnInit {
     Array.from({ length: this.totalPaginas() }, (_, i) => i + 1),
   );
 
+  protected readonly skeletons = Array.from({ length: 8 }, (_, i) => i);
+  protected readonly filtrosAbiertos = signal<boolean>(false);
+
   constructor() {
     effect((onCleanup) => {
       const peticion = this.catalogService
@@ -101,6 +104,7 @@ export class CatalogoComponent implements OnInit {
     });
 
     this.route.queryParamMap.subscribe((params) => {
+      this.cargando.set(true);
       this.busqueda.set(params.get('q') ?? '');
       const cat = params.get('category');
       if (cat !== null) this.categoriaActiva.set(cat);

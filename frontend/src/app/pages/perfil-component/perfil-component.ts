@@ -1,13 +1,13 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
+import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 import { AuthService } from '../../core/auth.service';
 import { OwnUser } from '../../core/models';
 import { PerfilService } from '../../core/perfil.service';
-import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 
 @Component({
   imports: [HeaderComponent, Footer, ReactiveFormsModule, PerfilNav],
@@ -40,6 +40,12 @@ export class PerfilComponent implements OnInit {
     return this.sanitizer.bypassSecurityTrustResourceUrl(url);
   });
 
+  private readonly route = inject(ActivatedRoute);
+  protected readonly routeUserId = signal<number | null>(null);
+  protected readonly esPropio = computed(
+    () => !this.routeUserId() || this.routeUserId() === this.auth.user()?.id,
+  );
+
   protected readonly form = this.fb.nonNullable.group({
     username: [''],
     description: [''],
@@ -48,13 +54,36 @@ export class PerfilComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const actual = this.auth.user();
-    if (actual) {
-      this.rellenarFormulario(actual);
-    }
+    this.route.paramMap.subscribe((params) => {
+      const idParam = params.get('id');
+      const id = idParam ? Number(idParam) : null;
+      this.routeUserId.set(id);
 
-    this.perfilService.getMe().subscribe({
-      next: (usuario) => this.rellenarFormulario(usuario),
+      if (this.esPropio()) {
+        this.form.enable();
+        this.form.controls.email.disable(); // el email sigue bloqueado
+
+        const actual = this.auth.user();
+        if (actual) this.rellenarFormulario(actual);
+
+        this.perfilService.getMe().subscribe({
+          next: (usuario) => this.rellenarFormulario(usuario),
+        });
+      } else if (id) {
+        this.form.disable();
+        this.perfilService.getUser(id).subscribe({
+          next: (usuario) => {
+            this.form.patchValue({
+              username: usuario.username ?? '',
+              description: usuario.description ?? '',
+              email: '',
+              postal_code: usuario.postal_code ?? '',
+            });
+            this.avatarPreview.set(usuario.photo_url ?? null);
+            this.ubicacion.set(usuario.location ?? null);
+          },
+        });
+      }
     });
   }
 

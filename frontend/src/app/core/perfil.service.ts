@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
-import { ApiData, OwnUser, UpdatePerfilDto } from './models';
+import { ApiData, OwnUser, Paginated, PublicRating, UpdatePerfilDto } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PerfilService {
@@ -16,6 +16,12 @@ export class PerfilService {
       map((res) => res.data),
       tap((user) => this.auth.user.set(user)),
     );
+  }
+
+  getUser(userId: number): Observable<OwnUser> {
+    return this.http
+      .get<ApiData<OwnUser>>(`${environment.apiUrl}/users/${userId}`)
+      .pipe(map((res) => res.data));
   }
 
   updateMe(data: UpdatePerfilDto): Observable<OwnUser> {
@@ -37,5 +43,11 @@ export class PerfilService {
 
   deleteMe(): Observable<void> {
     return this.http.delete<void>(`${this.api}/me`);
+  }
+
+  getValoraciones(userId: number, page = 1): Observable<Paginated<PublicRating>> {
+    return this.http.get<Paginated<PublicRating>>(
+      `${this.api}/users/${userId}/ratings?page=${page}`,
+    );
   }
 }

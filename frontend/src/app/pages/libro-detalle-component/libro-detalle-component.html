@@ -91,7 +91,10 @@
 
           <!-- Tarjeta 2: Propietario y botón Chat -->
           <div class="card-oscura card-usuario">
-            <div class="usuario-info">
+            <a
+              class="usuario-info usuario-enlace"
+              [routerLink]="b.is_mine ? '/perfil' : ['/usuarios', b.owner.id]"
+            >
               <div class="usuario-avatar">
                 @if (b.owner.photo_url && !avatarRoto()) {
                   <img
@@ -109,7 +112,7 @@
                 <span class="usuario-nombre">{{ b.owner.username }}</span>
                 <span class="usuario-nota">{{ valoracionTexto() }}</span>
               </div>
-            </div>
+            </a>
 
             @if (!b.is_mine) {
               <button type="button" class="btn-contorno-naranja" (click)="abrirChat()">Chat</button>

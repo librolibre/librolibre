@@ -28,7 +28,7 @@ export class LibrosService {
     return this.http.get<IsbnLookup>(`${this.api}/isbn/${encodeURIComponent(isbn)}`);
   }
 
-   misLibros(
+  misLibros(
     pagina = 1,
     estado: BookStatus | '' = '',
     porPagina = 20,
@@ -66,5 +66,11 @@ export class LibrosService {
 
   borrarFoto(libroId: number, fotoId: number): Observable<unknown> {
     return this.http.delete(`${this.api}/books/${libroId}/photos/${fotoId}`);
+  }
+
+  librosDeUsuario(userId: number, page = 1, perPage = 100): Observable<Paginated<AdminBook>> {
+    const params = new HttpParams().set('page', page).set('per_page', perPage);
+
+    return this.http.get<Paginated<AdminBook>>(`${this.api}/users/${userId}/books`, { params });
   }
 }

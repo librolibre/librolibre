@@ -1,0 +1,435 @@
+:host {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Foco visible para teclado */
+.btn-volver:focus-visible,
+.btn-accion:focus-visible,
+.btn-ver-ofertas:focus-visible,
+.fila-clicable:focus-visible {
+  outline: 3px solid var(--naranja, #c97343);
+  outline-offset: 2px;
+}
+
+.titulo,
+.detalle,
+.mensaje {
+  overflow-wrap: anywhere;
+}
+
+.ofertas {
+  flex: 1;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  color: var(--oscuro, #262626);
+}
+
+.cabecera {
+  margin-bottom: 1.5rem;
+}
+
+.cabecera h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.85rem;
+  font-weight: 700;
+}
+
+.cabecera p {
+  margin: 0;
+  color: #4a4a4a;
+  font-size: 0.95rem;
+}
+
+.btn-volver {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 0.5rem;
+  color: var(--verde, #5b7f55);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.btn-volver:hover {
+  text-decoration: underline;
+}
+
+.error {
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: #f8e4da;
+  color: #8a3f17;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Tarjeta oscura con portada pegada a la izquierda, igual que Tu catálogo */
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  background: var(--oscuro, #232528);
+  color: #f4f4f0;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 0 1.35rem 0 0;
+  min-height: 96px;
+}
+
+/* En el detalle (ofertas de un libro), sí damos padding izquierdo al avatar */
+.fila-oferta {
+  padding-left: 1.25rem;
+}
+
+.fila.ocupada {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.fila-clicable {
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+.fila-clicable:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.miniatura {
+  width: 78px;
+  height: 96px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #3a3a3a;
+  display: block;
+}
+
+.sin-imagen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.4rem;
+}
+
+.avatar-usuario {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--gris, #232528);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.2rem;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.avatar-usuario img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.datos {
+  flex: 1;
+  min-width: 0;
+  padding: 0.85rem 0;
+}
+
+.titulo {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.titulo a,
+.detalle a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.detalle a {
+  text-decoration: underline;
+}
+
+.detalle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #c8cbd0;
+}
+
+.mensaje {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: #e4e6e9;
+}
+
+.btn-ver-ofertas {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--naranja, #c97343);
+  white-space: nowrap;
+}
+
+.badge {
+  padding: 0.28rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #f4f4f0;
+  color: #262626;
+  white-space: nowrap;
+}
+
+.estado-accepted,
+.estado-completed,
+.estado-pending {
+  background: #dcead9;
+  color: #2e5229;
+}
+
+.estado-rejected,
+.estado-cancelled {
+  background: #f8e4da;
+  color: #8a3f17;
+}
+
+.fecha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.82rem;
+  color: #f4f4f0;
+  white-space: nowrap;
+  min-width: 74px;
+}
+
+.fecha .etiqueta {
+  font-weight: 700;
+  font-size: 0.78rem;
+  margin-bottom: 0.1rem;
+}
+
+.acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Botones de acción con la misma estética de círculos/píldoras que Tu catálogo */
+.btn-accion {
+  border: none;
+  border-radius: 999px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  transition: opacity 0.15s ease;
+}
+
+.btn-accion:hover {
+  opacity: 0.9;
+}
+
+.btn-accion.aceptar {
+  background: var(--verde, #5b7f55);
+  font-family: var(--font-sans);
+}
+
+.btn-accion.rechazar {
+  background: var(--naranja, #c97343);
+  font-family: var(--font-sans);
+}
+
+.vacio {
+  text-align: center;
+  padding: 3rem 1rem;
+  background: #f4f4f0;
+  border-radius: 12px;
+  color: #4a4a4a;
+}
+
+/* Skeletons */
+.sk {
+  background: linear-gradient(90deg, #3a3a3a 25%, #4d4d4d 50%, #3a3a3a 75%);
+  background-size: 200% 100%;
+  animation: sk-wave 1.4s ease-in-out infinite;
+}
+
+.sk-texto {
+  height: 14px;
+  width: 45%;
+  border-radius: 4px;
+  margin-bottom: 0.45rem;
+}
+
+.sk-texto.corto {
+  width: 28%;
+  margin-bottom: 0;
+}
+
+@keyframes sk-wave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (hover: none) {
+  .fila-clicable:hover {
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+
+  .fila-clicable,
+  .btn-accion {
+    transition: none;
+  }
+
+  .fila-clicable:hover {
+    transform: none;
+  }
+}
+
+/* Tablet y móvil: la fila pasa a dos líneas */
+@media (max-width: 720px) {
+  .ofertas {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .cabecera h1 {
+    font-size: 1.55rem;
+  }
+
+  .btn-volver {
+    min-height: 44px;
+    margin-bottom: 0;
+  }
+
+  .fila,
+  .fila-oferta {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 0.9rem;
+    padding: 0.9rem;
+    min-height: 0;
+  }
+
+  /* Primera línea: imagen + texto */
+  .miniatura {
+    width: 64px;
+    height: 80px;
+    border-radius: 6px;
+  }
+
+  .avatar-usuario {
+    width: 44px;
+    height: 44px;
+  }
+
+  .datos {
+    flex: 1 1 0;
+    min-width: calc(100% - 6rem);
+    padding: 0;
+  }
+
+  /* Segunda línea: estado, fecha y acciones */
+  .badge {
+    align-self: center;
+  }
+
+  .fecha {
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .btn-ver-ofertas {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-left: auto;
+  }
+
+  /* Botones de acción a todo el ancho y con zona táctil cómoda */
+  .acciones {
+    flex: 1 1 100%;
+    gap: 0.6rem;
+  }
+
+  .btn-accion {
+    flex: 1;
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .vacio {
+    padding: 2rem 1rem;
+  }
+}
+
+/* Móviles pequeños */
+@media (max-width: 480px) {
+  .ofertas {
+    padding: 1.25rem 0.75rem 2.5rem;
+  }
+
+  .cabecera h1 {
+    font-size: 1.35rem;
+  }
+
+  .cabecera p {
+    font-size: 0.9rem;
+  }
+
+  .fila,
+  .fila-oferta {
+    padding: 0.75rem;
+    border-radius: 10px;
+  }
+
+  .miniatura {
+    width: 56px;
+    height: 72px;
+  }
+
+  .datos {
+    min-width: calc(100% - 5.5rem);
+  }
+
+  .titulo {
+    font-size: 1rem;
+  }
+
+  .detalle,
+  .mensaje {
+    font-size: 0.82rem;
+  }
+}

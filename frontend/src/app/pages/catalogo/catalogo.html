@@ -1,8 +1,16 @@
 <app-header />
 
 <div class="catalogo-layout">
-  <!-- Barra lateral de filtros -->
-  <aside class="sidebar-filtros">
+  <button
+    type="button"
+    class="btn-filtros-movil"
+    aria-controls="panel-filtros"
+    [attr.aria-expanded]="filtrosAbiertos()"
+    (click)="filtrosAbiertos.set(!filtrosAbiertos())"
+  >
+    Filtros
+  </button>
+  <aside id="panel-filtros" class="sidebar-filtros" [class.abierta]="filtrosAbiertos()">
     <div class="filtros-cabecera">
       <h2>Filtros</h2>
       @if (
@@ -122,6 +130,9 @@
       <p class="ubicacion-texto">Sin ubicación</p>
       <button type="button" class="btn-cambiar">Cambiar</button>
     </div>
+    <button type="button" class="btn-ver-resultados" (click)="filtrosAbiertos.set(false)">
+      Ver {{ totalResultados() }} resultados
+    </button>
   </aside>
 
   <!-- Zona principal de resultados -->
@@ -134,11 +145,27 @@
           Ver resultados
         }
       </h1>
-      <p>{{ totalResultados() }} anuncios para ti</p>
+      <p>
+        @if (cargando()) {
+          Buscando libros...
+        } @else {
+          {{ totalResultados() }} anuncios para ti
+        }
+      </p>
     </header>
 
     @if (cargando()) {
-      <p>Cargando catálogo...</p>
+      <div class="grid-libros" aria-hidden="true">
+        @for (item of skeletons; track item) {
+          <div class="skeleton-tarjeta">
+            <div class="skeleton-portada shimmer"></div>
+            <div class="skeleton-info">
+              <div class="skeleton-linea titulo shimmer-oscuro"></div>
+              <div class="skeleton-linea genero shimmer-oscuro"></div>
+            </div>
+          </div>
+        }
+      </div>
     } @else {
       <div class="grid-libros">
         @for (libro of libros(); track libro.id) {

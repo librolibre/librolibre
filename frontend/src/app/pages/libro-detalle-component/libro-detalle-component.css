@@ -298,6 +298,16 @@
   color: #cfcfcf;
 }
 
+.usuario-enlace {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.usuario-enlace:hover .usuario-nombre {
+  text-decoration: underline;
+}
+
 .btn-contorno-naranja {
   background: transparent;
   border: 1.5px solid var(--naranja, #c97343);
