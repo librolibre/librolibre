@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\BookPhotoController;
+use App\Http\Controllers\Api\BroadcastingConfigController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\IsbnController;
@@ -35,6 +36,8 @@ Route::pattern('notification', '[0-9a-fA-F-]{36}');
 Route::get('/health', fn () => ['status' => 'ok']);
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/languages', [LanguageController::class, 'index'])->name('languages.index');
+// Echo's settings for the chat in real time (POST /broadcasting/auth comes from withBroadcasting in bootstrap/app.php)
+Route::get('/broadcasting/config', BroadcastingConfigController::class)->name('broadcasting.config');
 
 Route::get('/auth/google/redirect', [AuthController::class, 'redirect']);
 Route::get('/auth/google/callback', [AuthController::class, 'callback']);

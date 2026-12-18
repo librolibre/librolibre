@@ -30,7 +30,9 @@ export interface ApiData<T> {
   data: T;
 }
 
-export type OfferStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
+// export type OfferStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
+// Faltaba counteroffer, que la API también devuelve - Laurence
+export type OfferStatus = 'pending' | 'counteroffer' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
 
 export interface Language {
   code: string;
@@ -314,4 +316,58 @@ export interface OfferItem {
   owner: UserSummary;
   message: string | null;
   created_at: string;
+}
+
+// ---------------------------------------------------------------- chat (#70)
+
+/** GET /offers/{offer}: the list item plus what the chat needs. The API sends more fields (see the contract). */
+export interface Offer extends OfferItem {
+  /** RN-14: rejected or cancelled (also expired). Messages can still be read, not written. */
+  chat_read_only: boolean;
+  /** null for an admin who is not a party. */
+  unread_messages: number | null;
+  expires_at: string | null;
+}
+
+/** `text` is written by a person; the rest are offer events the front end shows as cards. */
+export type MessageType =
+  | 'text'
+  | 'offer_created'
+  | 'counteroffer'
+  | 'accepted'
+  | 'rejected'
+  | 'cancelled'
+  | 'delivery_confirmed'
+  | 'completed'
+  | 'rated';
+
+export interface Message {
+  id: number;
+  offer_id: number;
+  type: MessageType;
+  /** Card data, e.g. { reason: 'expired' } or the counteroffer's book ids. */
+  payload: Record<string, unknown> | null;
+  /** null on the cards. */
+  sender: UserSummary | null;
+  body: string | null;
+  created_at: string;
+}
+
+/** Cursor pagination (the chat): no page numbers or total, just the cursor for the next (older) page. */
+export interface CursorPaginated<T> {
+  data: T[];
+  meta: {
+    path: string;
+    per_page: number;
+    next_cursor: string | null;
+    prev_cursor: string | null;
+  };
+}
+
+/** GET /broadcasting/config: what Echo needs to connect to Reverb. null when the server has no Reverb. */
+export interface RealtimeConfig {
+  key: string;
+  host: string;
+  port: number;
+  scheme: 'http' | 'https';
 }

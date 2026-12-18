@@ -63,5 +63,11 @@ export const routes: Routes = [
   },
   { path: 'catalogo', component: CatalogoComponent },
   { path: 'libros/:id', component: LibroDetalleComponent },
+  // Chat básico (#70). Lazy: Echo y pusher-js solo se descargan al abrir un chat
+  {
+    path: 'solicitudes/:id/chat',
+    loadComponent: () => import('./pages/chat/chat').then((m) => m.Chat),
+    canActivate: [authGuard],
+  },
   { path: '**', redirectTo: '' },
 ];
