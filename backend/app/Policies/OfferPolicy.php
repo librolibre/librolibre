@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Offer;
 use App\Models\User;
+use App\Models\UserReport;
 use Illuminate\Auth\Access\Response;
 
 /**
@@ -18,7 +19,7 @@ class OfferPolicy
 {
     private const FORBIDDEN = 'El usuario no tiene permiso para esta acción.';
 
-    /** The two parties, and any admin (they can look at every offer, but not act on it). Also the chat. */
+    /** The two parties, and any admin (they can look at every offer, but not act on it). The chat is readChat. */
     public function view(User $user, Offer $offer): Response
     {
         return $offer->isParty($user) || $user->isAdmin()
@@ -59,6 +60,24 @@ class OfferPolicy
             : $offer->isParty($user);
 
         return $this->onlyIf($allowed, $user, $offer);
+    }
+
+    /**
+     * Read the chat: the two parties. An admin only while the offer has an open report (#77): reporting from a chat
+     * lets the admins look at it to resolve it, and once it is resolved the chat is private again. Without one,
+     * an admin still sees the offer, but not its messages (403).
+     */
+    public function readChat(User $user, Offer $offer): Response
+    {
+        $view = $this->view($user, $offer);
+
+        if ($view->denied() || $offer->isParty($user)) {
+            return $view;
+        }
+
+        return UserReport::where('offer_id', $offer->id)->where('status', 'open')->exists()
+            ? Response::allow()
+            : Response::deny('Solo puedes ver los mensajes de una solicitud con una denuncia abierta.');
     }
 
     /** Confirm the delivery, write in the chat, mark it as read and rate: either party, never an admin who only looks. */
