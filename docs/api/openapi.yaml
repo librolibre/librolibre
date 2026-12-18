@@ -140,10 +140,14 @@ paths:
       tags: [Users]
       summary: Ver los libros publicados de otro usuario
       description: |
-        RF-18. Biblioteca pública de un usuario (desde su perfil). Mismas reglas de visibilidad que el
-        catálogo: solo libros `available`, `locked` y `reserved` (los reservados con `status: reserved`).
-        Devuelve `404` si el usuario no existe, está eliminado o hay un bloqueo entre los dos (RN-15).
-        Para mis propios libros se usa `GET /me/books`.
+        RF-18. Biblioteca pública de un usuario (desde su perfil), con el mismo formato que el catálogo:
+        solo libros `available`, `locked` y `reserved` (los reservados con `status: reserved`), del más
+        reciente al más antiguo, 20 por página. `distance_km` es la distancia hasta el propietario (solo con
+        sesión iniciada, RF-02).
+        Devuelve `404` si el usuario no existe, está eliminado o me ha bloqueado (RN-15), igual que su perfil.
+        Si soy yo quien lo ha bloqueado, veo sus libros con `owner.blocked_by_me: true`. Los libros de un
+        usuario suspendido no se muestran (lista vacía), como en el catálogo.
+        Para mis propios libros, en todos los estados, se usa `GET /me/books`.
       security:
         - {}
         - sanctum: []

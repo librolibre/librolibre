@@ -9,7 +9,6 @@ use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\BookPhotoController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CategoryController;
-use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\IsbnController;
 use App\Http\Controllers\Api\LanguageController;
 use App\Http\Controllers\Api\MeController;
@@ -20,11 +19,10 @@ use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\RatingController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SuggestionController;
+use App\Http\Controllers\Api\UserBookController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserRatingController;
 use Illuminate\Support\Facades\Route;
-
-
 
 // Los ids numéricos del spec; las notificaciones usan UUID.
 Route::pattern('user', '[0-9]+');
@@ -46,7 +44,6 @@ Route::post('/auth/token', [AuthController::class, 'token']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [MeController::class, 'show']);
 });
-
 
 /*
 |--------------------------------------------------------------------------
@@ -145,11 +142,10 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::middleware('auth.optional')->group(function () {
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::get('/users/{user}/ratings', [UserRatingController::class, 'index'])->name('users.ratings.index');
+    Route::get('/users/{user}/books', [UserBookController::class, 'index'])->name('users.books.index');
 
     Route::get('/books/{book}', [BookController::class, 'show'])->name('books.show');
 
     Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('/catalog/map', [CatalogController::class, 'map'])->name('catalog.map');
 });
-
-
