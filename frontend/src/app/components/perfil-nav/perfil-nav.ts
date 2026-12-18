@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
@@ -7,4 +7,11 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   templateUrl: './perfil-nav.html',
   styleUrl: './perfil-nav.css',
 })
-export class PerfilNav {}
+export class PerfilNav {
+  readonly userId = input<number | null>(null);
+
+  protected readonly esPropio = computed(() => !this.userId());
+  protected readonly base = computed(() =>
+    this.userId() ? `/usuarios/${this.userId()}` : '/perfil',
+  );
+}

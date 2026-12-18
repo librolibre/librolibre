@@ -31,15 +31,15 @@ export class LibroDetalleComponent implements OnInit {
     if (!b) return [];
     const urls: string[] = [];
 
+    const portada = b.cover_url || b.cover_image_url;
+    if (portada) {
+      urls.push(portada);
+    }
+
     for (const foto of b.photos ?? []) {
       if (foto.url && !urls.includes(foto.url)) {
         urls.push(foto.url);
       }
-    }
-
-    const portada = b.cover_url || b.cover_image_url;
-    if (portada && !urls.includes(portada)) {
-      urls.push(portada);
     }
 
     return urls;

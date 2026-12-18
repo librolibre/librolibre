@@ -126,6 +126,27 @@
   cursor: pointer;
 }
 
+.sin-resultados {
+  grid-column: 1 / -1;
+  text-align: center;
+  margin: 2rem 0;
+  font-size: 1rem;
+  color: #3a3a3a;
+}
+
+.btn-ver-resultados {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 1.5rem;
+  background: #f4f4f0;
+  color: #2b3a28;
+  border: none;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
 .resultados {
   flex: 1;
   padding: 2.5rem 4rem 4rem;
@@ -200,37 +221,202 @@
   cursor: not-allowed;
 }
 
-@media (max-width: 960px) {
-  .catalogo-layout {
-    flex-direction: column;
+/* Skeleton de tarjetas */
+.skeleton-tarjeta {
+  width: 100%;
+  aspect-ratio: 212 / 350;
+  border: 1px solid rgba(38, 38, 38, 0.25);
+  border-radius: 5px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+}
+
+/* Botón de filtros: solo visible en móvil/tablet */
+.btn-filtros-movil {
+  display: none;
+}
+
+/* Accesibilidad: foco visible para quien navega con teclado */
+.sidebar-filtros button:focus-visible,
+.sidebar-filtros input:focus-visible,
+.pag-btn:focus-visible,
+.pag-num:focus-visible,
+.btn-filtros-movil:focus-visible {
+  outline: 3px solid #c9784a;
+  outline-offset: 2px;
+}
+
+/* Quien tiene desactivadas las animaciones en su sistema no ve el shimmer */
+@media (prefers-reduced-motion: reduce) {
+  .shimmer,
+  .shimmer-oscuro {
+    animation: none;
   }
 
+  .btn-limpiar,
+  .pag-btn,
+  .pag-num {
+    transition: none;
+  }
+}
+
+/* Portátil pequeño */
+@media (max-width: 1200px) {
   .sidebar-filtros {
-    width: 100%;
-    border-radius: 0;
+    width: 220px;
+    padding: 1.75rem 1.25rem 2.5rem;
   }
 
   .resultados {
-    padding: 1.75rem 1.5rem 3rem;
+    padding: 2rem 2rem 3rem;
+  }
+
+  .grid-libros {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 2rem 2rem;
+  }
+}
+
+/* Tablet y móvil: filtros arriba y plegables */
+@media (max-width: 960px) {
+  .catalogo-layout {
+    flex-direction: column;
+    min-height: auto;
+  }
+
+  .btn-filtros-movil {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    background: #5b7f55;
+    color: #f4f4f0;
+    border: none;
+    padding: 0 1.25rem;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-filtros-movil::after {
+    content: '▾';
+    transition: transform 0.2s ease;
+  }
+
+  .btn-filtros-movil[aria-expanded='true']::after {
+    transform: rotate(180deg);
+  }
+
+  /* El panel está oculto hasta que se pulsa el botón */
+  .sidebar-filtros {
+    display: none;
+    width: 100%;
+    border-radius: 0 0 20px 20px;
+    padding: 1.25rem 1.25rem 1.75rem;
+  }
+
+  .sidebar-filtros.abierta {
+    display: block;
+  }
+
+  /* Filtros en columnas para no ocupar tanta altura */
+  .sidebar-filtros .grupo-filtro {
+    gap: 0.25rem;
+  }
+
+  /* Zonas táctiles de al menos 44px */
+  .cat-btn,
+  .opcion-check,
+  .opcion-radio {
+    min-height: 44px;
+    align-items: center;
+    font-size: 1rem;
+  }
+
+  .opcion-check input,
+  .opcion-radio input {
+    width: 20px;
+    height: 20px;
+    margin-top: 0;
+  }
+
+  .btn-limpiar {
+    min-height: 40px;
+    padding: 0.4rem 1rem;
+  }
+
+  .btn-cambiar {
+    min-height: 44px;
+  }
+
+  .resultados {
+    padding: 1.5rem 1.25rem 3rem;
+  }
+
+  .resultados-cabecera h1 {
+    font-size: 1.6rem;
+  }
+
+  .resultados-cabecera p {
+    margin-bottom: 1.5rem;
   }
 
   .grid-libros {
     grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
     gap: 1.5rem;
+    max-width: none;
   }
 }
 
-@media (max-width: 960px) {
-  .catalogo-layout {
-    flex-direction: column;
+/* Móvil */
+@media (max-width: 600px) {
+  .resultados {
+    padding: 1.25rem 0.875rem 2.5rem;
   }
 
-  .sidebar-filtros {
-    width: 100%;
-    border-radius: 0;
+  .resultados-cabecera h1 {
+    font-size: 1.4rem;
   }
 
+  .resultados-cabecera p {
+    font-size: 0.9rem;
+  }
+
+  /* Siempre 2 columnas en móvil */
   .grid-libros {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.75rem;
+  }
+
+  /* Paginador: se puede partir en varias líneas y los botones son más grandes */
+  .paginador {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 2.25rem;
+  }
+
+  .pag-numeros {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem;
+  }
+
+  .pag-btn,
+  .pag-num {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+  }
+}
+
+/* Móviles muy pequeños */
+@media (max-width: 360px) {
+  .grid-libros {
+    grid-template-columns: 1fr;
+    max-width: 260px;
+    margin: 0 auto;
   }
 }

@@ -1,8 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin.guard';
 import { authGuard } from './core/auth.guard';
-import { SubirLibro } from './pages/subir-libro/subir-libro/subir-libro';
-import { MisLibros } from './pages/mis-libros/mis-libros/mis-libros';
 import { AdminLayout } from './pages/admin/layout/admin-layout/admin-layout';
 import { AdminLibros } from './pages/admin/libros/admin-libros/admin-libros';
 import { AdminUsuarios } from './pages/admin/usuarios/admin-usuarios/admin-usuarios';
@@ -11,8 +9,12 @@ import { CatalogoComponent } from './pages/catalogo/catalogo';
 import { HomeComponent } from './pages/home-component/home-component';
 import { LibroDetalleComponent } from './pages/libro-detalle-component/libro-detalle-component';
 import { LoginComponent } from './pages/login-component/login-component';
+import { MisLibros } from './pages/mis-libros/mis-libros/mis-libros';
+import { OfertasComponent } from './pages/ofertas-component/ofertas-component';
 import { PerfilComponent } from './pages/perfil-component/perfil-component';
 import { Privacy } from './pages/privacy/privacy';
+import { SubirLibro } from './pages/subir-libro/subir-libro/subir-libro';
+import { ValoracionesComponent } from './pages/valoraciones-component/valoraciones-component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -36,7 +38,29 @@ export const routes: Routes = [
   },
   { path: 'subir-libro', component: SubirLibro, canActivate: [authGuard] },
   { path: 'perfil/catalogo', component: MisLibros, canActivate: [authGuard] },
+  {
+    path: 'perfil/valoraciones',
+    canActivate: [authGuard],
+    component: ValoracionesComponent,
+  },
+  {
+    path: 'perfil/ofertas',
+    canActivate: [authGuard],
+    component: OfertasComponent,
+  },
   { path: 'perfil/catalogo/:id/editar', component: SubirLibro, canActivate: [authGuard] },
+  {
+    path: 'usuarios/:id',
+    component: PerfilComponent,
+  },
+  {
+    path: 'usuarios/:id/catalogo',
+    component: MisLibros,
+  },
+  {
+    path: 'usuarios/:id/valoraciones',
+    component: ValoracionesComponent,
+  },
   { path: 'catalogo', component: CatalogoComponent },
   { path: 'libros/:id', component: LibroDetalleComponent },
   { path: '**', redirectTo: '' },

@@ -1,0 +1,129 @@
+<app-header />
+<app-perfil-nav [userId]="esPropio() ? null : routeUserId()" />
+
+<main class="valoraciones">
+  <div class="cabecera">
+    <div>
+      <h1>Valoraciones</h1>
+      <p>
+        {{
+          esPropio()
+            ? 'Opiniones que otros usuarios han dejado tras completar un intercambio contigo.'
+            : 'Opiniones que otros usuarios han dejado tras completar un intercambio con este usuario.'
+        }}
+      </p>
+    </div>
+
+    <div class="resumen-media">
+      @if (media(); as m) {
+        <span class="nota-grande">{{ m }}</span>
+        <span class="nota-detalle">de 5 · {{ totalValoraciones() }} valoraciones</span>
+      } @else {
+        <span class="nota-detalle">Sin valoraciones aún</span>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="lista">
+    @if (cargando()) {
+      @for (f of filasFalsas; track f) {
+        <div class="fila" aria-hidden="true">
+          <div class="avatar sk"></div>
+          <div class="datos">
+            <div class="sk sk-texto"></div>
+            <div class="sk sk-texto largo"></div>
+          </div>
+        </div>
+      }
+    } @else {
+      @for (val of valoraciones(); track val.id) {
+        <article class="fila">
+          <div class="avatar">
+            @if (val.rater.photo_url) {
+              <img
+                [src]="val.rater.photo_url"
+                [alt]="val.rater.username"
+                referrerpolicy="no-referrer"
+              />
+            } @else {
+              <span>{{ val.rater.username.charAt(0).toUpperCase() }}</span>
+            }
+          </div>
+
+          <div class="datos">
+            <div class="fila-superior">
+              <h2 class="usuario">{{ val.rater.username }}</h2>
+              <div class="estrellas" [attr.aria-label]="val.score + ' de 5 estrellas'">
+                @for (n of estrellasArray; track n) {
+                  <span class="estrella" [class.llena]="n <= val.score">★</span>
+                }
+              </div>
+            </div>
+
+            @if (val.comment) {
+              <p class="comentario">{{ val.comment }}</p>
+            } @else {
+              <p class="comentario sin-comentario">Sin comentario adicional.</p>
+            }
+          </div>
+
+          <div class="fecha">
+            <span class="etiqueta">Fecha</span>
+            <span>{{ val.created_at | date: 'dd/MM/yyyy' }}</span>
+          </div>
+        </article>
+      } @empty {
+        <div class="vacio">
+          <p>
+            {{
+              esPropio()
+                ? 'Todavía no has recibido valoraciones.'
+                : 'Este usuario todavía no ha recibido valoraciones.'
+            }}
+          </p>
+        </div>
+      }
+    }
+  </div>
+
+  @if (totalPaginas() > 1) {
+    <nav class="paginador" aria-label="Paginación de valoraciones">
+      <button
+        type="button"
+        class="pag-btn"
+        [disabled]="paginaActual() === 1"
+        (click)="cambiarPagina(paginaActual() - 1)"
+      >
+        ← Anterior
+      </button>
+
+      <div class="pag-numeros">
+        @for (num of paginasDisponibles(); track num) {
+          <button
+            type="button"
+            class="pag-num"
+            [class.activa]="paginaActual() === num"
+            (click)="cambiarPagina(num)"
+          >
+            {{ num }}
+          </button>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="pag-btn"
+        [disabled]="paginaActual() === totalPaginas()"
+        (click)="cambiarPagina(paginaActual() + 1)"
+      >
+        Siguiente →
+      </button>
+    </nav>
+  }
+</main>
+
+<app-footer />

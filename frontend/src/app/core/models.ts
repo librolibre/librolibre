@@ -30,6 +30,8 @@ export interface ApiData<T> {
   data: T;
 }
 
+export type OfferStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
+
 export interface Language {
   code: string;
   name: string;
@@ -254,28 +256,28 @@ export interface AdminBookFilter {
   status?: BookStatus | '';
 }
 
- export interface BookInput {
-   isbn: string | null;
-   title: string;
-   author: string;
-   publisher: string | null;
-   publication_year: number | null;
-   publication_place: string | null;
-   edition_name: string | null;
-   page_count: number | null;
-   dimensions: string | null;
-   weight: number | null;
-   cover_url: string | null;
-   categories: string[];
-   language: string;
-   binding_type: string;
-   condition: string;
-   defects: string[];
-   is_donation: boolean;
-   notes: string | null;
- }
+export interface BookInput {
+  isbn: string | null;
+  title: string;
+  author: string;
+  publisher: string | null;
+  publication_year: number | null;
+  publication_place: string | null;
+  edition_name: string | null;
+  page_count: number | null;
+  dimensions: string | null;
+  weight: number | null;
+  cover_url: string | null;
+  categories: string[];
+  language: string;
+  binding_type: string;
+  condition: string;
+  defects: string[];
+  is_donation: boolean;
+  notes: string | null;
+}
 
- export interface IsbnLookup {
+export interface IsbnLookup {
   found: boolean;
   isbn: string;
   title?: string;
@@ -284,4 +286,32 @@ export interface AdminBookFilter {
   publication_year?: number | null;
   page_count?: number | null;
   cover_url?: string | null;
+}
+
+export interface PublicRating {
+  id: number;
+  offer_id: number;
+  rater: UserSummary;
+  score: number;
+  comment: string | null;
+  created_at: string;
+}
+
+export interface OfferBookSummary {
+  id: number;
+  title: string;
+  cover_url: string | null;
+  photos?: { url: string }[];
+}
+
+export interface OfferItem {
+  id: number;
+  status: OfferStatus;
+  type: 'trade' | 'donation';
+  requested_book: OfferBookSummary;
+  offered_book: OfferBookSummary | null;
+  requester: UserSummary;
+  owner: UserSummary;
+  message: string | null;
+  created_at: string;
 }
