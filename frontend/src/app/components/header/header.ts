@@ -43,6 +43,9 @@ export class HeaderComponent implements OnInit {
 
   protected logout(): void {
     this.menuAbierto.set(false);
-    this.auth.logout();
+    // this.auth.logout();
+    // Sin subscribe la petición no se enviaba y la sesión seguía abierta; igual que en el perfil - Laurence
+    const goHome = () => this.router.navigateByUrl('/');
+    this.auth.logout().subscribe({ complete: goHome, error: goHome });
   }
 }
