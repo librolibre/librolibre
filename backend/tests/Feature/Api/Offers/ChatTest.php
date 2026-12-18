@@ -263,6 +263,19 @@ class ChatTest extends TestCase
         $this->markRead($this->mikel)->assertNoContent();
     }
 
+    /** GET /offers/{offer} says so too, so the front end can disable the text box before anyone tries. */
+    #[DataProvider('writableStatuses')]
+    #[DataProvider('readOnlyStatuses')]
+    public function test_the_offer_says_whether_its_chat_is_read_only(string $status): void
+    {
+        $this->offer->forceFill(['offer_status_id' => $this->statusId($status)])->save();
+
+        $this->withToken($this->mikel->createToken('test')->plainTextToken)
+            ->getJson("/api/offers/{$this->offer->id}")
+            ->assertOk()
+            ->assertJsonPath('data.chat_read_only', in_array($status, ['rejected', 'cancelled'], true));
+    }
+
     public static function readOnlyStatuses(): array
     {
         return [['rejected'], ['cancelled']];

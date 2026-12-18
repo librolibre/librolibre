@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Book;
 use App\Models\Offer;
 use App\Models\User;
+use App\Services\ChatService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
@@ -56,7 +57,9 @@ class OfferResource extends JsonResource
             'counteroffer_made' => (bool) $this->counteroffer_made,
             'delivery_confirmed_by_me' => $isParty ? $mine !== null : null,
             'delivery_confirmed_by_other' => $isParty ? $other !== null : null,
-            'chat_read_only' => false,
+            // 'chat_read_only' => false,
+            // Con la misma regla que el chat (RN-14), para que el front desactive el campo de escribir - Laurence
+            'chat_read_only' => in_array($this->status->code, ChatService::READ_ONLY_STATUSES, true),
             'unread_messages' => $unread,
             'can_rate' => false,
             /** Fecha de caducidad si sigue pendiente o en contraoferta (RN-10). */

@@ -647,6 +647,34 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /broadcasting/config:
+    get:
+      tags: [Chat]
+      summary: Obtener la configuración del chat en tiempo real
+      description: |
+        Lo que necesita Laravel Echo para conectarse a Reverb: la clave pública, el host, el puerto y el esquema
+        (en Laravel Cloud los pone el propio Cloud; en local, el `.env`). Nunca incluye el secreto.
+        `data: null` si el servidor no tiene Reverb configurado: entonces el chat funciona sin tiempo real,
+        volviendo a pedir `GET /offers/{offer}/messages` cada pocos segundos. Público, sin token.
+      security:
+        - {}
+      responses:
+        '200':
+          description: Configuración de Reverb, o null.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    oneOf:
+                      - type: object
+                        properties:
+                          key: { type: string }
+                          host: { type: string, example: ws-xxxxxxxx-reverb.laravel.cloud }
+                          port: { type: integer, example: 443 }
+                          scheme: { type: string, enum: [http, https] }
+                      - type: 'null'
 
   # ------------------------------------------------------------------ Ratings
   /offers/{offer}/rating:

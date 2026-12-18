@@ -11,6 +11,8 @@ import { OfertasService } from '../../core/ofertas.service';
 
 const ETIQUETA_ESTADO: Record<OfferStatus, string> = {
   pending: 'Pendiente',
+  // Faltaba: una solicitud con contraoferta también llega a esta lista - Laurence
+  counteroffer: 'Contraoferta',
   accepted: 'Aceptada',
   rejected: 'Rechazada',
   cancelled: 'Cancelada',
