@@ -70,8 +70,8 @@ class DemoClear extends Command
     }
 
     /**
-     * Offers and reports do not exist yet (Sprints 3–4), but once they do, a real user may have
-     * asked for a demo book: those rows point to demo data and must go first.
+     * Offers (with their messages and ratings) and reports that involve demo data: a real user may have asked for
+     * a demo book, or a demo user for a real one (demo/offers.php). Those rows point to demo data and must go first.
      *
      * @param  Collection<int, int>  $userIds
      * @param  Collection<int, int>  $bookIds
@@ -90,9 +90,37 @@ class DemoClear extends Command
         // A demo admin may have resolved a real report: keep the report, forget who resolved it
         UserReport::whereIn('resolved_by', $userIds)->update(['resolved_by' => null]);
 
+        $this->releaseRealBooks($offerIds, $bookIds);
+
+        // A real user's notifications about these offers (e.g. a demo user asked for their book): they would point to nothing
+        DB::table('notifications')
+            ->whereRaw("data::jsonb #>> '{link,resource}' = 'offer'")
+            ->whereIn(DB::raw("(data::jsonb #>> '{link,id}')::bigint"), $offerIds)
+            ->delete();
+
         Offer::whereIn('id', $offerIds)->delete();
 
         // A demo user's message left in a real conversation: keep it as a system message
         DB::table('messages')->whereIn('user_sender_id', $userIds)->update(['user_sender_id' => null]);
+    }
+
+    /**
+     * A real user's book that a demo offer left locked (offered in an open one) or reserved (in an accepted one)
+     * goes back to available: once the offer is gone, nothing else would ever free it.
+     *
+     * @param  Collection<int, int>  $offerIds
+     * @param  Collection<int, int>  $demoBookIds
+     */
+    private function releaseRealBooks(Collection $offerIds, Collection $demoBookIds): void
+    {
+        $offers = Offer::whereIn('id', $offerIds);
+
+        $offeredInOpen = (clone $offers)->withStatus(Offer::OPEN_STATUSES)->whereNotNull('book_offered_id')->pluck('book_offered_id');
+        $inAccepted = (clone $offers)->withStatus(['accepted'])->get(['book_requested_id', 'book_offered_id'])
+            ->flatMap(fn (Offer $offer) => [$offer->book_requested_id, $offer->book_offered_id])
+            ->filter();
+
+        Book::whereIn('id', $offeredInOpen)->whereNotIn('id', $demoBookIds)->where('status', 'locked')->update(['status' => 'available']);
+        Book::whereIn('id', $inAccepted)->whereNotIn('id', $demoBookIds)->where('status', 'reserved')->update(['status' => 'available']);
     }
 }
