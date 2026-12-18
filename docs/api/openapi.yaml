@@ -26,6 +26,14 @@ info:
     - Address/Ubicación del usuario: el servidor solo guarda y devuelve coordenadas redondeadas, no guarda dirección (EU GDPR/Protección de datos).
     - Chat en tiempo real: además de los endpoints REST, los mensajes nuevos se emiten por
       Laravel Reverb en el canal privado `offer.{id}` (evento `MessageSent`).
+      - Cada mensaje nuevo se emite: los de las personas y las tarjetas de los eventos de la solicitud.
+        El cuerpo es el mismo JSON que cada elemento de `GET /offers/{offer}/messages`.
+      - También le llega a quien lo envía: el front ignora los `id` que ya tiene.
+      - Solo pueden suscribirse las dos partes. Echo pide `POST /api/broadcasting/auth` con el mismo
+        `Authorization: Bearer <token>` (`authEndpoint` y `auth.headers` en la configuración de Echo).
+        Para cualquier otro, también un administrador, devuelve `403`.
+      - Si Reverb no está disponible, el mensaje se guarda igual y `GET /offers/{offer}/messages` lo devuelve.
+        El front puede volver a pedir la primera página cada pocos segundos (polling) mientras no haya conexión.
 servers:
   - url: http://localhost:8000/api
     description: Local (php artisan serve)
@@ -564,10 +572,23 @@ paths:
     get:
       tags: [Chat]
       summary: Leer la conversación de una solicitud
-      description: Mostrar los mensajes más recientes primero. Los nuevos llegan en tiempo real por Reverb (canal privado `offer.{id}`).
+      description: |
+        Los mensajes de las dos partes y las tarjetas de los eventos de la solicitud (sin `sender`), de los más
+        recientes a los más antiguos, 20 por página. Paginación por cursor: para ver los anteriores se pide
+        `?cursor=` con el `meta.next_cursor` de la respuesta (null cuando no hay más), así los mensajes nuevos no
+        desplazan las páginas. Pueden leerla las dos partes; cualquier otro recibe `404`. Un administrador, solo
+        mientras la solicitud tenga una denuncia abierta, para resolverla (si no, `403`): al denunciar desde el
+        chat se avisa de que el equipo podrá revisar los mensajes, y cuando la denuncia se resuelve el chat vuelve
+        a ser privado.
+        No marca nada como leído: para eso está `POST /offers/{offer}/messages/read`.
+        Los mensajes nuevos llegan en tiempo real por Reverb (canal privado `offer.{id}`, ver la introducción); si
+        no hay conexión, el front vuelve a pedir la primera página cada pocos segundos mientras el chat está abierto.
       parameters:
         - $ref: '#/components/parameters/OfferId'
-        - $ref: '#/components/parameters/Page'
+        - name: cursor
+          in: query
+          description: El `meta.next_cursor` de la página anterior. Sin él, la página más reciente.
+          schema: { type: string }
       responses:
         '200':
           description: Mensajes.
@@ -580,7 +601,14 @@ paths:
     post:
       tags: [Chat]
       summary: Enviar un mensaje
-      description: No se permite si la conversación está en solo lectura (RN-14) o uno de los usuarios está bloqueado (RN-15).
+      description: |
+        Solo las dos partes: un administrador recibe `403` y cualquier otro `404`.
+        - `409 CHAT_READ_ONLY` si la solicitud está rechazada o cancelada, también si caducó (RN-14). En
+          `pending`, `counteroffer`, `accepted` y `completed` se puede escribir.
+        - `409 USER_BLOCKED` si una de las dos partes ha bloqueado a la otra (RN-15).
+
+        La otra parte recibe una notificación `message_received`, pero solo una por chat mientras no la lea.
+        Enviar un mensaje no marca el chat como leído.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       requestBody:
         required: true
@@ -590,7 +618,7 @@ paths:
               type: object
               required: [body]
               properties:
-                body: { type: string, minLength: 1, maxLength: 2000 }
+                body: { type: string, minLength: 1, maxLength: 1000, description: Sin contar los espacios del principio y del final. }
       responses:
         '201':
           description: Mensaje enviado.
@@ -609,6 +637,10 @@ paths:
     post:
       tags: [Chat]
       summary: Marcar la conversación como leída
+      description: |
+        Solo las dos partes (un administrador recibe `403`). Mi `unread_messages` de esta solicitud pasa a 0 y mi
+        notificación `message_received` de este chat queda leída. El front la llama al abrir el chat y cada vez
+        que llegan mensajes con el chat abierto.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       responses:
         '204': { description: Mensajes marcados como leídos. }
@@ -1572,10 +1604,17 @@ components:
         meta: { $ref: '#/components/schemas/PaginationMeta' }
     PaginatedMessages:
       type: object
+      description: Paginación por cursor (no tiene `current_page` ni `total`).
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/Message' } }
         links: { $ref: '#/components/schemas/PaginationLinks' }
-        meta: { $ref: '#/components/schemas/PaginationMeta' }
+        meta:
+          type: object
+          properties:
+            path: { type: string }
+            per_page: { type: integer, example: 20 }
+            next_cursor: { type: [string, 'null'], description: Para pedir los mensajes anteriores; null si no hay más. }
+            prev_cursor: { type: [string, 'null'] }
     PaginatedRatings:
       type: object
       properties:
