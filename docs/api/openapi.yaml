@@ -135,6 +135,32 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PaginatedRatings' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /users/{user}/books:
+    get:
+      tags: [Users]
+      summary: Ver los libros publicados de otro usuario
+      description: |
+        RF-18. Biblioteca pública de un usuario (desde su perfil), con el mismo formato que el catálogo:
+        solo libros `available`, `locked` y `reserved` (los reservados con `status: reserved`), del más
+        reciente al más antiguo, 20 por página. `distance_km` es la distancia hasta el propietario (solo con
+        sesión iniciada, RF-02).
+        Devuelve `404` si el usuario no existe, está eliminado o me ha bloqueado (RN-15), igual que su perfil.
+        Si soy yo quien lo ha bloqueado, veo sus libros con `owner.blocked_by_me: true`. Los libros de un
+        usuario suspendido no se muestran (lista vacía), como en el catálogo.
+        Para mis propios libros, en todos los estados, se usa `GET /me/books`.
+      security:
+        - {}
+        - sanctum: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Page'
+      responses:
+        '200':
+          description: Libros visibles del usuario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginatedBooks' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ------------------------------------------------------------------ Reference data
   /isbn/{isbn}:
