@@ -51,7 +51,7 @@ export class ValoracionesComponent implements OnInit {
     });
   }
 
-  protected cargar(pagina = 1): void {
+protected cargar(pagina = 1): void {
     const userId = this.routeUserId() ?? this.auth.user()?.id;
     if (!userId) {
       this.cargando.set(false);

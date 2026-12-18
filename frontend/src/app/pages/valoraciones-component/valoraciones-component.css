@@ -68,7 +68,7 @@
   grid-template-columns: 52px 1fr auto;
   align-items: center;
   gap: 1.15rem;
-  background: #f4f4f0;
+  background: var(--oscuro, #232528);
   border: 1px solid rgba(38, 38, 38, 0.16);
   border-radius: 14px;
   padding: 1.1rem 1.35rem;
@@ -112,6 +112,7 @@
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
+  color: var(--gris, #4a4a4a);
 }
 
 .estrellas {
@@ -133,11 +134,11 @@
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.45;
-  color: #333;
+  color: var(--gris, #4a4a4a);
 }
 
 .sin-comentario {
-  color: #6b6b6b;
+  color: var(--gris, #4a4a4a);
   font-style: italic;
 }
 
@@ -146,7 +147,7 @@
   flex-direction: column;
   align-items: flex-end;
   font-size: 0.85rem;
-  color: #4a4a4a;
+  color: var(--gris, #4a4a4a);
   white-space: nowrap;
 }
 
