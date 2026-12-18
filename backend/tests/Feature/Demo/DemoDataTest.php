@@ -4,12 +4,17 @@ namespace Tests\Feature\Demo;
 
 use App\Models\AdminAction;
 use App\Models\Book;
+use App\Models\Message;
+use App\Models\Offer;
+use App\Models\Rating;
 use App\Models\User;
+use App\Services\OfferService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -44,6 +49,11 @@ class DemoDataTest extends TestCase
     private function demoUserQuery()
     {
         return User::where('email', 'like', '%@'.DemoSeeder::EMAIL_DOMAIN);
+    }
+
+    private function demoBook(string $owner, string $title): Book
+    {
+        return Book::whereRelation('user', 'email', $owner.'@'.DemoSeeder::EMAIL_DOMAIN)->where('title', $title)->firstOrFail();
     }
 
     // ------------------------------------------------------------------
@@ -98,7 +108,8 @@ class DemoDataTest extends TestCase
     public function test_running_the_seeder_twice_does_not_duplicate_anything(): void
     {
         // $tables = ['users', 'books', 'book_category', 'language_user', 'blocks', 'admin_actions'];
-        $tables = ['users', 'books', 'book_category', 'book_defect', 'language_user', 'blocks', 'admin_actions'];
+        // $tables = ['users', 'books', 'book_category', 'book_defect', 'language_user', 'blocks', 'admin_actions'];
+        $tables = ['users', 'books', 'book_category', 'book_defect', 'language_user', 'blocks', 'admin_actions', 'offers', 'messages', 'ratings', 'notifications'];
 
         $this->seed(DemoSeeder::class);
         $first = collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()]);
@@ -107,6 +118,74 @@ class DemoDataTest extends TestCase
         $second = collect($tables)->mapWithKeys(fn ($table) => [$table => DB::table($table)->count()]);
 
         $this->assertSame($first->all(), $second->all());
+    }
+
+    /** Offers in every status (demo/offers.php), without the ones for a real user's book when there is none. */
+    public function test_seeder_creates_offers_in_every_status(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $byStatus = Offer::with('status')->get()->countBy(fn (Offer $offer) => $offer->status->code)->all();
+
+        $this->assertEquals([
+            'pending' => 3,       // Ane's trade and the two donation requests for Nerea's El principito
+            'counteroffer' => 1,  // Carlos asked Unai for Blacksad instead
+            'accepted' => 2,      // Amaia–Ane and Leire's donation from María
+            'rejected' => 2,      // Itziar said no, and Gorka's was rejected when Ane accepted Amaia's (RN-06)
+            'cancelled' => 2,     // Xabier withdrew his, and Pablo's expired (RN-10)
+            'completed' => 5,
+        ], $byStatus);
+
+        // Every request has its first card, as POST /offers leaves it
+        $this->assertSame(Offer::count(), Message::where('type', 'offer_created')->count());
+    }
+
+    /** The books end up as the offers left them: offered in an open one = locked, accepted = reserved, completed = delivered. */
+    public function test_demo_offers_leave_the_books_in_the_right_status(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $this->assertSame('locked', $this->demoBook('ane', 'Los pilares de la Tierra')->status);
+        $this->assertSame('reserved', $this->demoBook('ane', 'La sombra del viento')->status);
+        $this->assertSame('reserved', $this->demoBook('amaia', 'Una habitación propia')->status);
+        $this->assertSame('delivered', $this->demoBook('asier', 'Pride and Prejudice')->status);
+        $this->assertSame('delivered', $this->demoBook('maite', 'Jane Eyre')->status);
+        // Rejected, cancelled and expired offers freed the book that was offered
+        $this->assertSame('available', $this->demoBook('gorka', 'El resplandor')->status);
+        $this->assertSame('available', $this->demoBook('pablo', 'Cien años de soledad')->status);
+        // Running it again does not put them back to the status in books.php
+        $this->seed(DemoSeeder::class);
+        $this->assertSame('reserved', $this->demoBook('ane', 'La sombra del viento')->status);
+    }
+
+    /** Completed exchanges have ratings: published when both rated (RN-13), hidden when only one did. */
+    public function test_completed_demo_offers_have_ratings(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $this->assertSame(9, Rating::count());
+        $this->assertSame(8, Rating::published()->count());
+        $this->assertSame(0, Rating::whereHas('offer.status', fn ($status) => $status->where('code', '!=', 'completed'))->count());
+
+        // Carlos rated Mikel, but Mikel has not rated back: nobody sees it yet
+        $carlos = $this->demoUserQuery()->where('username', 'Carlos')->firstOrFail();
+        $this->assertSame(0, Rating::published()->where('user_rater_id', $carlos->id)->count());
+    }
+
+    /** With a real user's «Una corte de rosas y espinas», two demo users ask for it, and its owner is notified. */
+    public function test_two_demo_users_request_a_real_users_book(): void
+    {
+        $real = User::factory()->create(['email' => 'real@example.com']);
+        $book = Book::factory()->for($real)->create(['title' => 'Una corte de rosas y espinas']);
+
+        $this->seed(DemoSeeder::class);
+
+        $offers = Offer::where('book_requested_id', $book->id)->with('status', 'requester')->get();
+        $this->assertEqualsCanonicalizing(['Itziar', 'Mikel'], $offers->pluck('requester.username')->all());
+        $this->assertSame(['pending'], $offers->pluck('status.code')->unique()->values()->all());
+        $this->assertSame(2, $real->notifications()->count());
+        // Asking for a book does not lock it
+        $this->assertSame('available', $book->fresh()->status);
     }
 
     /** Each suspended demo user has the admin action that suspended them. */
@@ -242,6 +321,31 @@ class DemoDataTest extends TestCase
         // The real user and their book are still there
         $this->assertModelExists($real);
         $this->assertModelExists($realBook);
+    }
+
+    /**
+     * A real user accepted a demo request for their book: demo:clear frees the book again and deletes the real
+     * user's notifications about the demo offers, but keeps their other notifications.
+     */
+    public function test_demo_clear_frees_a_real_book_reserved_by_a_demo_offer(): void
+    {
+        $real = User::factory()->create(['email' => 'real@example.com']);
+        $book = Book::factory()->for($real)->create(['title' => 'Una corte de rosas y espinas']);
+        $this->seed(DemoSeeder::class);
+        $itziars = Offer::where('book_requested_id', $book->id)->whereRelation('requester', 'username', 'Itziar')->firstOrFail();
+        app(OfferService::class)->accept($itziars, $real);
+        $this->assertSame('reserved', $book->fresh()->status);
+        $other = $real->notifications()->create([
+            'id' => (string) Str::uuid(),
+            'type' => 'test',
+            'data' => ['type' => 'book_hidden', 'text' => 'Otra cosa', 'link' => ['resource' => 'book', 'id' => $book->id]],
+        ]);
+
+        $this->artisan('demo:clear', ['--force' => true])->assertSuccessful();
+
+        $this->assertSame('available', $book->fresh()->status);
+        $this->assertSame(0, Offer::count());
+        $this->assertSame([$other->id], $real->notifications()->pluck('id')->all());
     }
 
     /** demo:clear also deletes the demo users' photo files from the photos disk. */
