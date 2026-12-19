@@ -261,7 +261,8 @@ paths:
       description: >-
         Pasa a `withdrawn` (estado final; la fila no se borra y el libro deja de aparecer en todas las listas).
         Un libro `reserved` en un intercambio aceptado no se puede retirar (409 `BOOK_RESERVED`), y uno ya
-        `withdrawn` o `delivered` tampoco (409 `INVALID_STATUS`).
+        `withdrawn` o `delivered` tampoco (409 `INVALID_STATUS`). Las solicitudes abiertas en las que estaba se
+        cancelan y se avisa a la otra parte.
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       responses:
         '204': { description: Libro retirado. }
@@ -978,7 +979,9 @@ paths:
         Se puede ocultar un libro `available`, `locked` o `paused`; uno ya oculto, retirado o entregado da
         `409` con `code: INVALID_STATUS`. Si el libro está reservado, hay que enviar `confirm_cancellation: true`
         (CU-19, 4b); si no, responde `409` con `code: BOOK_RESERVED`.
-        *(Sprint 4)* Cancela sus solicitudes en curso y, si estaba reservado, el intercambio aceptado.
+        Cancela sus solicitudes en curso y, si estaba reservado, el intercambio aceptado. La otra parte recibe
+        `offer_cancelled` (el libro ya no está disponible), sin el motivo. Si alguien ya ha confirmado la entrega,
+        el intercambio no se cancela: se completa a los 3 días (RN-11).
       parameters: [{ $ref: '#/components/parameters/BookId' }]
       requestBody:
         required: true
@@ -1604,7 +1607,8 @@ components:
           description: |
             Datos de la tarjeta; null si no tiene. `counteroffer`: `previous_offered_book_id` y `offered_book_id`.
             `rejected` y `cancelled` que no ha hecho una persona: `reason`, que es `book_reserved` (el libro se ha
-            reservado en otro intercambio, RN-06 y RN-07) o `expired` (nadie respondió en 3 días, RN-10).
+            reservado en otro intercambio, RN-06 y RN-07), `expired` (nadie respondió en 3 días, RN-10) o
+            `unavailable` (el libro o la otra persona ya no están disponibles, RN-16 a RN-18).
             `completed` sin la confirmación de una de las partes: `reason: auto_completed` (RN-11).
           example: { reason: book_reserved }
         sender: { oneOf: [{ $ref: '#/components/schemas/UserSummary' }, { type: 'null' }] }

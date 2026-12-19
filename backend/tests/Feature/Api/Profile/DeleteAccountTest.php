@@ -16,8 +16,9 @@ use Tests\TestCase;
  * DELETE /me (#29): the account is anonymised, not removed, because other users'
  * exchanges, messages and ratings still point to it.
  *
- * Still to add in Sprint 4 (when offers and notifications exist):
- * - pending, counteroffer and accepted offers become cancelled, and the other side is notified (RN-16)
+ * Their ongoing exchanges are cancelled (RN-16): see UnavailableExchangesTest.
+ *
+ * Still to add:
  * - ratings already published are still shown, signed as «Usuario eliminado»
  * Sprint 3: a deleted user's books do not appear in the catalogue search.
  */
