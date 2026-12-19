@@ -391,17 +391,35 @@ paths:
       tags: [Catalog]
       summary: Obtener los marcadores del mapa
       description: |
-        RF-17, HU-12. Mismos filtros que `/catalog`, sin paginar, con un máximo de 200 marcadores.
-        Las coordenadas son aproximadas y se muestran con la API de Google Maps.
-        Disponible para visitantes, igual que el catálogo (CU-04).
+        RF-17, HU-12. Los mismos filtros y los mismos libros que `/catalog`, sin paginar (`page` y `sort` no se usan).
+        Solo los de propietarios con ubicación, y como máximo 200: los más cercanos, o los más recientes si no tengo
+        ubicación. Las coordenadas son las aproximadas del propietario (≈ 1 km), así que varios libros pueden
+        compartir punto. Disponible para visitantes, igual que el catálogo (CU-04).
       security:
         - {}
         - sanctum: []
       parameters:
-        - { name: q, in: query, schema: { type: string } }
-        - { name: category, in: query, description: 'Código de la categoría.', schema: { type: string, example: novel } }
-        - { name: is_donation, in: query, schema: { type: boolean } }
-        - { name: max_distance, in: query, schema: { type: number } }
+        - { name: q, in: query, description: 'Título, autor o ISBN.', schema: { type: string } }
+        - { name: category, in: query, description: 'Código de la categoría (los de `GET /categories`); uno que no existe da 422.', schema: { type: string, example: novel } }
+        - { name: language, in: query, description: 'Código ISO 639-1 (los de `GET /languages`); uno que no existe da 422.', schema: { type: string, example: es } }
+        - name: min_condition
+          in: query
+          description: Estado mínimo; devuelve ese estado o mejores.
+          schema: { $ref: '#/components/schemas/BookCondition' }
+        - name: exclude_defects
+          in: query
+          description: Excluye los libros con los defectos especificados(e.g., «sin subrayados»).
+          style: form
+          explode: true
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/Defect' }
+        - { name: has_defects, in: query, description: '`1`: solo libros con algún defecto; `0`: solo libros sin defectos. Sin el parámetro no se filtra.', schema: { type: boolean } }
+        - { name: binding_type, in: query, schema: { $ref: '#/components/schemas/BindingType' } }
+        - { name: is_donation, in: query, description: '`true`: solo libros que se pueden pedir en donación.', schema: { type: boolean } }
+        - { name: year_min, in: query, schema: { type: integer, example: 1990 } }
+        - { name: year_max, in: query, schema: { type: integer, example: 2026 } }
+        - { name: max_distance, in: query, description: 'En km. Sin ubicación en el perfil se ignora (CU-04, 1a).', schema: { type: number, example: 5 } }
       responses:
         '200':
           description: Marcadores.
@@ -1518,7 +1536,8 @@ components:
         book_id: { type: integer }
         title: { type: string }
         # cover_image_url: { type: [string, 'null'], format: uri }
-        cover_url: { type: [string, 'null'], format: uri }
+        cover_url: { type: [string, 'null'], format: uri, description: 'La portada de Open Library o, si no hay, la primera foto del libro.' }
+        status: { $ref: '#/components/schemas/BookStatus' }
         location: { $ref: '#/components/schemas/ApproximateLocation' }
 
     # ---------------------------------------------------------------- offers, chat and ratings
