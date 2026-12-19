@@ -10,7 +10,6 @@ use App\Models\Category;
 use App\Models\Defect;
 use App\Models\Language;
 use App\Models\Offer;
-use App\Models\OfferStatus;
 use App\Models\Profile;
 use App\Models\Rating;
 use App\Models\User;
@@ -257,38 +256,24 @@ class DemoSeeder extends Seeder
                 $then === null => null,
                 $then === 'accept', $then === 'complete' => $this->on($next, fn () => $service->accept($offer->fresh(), $owner)),
                 $then === 'reject' => $this->on($next, fn () => $service->reject($offer->fresh(), $owner)),
-                $then === 'cancel' => $this->on($next, fn () => $service->cancel($offer->fresh())),
+                $then === 'cancel' => $this->on($next, fn () => $service->cancel($offer->fresh(), $requester)),
                 $then === 'expire' => $service->expire($offer->fresh()),
                 is_array($then) => $this->on($next, fn () => $service->counteroffer($offer->fresh(), $this->bookOf($requester, $then[1])->id)),
                 default => throw new \InvalidArgumentException('demo/offers.php: "then" desconocido: '.json_encode($then)),
             };
 
             if (! empty($data['requester_confirmed'])) {
-                $this->on($today->subDays($day - 2), fn () => $offer->forceFill(['requester_confirmed_at' => now()])->save());
+                $this->on($today->subDays($day - 2), fn () => $service->confirmDelivery($offer->fresh(), $requester));
             }
 
             if ($then === 'complete') {
-                $this->on($today->subDays($day - 2), fn () => $this->complete($offer->fresh()));
+                $this->on($today->subDays($day - 2), function () use ($service, $offer, $requester, $owner) {
+                    $service->confirmDelivery($offer->fresh(), $requester);
+                    $service->confirmDelivery($offer->fresh(), $owner);
+                });
                 $this->on($today->subDays($day - 3), fn () => $this->rate($offer, $data['ratings'] ?? []));
             }
         }
-    }
-
-    /**
-     * Both parties confirmed the delivery. Done by hand because confirm-delivery is still a stub (#63):
-     * when it is built, this should call it instead.
-     */
-    private function complete(Offer $offer): void
-    {
-        $offer->forceFill([
-            'offer_status_id' => OfferStatus::where('code', 'completed')->value('id'),
-            'requester_confirmed_at' => now(),
-            'owner_confirmed_at' => now(),
-        ])->save();
-
-        Book::whereKey(array_filter([$offer->book_requested_id, $offer->book_offered_id]))->update(['status' => 'delivered']);
-
-        $offer->messages()->create(['type' => 'completed']);
     }
 
     /** @param  array<int, array{by: string, score: int, comment: string|null}>  $ratings */

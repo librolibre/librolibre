@@ -12,3 +12,5 @@ Artisan::command('inspire', function () {
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 // RN-10: cancels the offers with no answer in 3 days. onOneServer: only one instance runs it if there are several
 Schedule::command('offers:expire')->hourly()->withoutOverlapping()->onOneServer();
+// RN-11: completes the exchanges only one party confirmed, 3 days later
+Schedule::command('offers:complete')->hourly()->withoutOverlapping()->onOneServer();

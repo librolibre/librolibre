@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
- * Only confirmDelivery is still a stub.
+ * Offers: asking for a book, answering, and the delivery. Who may do each thing is OfferPolicy; the rules, OfferService.
  */
 #[Group('Offers')]
 class OfferController extends Controller
@@ -175,9 +175,10 @@ class OfferController extends Controller
     /**
      * Cancelar una solicitud
      *
-     * El solicitante cancela su solicitud que está en `pending` (RF-24): el libro que ofrecía vuelve a
-     * estar disponible, el chat recibe la tarjeta `cancelled` y el propietario la notificación
-     * `offer_cancelled`. Desde cualquier otro estado, 409 `INVALID_STATUS`.
+     * El solicitante cancela su solicitud que está en `pending` (RF-24), o cualquiera de las dos partes cancela un
+     * intercambio `accepted` antes de que se complete. Los libros vuelven a estar disponibles, el chat recibe la
+     * tarjeta `cancelled` y la otra parte la notificación `offer_cancelled`. Desde cualquier otro estado,
+     * 409 `INVALID_STATUS`.
      */
     #[Response(status: 403, description: 'El usuario no puede cancelar esta solicitud.', type: 'array{message: string}')]
     #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]
@@ -186,7 +187,7 @@ class OfferController extends Controller
     {
         Gate::authorize('cancel', $offer);
 
-        $offer = $offers->cancel($offer);
+        $offer = $offers->cancel($offer, $request->user());
 
         $offer->load(Offer::resourceRelations($request->user()));
 
@@ -196,135 +197,22 @@ class OfferController extends Controller
     /**
      * Confirmar la entrega
      *
-     * RF-25, RN-11. Cuando confirman las dos partes, la solicitud pasa a `completed`. Si solo
-     * confirma uno de los dos, una tarea programada completa la solicitud igual a los 3 días.
+     * RF-25, RN-11. Solo en intercambios `accepted` (si no, 409 `INVALID_STATUS`). Con la primera confirmación la
+     * solicitud sigue `accepted` y la otra parte recibe la notificación `delivery_pending`. Cuando confirman las dos
+     * pasa a `completed`, los libros a `delivered`, y las dos reciben `exchange_completed` para que se valoren.
+     * Si solo confirma una, se completa sola a los 3 días. Confirmar otra vez devuelve 200 sin cambiar nada.
      */
-    #[Response(status: 403, description: 'El usuario no es parte de la solicitud.', type: 'array{message: string}')]
+    #[Response(status: 403, description: 'El usuario no puede confirmar esta entrega.', type: 'array{message: string}')]
+    #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]
     #[Response(status: 409, description: 'La operación incumple una regla de negocio.', type: 'array{message: string, code: string}')]
-    public function confirmDelivery(int $offer)
+    public function confirmDelivery(Request $request, Offer $offer, OfferService $offers): OfferResource
     {
-        return response()->json([
-            'data' => [
-                'id' => 15,
-                'type' => 'trade',
-                'status' => 'pending',
-                'requested_book' => [
-                    'id' => 42,
-                    'isbn' => '9788420412146',
-                    'title' => 'Cien años de soledad',
-                    'author' => 'Gabriel García Márquez',
-                    'publisher' => 'Alfaguara',
-                    'publication_year' => 1967,
-                    'publication_place' => 'Madrid',
-                    'edition_name' => 'Edición conmemorativa',
-                    'page_count' => 471,
-                    'dimensions' => '21 x 14 cm',
-                    'weight' => 450,
-                    'cover_image_url' => 'https://example.com/storage/covers/42.jpg',
-                    'categories' => [
-                        [
-                            'code' => 'novel',
-                            'name' => 'Novela',
-                        ],
-                    ],
-                    'language' => 'es',
-                    'binding_type' => 'paperback',
-                    'condition' => 'good',
-                    'defects' => ['underlining'],
-                    'is_donation' => true,
-                    'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                    'photos' => [
-                        [
-                            'id' => 1,
-                            'url' => 'https://example.com/storage/books/42/1.jpg',
-                        ],
-                    ],
-                    'status' => 'available',
-                    'distance_km' => 1.2,
-                    'owner' => [
-                        'id' => 3,
-                        'username' => 'Ane',
-                        'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                        'description' => 'Lectora de novela y ensayo.',
-                        'languages' => ['es', 'eu'],
-                        'average_rating' => 4.6,
-                        'ratings_count' => 5,
-                        'exchanges_count' => 7,
-                        'member_since' => '2026-01-15T10:00:00Z',
-                        'blocked_by_me' => false,
-                    ],
-                    'is_mine' => false,
-                    'created_at' => '2026-11-02T13:30:00Z',
-                ],
-                'offered_book' => [
-                    'id' => 57,
-                    'isbn' => '9788497592451',
-                    'title' => 'El amor en los tiempos del cólera',
-                    'author' => 'Gabriel García Márquez',
-                    'publisher' => 'Alfaguara',
-                    'publication_year' => 1967,
-                    'publication_place' => 'Madrid',
-                    'edition_name' => 'Edición conmemorativa',
-                    'page_count' => 471,
-                    'dimensions' => '21 x 14 cm',
-                    'weight' => 450,
-                    'cover_image_url' => 'https://example.com/storage/covers/57.jpg',
-                    'categories' => [
-                        [
-                            'code' => 'novel',
-                            'name' => 'Novela',
-                        ],
-                    ],
-                    'language' => 'es',
-                    'binding_type' => 'paperback',
-                    'condition' => 'good',
-                    'defects' => ['underlining'],
-                    'is_donation' => true,
-                    'notes' => 'Algún subrayado a lápiz en los primeros capítulos.',
-                    'photos' => [
-                        [
-                            'id' => 1,
-                            'url' => 'https://example.com/storage/books/57/1.jpg',
-                        ],
-                    ],
-                    'status' => 'available',
-                    'distance_km' => 1.2,
-                    'owner' => [
-                        'id' => 3,
-                        'username' => 'Ane',
-                        'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                        'description' => 'Lectora de novela y ensayo.',
-                        'languages' => ['es', 'eu'],
-                        'average_rating' => 4.6,
-                        'ratings_count' => 5,
-                        'exchanges_count' => 7,
-                        'member_since' => '2026-01-15T10:00:00Z',
-                        'blocked_by_me' => false,
-                    ],
-                    'is_mine' => false,
-                    'created_at' => '2026-11-02T13:30:00Z',
-                ],
-                'requester' => [
-                    'id' => 3,
-                    'username' => 'Ane',
-                    'photo_url' => 'https://example.com/storage/photos/ane.jpg',
-                ],
-                'owner' => [
-                    'id' => 8,
-                    'username' => 'Iker',
-                    'photo_url' => 'https://example.com/storage/photos/iker.jpg',
-                ],
-                'message' => 'Hola, me interesa tu libro. ¿Te parece bien el cambio?',
-                'counteroffer_made' => false,
-                'delivery_confirmed_by_me' => false,
-                'delivery_confirmed_by_other' => false,
-                'chat_read_only' => false,
-                'unread_messages' => 2,
-                'can_rate' => false,
-                'expires_at' => '2026-11-22T13:30:00Z',
-                'created_at' => '2026-11-15T10:00:00Z',
-                'updated_at' => '2026-11-15T10:00:00Z',
-            ],
-        ]);
+        Gate::authorize('participate', $offer);
+
+        $offer = $offers->confirmDelivery($offer, $request->user());
+
+        $offer->load(Offer::resourceRelations($request->user()));
+
+        return new OfferResource($offer);
     }
 }
