@@ -255,6 +255,38 @@ class OfferService
     }
 
     /**
+     * RN-15: $blocker has just blocked $other, so every open offer between the two, in either direction, is cancelled
+     * and its offered book is free again. Nothing tells $other it was a block: the card has no reason, and the
+     * notification only says the request was cancelled. Books first and then offers, as in lockOffer().
+     */
+    public function cancelOpenBetween(User $blocker, User $other): void
+    {
+        DB::transaction(function () use ($blocker, $other) {
+            $between = fn () => Offer::query()
+                ->withStatus(self::OPEN_STATUSES)
+                ->where(fn ($q) => $q
+                    ->where(fn ($mine) => $mine->sentBy($blocker)->receivedBy($other))
+                    ->orWhere(fn ($theirs) => $theirs->sentBy($other)->receivedBy($blocker)));
+
+            $bookIds = $between()->get(['book_requested_id', 'book_offered_id'])
+                ->flatMap(fn (Offer $offer) => [$offer->book_requested_id, $offer->book_offered_id])
+                ->filter()->unique();
+            Book::whereKey($bookIds)->orderBy('id')->lockForUpdate()->get();
+
+            $offers = $between()->with(['status', 'requester', 'requestedBook.user'])->orderBy('id')->lockForUpdate()->get();
+
+            foreach ($offers as $offer) {
+                $this->setStatus($offer, 'cancelled');
+                $this->releaseOfferedBook($offer);
+
+                $this->markReadBy($offer, $blocker, $offer->messages()->create(['type' => 'cancelled']));
+
+                $other->notify(new OfferCancelled($offer, $offer->isRequester($blocker) ? 'withdrawn' : 'closed'));
+            }
+        });
+    }
+
+    /**
      * Locks the offer's books (and $extraBookIds) in id order, and then the offer. The books are set as the
      * offer's relations, with their owners, so the checks and the notifications use what was just locked.
      *

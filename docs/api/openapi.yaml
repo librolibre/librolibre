@@ -773,6 +773,7 @@ paths:
     get:
       tags: [Blocks]
       summary: Mostrar una lista de los usuarios que han sido bloqueados por el usuario
+      description: Ordenados por nombre, sin paginar. No incluye las cuentas eliminadas.
       responses:
         '200':
           description: Usuarios bloqueados.
@@ -788,7 +789,12 @@ paths:
     post:
       tags: [Blocks]
       summary: Bloquear a un usuario
-      description: RF-32, RN-15. Cancela las solicitudes pendientes entre los dos.
+      description: |
+        RF-32, RN-15. Ninguno de los dos ve ya los libros del otro en el catálogo ni puede enviarle solicitudes ni
+        mensajes (`409 USER_BLOCKED`), y el bloqueado recibe `404` en mi perfil y en mis libros. Yo sigo viendo su
+        perfil, con `blocked_by_me: true`, para poder desbloquearlo.
+        Cancela las solicitudes abiertas (`pending` y `counteroffer`) entre los dos; las aceptadas siguen adelante.
+        Al bloqueado no se le dice que es por un bloqueo. `409 ALREADY_BLOCKED` si ya estaba bloqueado.
       requestBody:
         required: true
         content:
@@ -797,7 +803,7 @@ paths:
               type: object
               required: [user_id]
               properties:
-                user_id: { type: integer }
+                user_id: { type: integer, description: No puede ser yo mismo ni una cuenta eliminada. }
       responses:
         '204': { description: Usuario bloqueado. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -807,6 +813,9 @@ paths:
     delete:
       tags: [Blocks]
       summary: Desbloquear a un usuario
+      description: |
+        Sus libros vuelven a verse. Las solicitudes que se cancelaron al bloquearlo siguen canceladas.
+        `404` si no lo tenía bloqueado.
       parameters: [{ $ref: '#/components/parameters/UserId' }]
       responses:
         '204': { description: Usuario desbloqueado. }
@@ -1201,6 +1210,7 @@ components:
             - INVALID_STATUS            # transición de estado no permitida
             - CHAT_READ_ONLY            # RN-14
             - USER_BLOCKED              # RN-15
+            - ALREADY_BLOCKED           # ya lo tenía bloqueado
             - ALREADY_RATED             # RN-12
             - REPORT_NOT_ALLOWED        # RN-21
             - REPORT_ALREADY_OPEN       # RN-22
