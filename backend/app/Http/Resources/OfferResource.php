@@ -61,7 +61,12 @@ class OfferResource extends JsonResource
             // Con la misma regla que el chat (RN-14), para que el front desactive el campo de escribir - Laurence
             'chat_read_only' => in_array($this->status->code, ChatService::READ_ONLY_STATUSES, true),
             'unread_messages' => $unread,
-            'can_rate' => false,
+            // 'can_rate' => false,
+            // Solo en un intercambio completado y si aún no lo he valorado (RN-12) - Laurence
+            'can_rate' => $isParty && $this->status->code === 'completed' && ! $this->preloaded(
+                'rated_by_me',
+                fn () => $this->ratings()->where('user_rater_id', $viewer->id)->exists(),
+            ),
             /** Fecha de caducidad si sigue pendiente o en contraoferta (RN-10). */
             // 'expires_at' => in_array($this->status->code, self::EXPIRING_STATUSES, true)
             //     ? $this->created_at->copy()->addDays(3)
