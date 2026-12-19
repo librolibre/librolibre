@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\NotificationResource;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Str;
 
 /**
- * STUB: todos los métodos devuelven datos fijos. No hay lógica ni base de datos.
- * Los parámetros de ruta son escalares (no modelos) a propósito: con route model binding
- * Laravel iría a la base de datos y devolvería 404.
+ * My notifications (#67): the list, the unread count and marking them as read. They are created where things happen
+ * (OfferService, ChatService, BookService) and also go out live: see BroadcastNotification.
+ * Every query starts from the logged-in user, so nobody reaches someone else's.
  */
 #[Group('Notifications')]
 class NotificationController extends Controller
@@ -18,42 +22,24 @@ class NotificationController extends Controller
     /**
      * Mostrar lista de mis notificaciones
      *
-     * Ordenadas por fecha, las más recientes primero (CU-15).
+     * Ordenadas por fecha, las más recientes primero (CU-15), 20 por página. No marca nada como leído.
      */
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
         $request->validate([
+            /** `1`: solo las que no he leído. */
             'unread_only' => ['sometimes', 'boolean'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        return response()->json([
-            'data' => [
-                [
-                    'id' => '9b2f3c1e-6a4d-4f0b-8c1a-2d5e7f9a1b3c',
-                    'type' => 'offer_received',
-                    'text' => 'Ane quiere tu libro «Cien años de soledad».',
-                    'link' => [
-                        'resource' => 'offer',
-                        'id' => 1,
-                    ],
-                    'read_at' => '2026-11-15T10:00:00Z',
-                    'created_at' => '2026-11-15T10:00:00Z',
-                ],
-            ],
-            'links' => [
-                'first' => 'http://localhost:8000/api/notifications?page=1',
-                'last' => 'http://localhost:8000/api/notifications?page=5',
-                'prev' => 'http://localhost:8000/api/notifications?page=1',
-                'next' => 'http://localhost:8000/api/notifications?page=3',
-            ],
-            'meta' => [
-                'current_page' => 1,
-                'last_page' => 5,
-                'per_page' => 20,
-                'total' => 93,
-            ],
-        ]);
+        // notifications() already sorts by newest; the id keeps the pages stable when several share the same second
+        $notifications = $request->user()->notifications()
+            ->when($request->boolean('unread_only'), fn ($query) => $query->whereNull('read_at'))
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return NotificationResource::collection($notifications);
     }
 
     /**
@@ -61,27 +47,36 @@ class NotificationController extends Controller
      *
      * Para el contador del menú.
      */
-    public function unreadCount()
+    public function unreadCount(Request $request): JsonResponse
     {
         return response()->json([
-            'count' => 3,
+            'count' => $request->user()->unreadNotifications()->count(),
         ]);
     }
 
     /**
      * Marcar todas como leídas
      */
-    public function markAllAsRead()
+    public function markAllAsRead(Request $request): \Illuminate\Http\Response
     {
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+
         return response()->noContent();
     }
 
     /**
      * Marcar una notificación como leída
+     *
+     * Si ya estaba leída no cambia nada. `404` si no existe o es de otro usuario.
      */
     #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]
-    public function markAsRead(string $notification)
+    public function markAsRead(Request $request, string $notification): \Illuminate\Http\Response
     {
+        // The route only checks the characters, and PostgreSQL fails (500) with a malformed UUID
+        abort_unless(Str::isUuid($notification), 404, 'El recurso no existe o no es visible para el usuario.');
+
+        $request->user()->notifications()->findOrFail($notification)->markAsRead();
+
         return response()->noContent();
     }
 }
