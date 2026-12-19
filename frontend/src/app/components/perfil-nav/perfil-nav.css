@@ -19,6 +19,23 @@
   gap: 56px;
 }
 
+.subnav-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ececec;
+  overflow: hidden;
+  flex-shrink: 0;
+  margin-right: -24px; /* acerca la foto al primer enlace respecto al gap general */
+}
+
+.subnav-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .subnav-link {
   color: var(--gris);
   text-decoration: none;
