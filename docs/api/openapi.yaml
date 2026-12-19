@@ -34,6 +34,10 @@ info:
         Para cualquier otro, también un administrador, devuelve `403`.
       - Si Reverb no está disponible, el mensaje se guarda igual y `GET /offers/{offer}/messages` lo devuelve.
         El front puede volver a pedir la primera página cada pocos segundos (polling) mientras no haya conexión.
+    - Notificaciones en tiempo real: cada notificación nueva se emite también por Reverb en el canal privado
+      `user.{id}` de su destinatario (evento `NotificationReceived`), con el mismo JSON que cada elemento de
+      `GET /notifications`. Solo puede suscribirse ese usuario. Si Reverb no está disponible, se guarda igual:
+      el front puede pedir `GET /notifications/unread-count` cada cierto tiempo.
 servers:
   - url: http://localhost:8000/api
     description: Local (php artisan serve)
@@ -713,9 +717,14 @@ paths:
     get:
       tags: [Notifications]
       summary: Mostrar lista de mis notificaciones
-      description: Ordenadas por fecha, las más recientes primero (CU-15).
+      description: |
+        Ordenadas por fecha, las más recientes primero (CU-15), 20 por página. No marca nada como leído.
+        Las nuevas llegan también en tiempo real (ver la introducción).
       parameters:
-        - { name: unread_only, in: query, schema: { type: boolean, default: false } }
+        - name: unread_only
+          in: query
+          description: "`1`: solo las que no he leído. Se envía como `1` o `0`."
+          schema: { type: integer, enum: [0, 1], default: 0 }
         - $ref: '#/components/parameters/Page'
       responses:
         '200':
@@ -724,6 +733,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PaginatedNotifications' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /notifications/unread-count:
     get:
       tags: [Notifications]
@@ -743,6 +753,7 @@ paths:
     post:
       tags: [Notifications]
       summary: Marcar una notificación como leída
+      description: Si ya estaba leída no cambia nada. `404` si no existe o es de otro usuario.
       parameters:
         - { name: notification, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
