@@ -1,5 +1,12 @@
 <nav class="subnav" aria-label="Navegación de perfil">
   <div class="subnav-contenedor">
+    @if (!esPropio()) {
+      <div class="subnav-avatar">
+        @if (usuario()?.photo_url) {
+          <img [src]="usuario()!.photo_url!" [alt]="usuario()!.username" />
+        }
+      </div>
+    }
     <a
       [routerLink]="base()"
       routerLinkActive="activo"
@@ -9,7 +16,7 @@
       {{ esPropio() ? 'Perfil' : 'Información' }}
     </a>
     <a [routerLink]="base() + '/catalogo'" routerLinkActive="activo" class="subnav-link">
-      {{ esPropio() ? 'Tu catálogo' : 'Libros' }}
+      {{ esPropio() ? 'Tu catálogo' : 'Su catálogo' }}
     </a>
     @if (esPropio()) {
       <a routerLink="/perfil/ofertas" routerLinkActive="activo" class="subnav-link">Ofertas</a>
