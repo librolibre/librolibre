@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\RatingController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\ReportReasonController;
 use App\Http\Controllers\Api\SuggestionController;
 use App\Http\Controllers\Api\UserBookController;
 use App\Http\Controllers\Api\UserController;
@@ -36,6 +37,7 @@ Route::pattern('notification', '[0-9a-fA-F-]{36}');
 Route::get('/health', fn () => ['status' => 'ok']);
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/languages', [LanguageController::class, 'index'])->name('languages.index');
+Route::get('/report-reasons', [ReportReasonController::class, 'index'])->name('report-reasons.index');
 // Echo's settings for the chat in real time (POST /broadcasting/auth comes from withBroadcasting in bootstrap/app.php)
 Route::get('/broadcasting/config', BroadcastingConfigController::class)->name('broadcasting.config');
 

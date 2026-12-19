@@ -819,9 +819,12 @@ paths:
       tags: [Reports]
       summary: Denunciar a un usuario
       description: |
-        RF-36, CU-17. Las denuncias se hacen sobre un usuario (no sobre libros, ni sobre intercambios). `offer_id` es opcional:
-        indica desde qué solicitud o chat se ha denunciado, como contexto para el administrador.
-        Reglas: RN-21 (ni uno mismo ni un administrador), RN-22 (una abierta por persona).
+        RF-36, CU-17. Las denuncias son siempre sobre un usuario (no sobre libros ni mensajes). `offer_id` es opcional:
+        indica desde qué solicitud o chat se ha denunciado, y mientras la denuncia siga abierta un administrador puede
+        leer ese chat para resolverla. El denunciado no recibe ningún aviso (RN-23).
+        - `409 REPORT_NOT_ALLOWED` al denunciarse a uno mismo o a un administrador (RN-21).
+        - `409 REPORT_ALREADY_OPEN` si ya tengo una denuncia abierta contra esa persona (RN-22). Cuando se resuelve,
+          se puede volver a denunciar.
       requestBody:
         required: true
         content:
@@ -839,6 +842,30 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /report-reasons:
+    get:
+      tags: [Reports]
+      summary: Mostrar los motivos de denuncia
+      description: Para el formulario de denuncia, en el orden en que se muestran. Público, sin token.
+      security:
+        - {}
+      responses:
+        '200':
+          description: Motivos.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { $ref: '#/components/schemas/ReportReason' }
+                        name: { type: string, example: Acoso o insultos }
+                        requires_description: { type: boolean, description: "`true`: la denuncia necesita `description`." }
 
   # ------------------------------------------------------------------ Admin
   /admin/users:
@@ -1575,15 +1602,15 @@ components:
       type: object
       required: [reported_user_id, reason]
       properties:
-        reported_user_id: { type: integer }
+        reported_user_id: { type: integer, description: No puede ser una cuenta eliminada. }
         reason: { $ref: '#/components/schemas/ReportReason' }
         description:
           type: [string, 'null']
-          maxLength: 1000
+          maxLength: 500
           description: Obligatoria si el motivo es `other`.
         offer_id:
           type: [integer, 'null']
-          description: Solicitud o chat desde el que se denuncia (contexto opcional).
+          description: Solicitud o chat desde el que se denuncia (contexto opcional). Tiene que ser una solicitud entre los dos.
     OwnReport:
       type: object
       description: Lo que ve el denunciante.
