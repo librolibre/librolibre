@@ -692,7 +692,11 @@ paths:
     post:
       tags: [Ratings]
       summary: Valorar a la otra parte
-      description: Solo en solicitudes `completed`, una vez por parte (RN-12). Se publica cuando hagan la valoración las dos (RN-13).
+      description: |
+        Solo en solicitudes `completed` (si no, `409 INVALID_STATUS`) y una vez por parte (`409 ALREADY_RATED`, RN-12).
+        No se publica hasta que valoran las dos (RN-13): la segunda valoración publica las dos a la vez
+        (`is_published: true`) y cada parte recibe una notificación `rating_published`. No se puede cambiar.
+        Cualquiera que no sea parte recibe `404`, y un administrador `403`.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       requestBody:
         required: true
@@ -1544,7 +1548,7 @@ components:
         delivery_confirmed_by_other: { type: [boolean, 'null'], description: null para un administrador que no es parte. }
         chat_read_only: { type: boolean }
         unread_messages: { type: [integer, 'null'], description: null para un administrador que no es parte. }
-        can_rate: { type: boolean }
+        can_rate: { type: boolean, description: "`true` si está `completed`, soy parte y aún no la he valorado (RN-12)." }
         expires_at:
           type: [string, 'null']
           format: date-time
