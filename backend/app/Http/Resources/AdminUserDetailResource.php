@@ -35,6 +35,7 @@ class AdminUserDetailResource extends JsonResource
             'username' => $this->username,
             /**
              * @var string|null
+             *
              * @example https://example.com/storage/profile-photos/foto.jpg
              */
             'photo_url' => $photoUrl($this->photo_path),
@@ -42,11 +43,13 @@ class AdminUserDetailResource extends JsonResource
             'email' => $this->email,
             /**
              * Estado de la cuenta.
+             *
              * @var 'active'|'suspended'|'deleted'
              */
             'status' => $this->status,
             /**
              * Corresponde a `profiles.code`.
+             *
              * @var 'user'|'admin'
              */
             'role' => $this->profile->code,
@@ -64,40 +67,8 @@ class AdminUserDetailResource extends JsonResource
             /** Libros del usuario, en cualquier estado, del más reciente al más antiguo. */
             'books' => BookResource::collection($this->whenLoaded('books')),
 
-            /** Ofertas en las que participa el usuario. */
-            /*
-            'offers' => $this->whenLoaded('offers', fn () => $this->offers->map(fn ($offer) => [
-                'id' => $offer->id,
-                'type' => $offer->type,
-                'status' => $offer->status,
-                'requested_book' => $offer->requestedBook
-                    ? $this->transformBook($offer->requestedBook, $photosDisk, $request)
-                    : null,
-                'offered_book' => $offer->offeredBook
-                    ? $this->transformBook($offer->offeredBook, $photosDisk, $request)
-                    : null,
-                'requester' => $offer->requester ? [
-                    'id' => $offer->requester->id,
-                    'username' => $offer->requester->username,
-                    'photo_url' => $photoUrl($offer->requester->photo_path),
-                ] : null,
-                'owner' => $offer->owner ? [
-                    'id' => $offer->owner->id,
-                    'username' => $offer->owner->username,
-                    'photo_url' => $photoUrl($offer->owner->photo_path),
-                ] : null,
-                'message' => $offer->message,
-                'counteroffer_made' => (bool) ($offer->counteroffer_made ?? false),
-                'delivery_confirmed_by_me' => (bool) ($offer->delivery_confirmed_by_me ?? false),
-                'delivery_confirmed_by_other' => (bool) ($offer->delivery_confirmed_by_other ?? false),
-                'chat_read_only' => (bool) ($offer->chat_read_only ?? false),
-                'unread_messages' => (int) ($offer->unread_messages ?? 0),
-                'can_rate' => (bool) ($offer->can_rate ?? false),
-                'expires_at' => $offer->expires_at,
-                'created_at' => $offer->created_at,
-                'updated_at' => $offer->updated_at,
-            ])->values()),
-            */
+            /** Sus solicitudes: las que ha hecho y las que ha recibido sobre sus libros, de la más reciente a la más antigua. */
+            'offers' => OfferResource::collection($this->whenLoaded('exchanges')),
 
             /** Valoraciones recibidas por el usuario. */
             'ratings' => $this->whenLoaded('ratingsReceived', fn () => $this->ratingsReceived->map(fn ($rating) => [
@@ -126,36 +97,8 @@ class AdminUserDetailResource extends JsonResource
                 'created_at' => $action->created_at,
             ])->values()),
 
-            /** Denuncias recibidas por el usuario. */
-            /*
-            'reports_received' => $this->whenLoaded('reportsReceived', fn () => $this->reportsReceived->map(fn ($report) => [
-                'id' => $report->id,
-                'reporter' => $report->reporter ? [
-                    'id' => $report->reporter->id,
-                    'username' => $report->reporter->username,
-                    'photo_url' => $photoUrl($report->reporter->photo_path),
-                ] : null,
-                'reported_user' => $report->reportedUser
-                    ? new AdminUserResource($report->reportedUser)
-                    : null,
-                'reason' => $report->reason,
-                'description' => $report->description,
-                'offer_id' => $report->offer_id,
-                'status' => $report->status,
-                'resolution' => $report->resolution ? [
-                    'admin' => $report->resolution->admin ? [
-                        'id' => $report->resolution->admin->id,
-                        'username' => $report->resolution->admin->username,
-                        'photo_url' => $photoUrl($report->resolution->admin->photo_path),
-                    ] : null,
-                    'reason' => $report->resolution->reason,
-                    'strike_added' => (bool) ($report->resolution->strike_added ?? false),
-                    'resolved_at' => $report->resolution->resolved_at,
-                ] : null,
-                'created_at' => $report->created_at,
-            ])->values()),
-            */
-
+            /** Denuncias contra el usuario (no las que ha hecho), de la más reciente a la más antigua. */
+            'reports_received' => AdminReportResource::collection($this->whenLoaded('reportsReceived')),
         ];
     }
 }
