@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { BusquedaService } from '../../core/busqueda.service';
 
 @Component({
   imports: [RouterLink],
@@ -10,6 +11,7 @@ import { AuthService } from '../../core/auth.service';
 })
 export class HeaderComponent implements OnInit {
   protected readonly auth = inject(AuthService);
+  private readonly busqueda = inject(BusquedaService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -31,10 +33,22 @@ export class HeaderComponent implements OnInit {
     event.preventDefault();
     const q = this.terminoBusqueda().trim();
 
-    this.router.navigate(['/catalogo'], {
+    const destino = this.router.createUrlTree(['/catalogo'], {
       queryParams: { q: q || null },
       queryParamsHandling: 'merge',
     });
+
+    // Si la URL no cambia, el catálogo no recarga: no se muestra el spinner
+    if (this.router.serializeUrl(destino) === this.router.url) return;
+
+    // El catálogo apaga el spinner cuando llegan los resultados
+    this.busqueda.buscando.set(true);
+    this.router.navigateByUrl(destino).then(
+      (navegado) => {
+        if (!navegado) this.busqueda.buscando.set(false);
+      },
+      () => this.busqueda.buscando.set(false),
+    );
   }
 
   protected toggleMenu(): void {

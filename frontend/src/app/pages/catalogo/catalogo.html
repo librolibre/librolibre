@@ -154,7 +154,14 @@
       </p>
     </header>
 
-    @if (cargando()) {
+    <div class="zona-resultados">
+    <!-- Spinner de la búsqueda superior: tapa los resultados y se desvanece al terminar -->
+    <div class="capa-carga" [class.visible]="busquedaService.buscando()">
+      <!-- Siempre en el DOM para que se desvanezca junto con la capa -->
+      <app-spinner [size]="44" color="#5b7f55" label="Buscando libros" />
+    </div>
+
+    @if (cargando() && !busquedaService.buscando()) {
       <div class="grid-libros" aria-hidden="true">
         @for (item of skeletons; track item) {
           <div class="skeleton-tarjeta">
@@ -166,7 +173,7 @@
           </div>
         }
       </div>
-    } @else {
+    } @else if (!cargando()) {
       <div class="grid-libros">
         @for (libro of libros(); track libro.id) {
           <app-libro-card [libro]="libro" />
@@ -210,6 +217,7 @@
         </nav>
       }
     }
+    </div>
   </main>
 </div>
 
