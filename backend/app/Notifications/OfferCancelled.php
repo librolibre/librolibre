@@ -11,13 +11,14 @@ use Illuminate\Notifications\Notification;
  * - withdrawn: the requester cancelled their pending request (#65); to the owner.
  * - book_reserved: the book offered in it was just reserved in another exchange (RN-07, #57); to the owner.
  * - expired: nobody answered in 3 days (RN-10, #57); to both parties.
+ * - closed: the owner blocked the requester (RN-15, #73); to the requester, without saying why.
  */
 class OfferCancelled extends Notification
 {
     use Queueable;
 
     /**
-     * @param  'withdrawn'|'book_reserved'|'expired'  $reason
+     * @param  'withdrawn'|'book_reserved'|'expired'|'closed'  $reason
      */
     public function __construct(
         private readonly Offer $offer,
@@ -48,6 +49,7 @@ class OfferCancelled extends Notification
             'expired' => $notifiable->getKey() === $this->offer->requester_id
                 ? 'Tu solicitud de «'.$requestedBook.'» ha caducado: pasaron '.Offer::EXPIRY_DAYS.' días sin respuesta.'
                 : 'La solicitud de '.$requester.' por «'.$requestedBook.'» ha caducado: pasaron '.Offer::EXPIRY_DAYS.' días sin respuesta.',
+            'closed' => 'Tu solicitud de «'.$requestedBook.'» se ha cancelado.',
             default => $requester.' ha cancelado su solicitud de «'.$requestedBook.'».',
         };
 
