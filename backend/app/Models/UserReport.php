@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'reported_user_id',
     'offer_id',
     'reason_id',
-    'description'
-    ])]
+    'description',
+])]
 class UserReport extends Model
 {
     /** @use HasFactory<UserReportFactory> */
@@ -37,6 +37,21 @@ class UserReport extends Model
         return [
             'strike_added' => 'boolean',
             'resolved_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Everything AdminReportResource shows, so a page of reports is a fixed number of queries.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function adminRelations(): array
+    {
+        return [
+            'reporter',
+            'resolver',
+            'reason',
+            'reported' => fn ($user) => $user->with('profile')->withCount('books')->withAvg('ratingsReceived', 'score'),
         ];
     }
 
