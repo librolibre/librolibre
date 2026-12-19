@@ -4,9 +4,9 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -31,6 +31,9 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    /** With this many strikes the account is suspended (RN-26). */
+    public const MAX_STRIKES = 3;
 
     /**
      * Get the attributes that should be cast.
@@ -98,6 +101,13 @@ class User extends Authenticatable
     public function publishedRatingsReceived(): HasMany
     {
         return $this->ratingsReceived()->published();
+    }
+
+    // Reports other users have made about this user (not the ones they made)
+    /** @return HasMany<UserReport, $this> */
+    public function reportsReceived(): HasMany
+    {
+        return $this->hasMany(UserReport::class, 'reported_user_id');
     }
 
     // Actions this admin has taken in the admin panel (admin_actions.admin_id)

@@ -1018,7 +1018,7 @@ paths:
     get:
       tags: [Admin]
       summary: Mostrar lista de denuncias
-      description: RF-37, CU-20. Por defecto, las abiertas.
+      description: RF-37, CU-20. De la más reciente a la más antigua, 20 por página. Por defecto, las abiertas.
       parameters:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/ReportStatus' } }
         - { name: reason, in: query, schema: { $ref: '#/components/schemas/ReportReason' } }
@@ -1032,10 +1032,14 @@ paths:
               schema: { $ref: '#/components/schemas/PaginatedReports' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /admin/reports/{report}:
     get:
       tags: [Admin]
       summary: Ver una denuncia
+      description: |
+        Con `reported_user_history`: las demás denuncias contra la misma persona. Si tiene `offer_id` y sigue abierta,
+        se puede leer el chat con `GET /offers/{offer}/messages`.
       parameters: [{ $ref: '#/components/parameters/ReportId' }]
       responses:
         '200': { $ref: '#/components/responses/ReportOk' }
@@ -1048,26 +1052,34 @@ paths:
       summary: Marcar una denuncia como válida
       description: |
         RF-39 a RF-41. Suma un strike al denunciado, salvo que ese denunciante ya le hubiera sumado
-        uno (RN-25). Con tres strikes, la cuenta se suspende automáticamente (RN-26).
-        Notifica al denunciado y al denunciante (RN-27).
+        uno (RN-25). Con tres strikes, la cuenta se suspende automáticamente y sus intercambios en curso se
+        cancelan (RN-26).
+        El denunciado recibe `strike_received` con el `reason` tal cual: no debe decir quién le denunció (RN-23).
+        El denunciante recibe `report_resolved`, sin la decisión (RN-27).
+        `409 INVALID_STATUS` si ya estaba resuelta: las dos decisiones son definitivas (RN-24).
       parameters: [{ $ref: '#/components/parameters/ReportId' }]
       requestBody: { $ref: '#/components/requestBodies/Reason' }
       responses:
         '200': { $ref: '#/components/responses/ReportOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
   /admin/reports/{report}/dismiss:
     post:
       tags: [Admin]
       summary: Descartar una denuncia
+      description: |
+        No suma strikes, y el denunciado no recibe ningún aviso. El denunciante recibe `report_resolved`, sin la
+        decisión (RN-27). `409 INVALID_STATUS` si ya estaba resuelta (RN-24).
       parameters: [{ $ref: '#/components/parameters/ReportId' }]
       requestBody: { $ref: '#/components/requestBodies/Reason' }
       responses:
         '200': { $ref: '#/components/responses/ReportOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BusinessRuleViolation' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
@@ -1682,9 +1694,20 @@ components:
               properties:
                 admin: { $ref: '#/components/schemas/UserSummary' }
                 reason: { type: string }
-                strike_added: { type: boolean, description: false si ese denunciante ya había sumado un strike (RN-25). }
+                strike_added: { type: boolean, description: 'false si se descartó, o si ese denunciante ya había sumado un strike (RN-25).' }
                 resolved_at: { type: string, format: date-time }
         created_at: { type: string, format: date-time }
+        reported_user_history:
+          type: array
+          description: Solo en el detalle (y al resolverla). Las demás denuncias contra la misma persona, de la más reciente a la más antigua.
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              reason: { $ref: '#/components/schemas/ReportReason' }
+              status: { $ref: '#/components/schemas/ReportStatus' }
+              strike_added: { type: boolean }
+              created_at: { type: string, format: date-time }
 
     # ---------------------------------------------------------------- pagination
     PaginationMeta:

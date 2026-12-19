@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\AdminAction;
 use App\Models\Block;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -71,18 +72,31 @@ class AccountService
         }
 
         DB::transaction(function () use ($user, $admin, $reason) {
-            $this->offers->cancelOngoing($user);
-
-            $user->status = 'suspended';
-            $user->save();
-
-            $this->revokeTokens($user);
+            $this->closeAccess($user);
 
             $admin->adminActions()->create([
                 'action' => 'suspend_user',
                 'target_type' => 'user',
                 'target_id' => $user->id,
                 'reason' => $reason,
+            ]);
+        });
+    }
+
+    /**
+     * RN-26: the third strike suspends the account by itself, with the same effects as suspend(). Nobody did it, so the
+     * row in admin_actions has no admin. Called by ReportService, inside its transaction.
+     */
+    public function suspendAutomatically(User $user): void
+    {
+        DB::transaction(function () use ($user) {
+            $this->closeAccess($user);
+
+            AdminAction::create([
+                'action' => 'auto_suspend',
+                'target_type' => 'user',
+                'target_id' => $user->id,
+                'reason' => User::MAX_STRIKES.' strikes por denuncias válidas.',
             ]);
         });
     }
@@ -157,6 +171,17 @@ class AccountService
     {
         $user->blockedUsers()->detach();
         Block::where('user_blocked_id', $user->id)->delete();
+    }
+
+    /** What suspending does to the account, whoever decides it (RN-17). */
+    private function closeAccess(User $user): void
+    {
+        $this->offers->cancelOngoing($user);
+
+        $user->status = 'suspended';
+        $user->save();
+
+        $this->revokeTokens($user);
     }
 
     /** Deletes all the user's tokens, not only the current one (logout only deletes that one). */
