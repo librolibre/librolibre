@@ -18,13 +18,13 @@ use Illuminate\Support\Facades\DB;
  * A book's lifecycle: publish it (#39), edit, pause, resume and withdraw it (#45), and an admin hides
  * and restores it (#53).
  * Every status rule lives here, so the controllers only authorise (BookPolicy) and answer.
- * Sprint 4 adds here what offers need (for example, cancelling the pending offers of a withdrawn book).
+ * Hiding or withdrawing a book also cancels the ongoing exchanges it is in (RN-18, #182); pausing it doesn't.
  *
  *     available ──pause──▶ paused ──resume──▶ available
  *     any but reserved, delivered, withdrawn ──withdraw──▶ withdrawn (final: the row stays)
  *     available, locked, paused, reserved (confirmed) ──hide──▶ hidden ──restore──▶ available   (admin)
  *
- * Laravel injects it into the controllers by type-hint (no constructor needed).
+ * Laravel injects it into the controllers by type-hint.
  */
 class BookService
 {
@@ -39,6 +39,10 @@ class BookService
 
     /** What CatalogBookResource needs (the Book shape of the contract). */
     private const RELATIONS = ['categories', 'defects', 'language', 'bindingType', 'condition', 'photos', 'user.languages'];
+
+    public function __construct(
+        private readonly OfferService $offers,
+    ) {}
 
     /**
      * Publishes a book (#39). It starts as available (the database default).
@@ -113,6 +117,7 @@ class BookService
 
     /**
      * Withdraws a book (DELETE /books/{book}). The row is NOT deleted: offers and chats point to it.
+     * The open requests it is in are cancelled.
      *
      * @throws BusinessRuleException BOOK_RESERVED when it is promised in an accepted trade,
      *                               INVALID_STATUS when it is already withdrawn or delivered
@@ -127,7 +132,7 @@ class BookService
             if (in_array($status, self::FINAL_STATUSES, true)) {
                 throw new BusinessRuleException('INVALID_STATUS', 'Este libro ya está retirado o entregado.');
             }
-        });
+        }, fn () => $this->offers->cancelOngoing($book->user, $book));
     }
 
     /**
@@ -157,8 +162,7 @@ class BookService
                 }
             },
             function () use ($book, $admin, $reason): void {
-                // Sprint 4 (#55 onwards): cancel the book's ongoing offers here, and the accepted exchange
-                // of a reserved book, notifying the other side (RN-18)
+                $this->offers->cancelOngoing($book->user, $book);
                 $this->recordAdminAction($admin, 'hide_book', $book, $reason);
                 $book->user->notify(new BookHidden($book, $reason));
             },
@@ -202,7 +206,9 @@ class BookService
     private function changeStatus(Book $book, string $newStatus, callable $check, ?callable $after = null): void
     {
         DB::transaction(function () use ($book, $newStatus, $check, $after) {
-            $check(Book::whereKey($book->id)->lockForUpdate()->value('status'));
+            $this->offers->lockBookAndItsOffers($book);
+
+            $check(Book::whereKey($book->id)->value('status'));
 
             $book->forceFill(['status' => $newStatus])->save();
 

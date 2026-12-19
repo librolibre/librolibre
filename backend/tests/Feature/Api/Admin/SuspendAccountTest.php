@@ -10,13 +10,13 @@ use Tests\TestCase;
  * POST /admin/users/{user}/suspend and /reactivate (#36, RN-17, RN-19, CU-18).
  * Both need an admin token (User::factory()->admin()) and a reason.
  *
- * Already covered elsewhere: a suspended user who logs in again is sent to /?error=suspended (GoogleLoginTest).
+ * Already covered elsewhere: a suspended user who logs in again is sent to /?error=suspended (GoogleLoginTest), and
+ * their ongoing exchanges are cancelled (RN-17, UnavailableExchangesTest).
  *
  * Still to add in Sprint 3 (when books can be hidden by an admin):
  * - suspending moves the user's visible books to hidden
  * - reactivating makes available again only the books hidden by the suspension (CU-18, 5a)
  * Still to add in Sprint 4 (when offers, reports and notifications exist):
- * - suspending cancels the user's ongoing offers and notifies the other side (RN-17)
  * - suspending and reactivating notify the affected users
  * - reactivating keeps the history of reports and strikes (RN-26)
  */

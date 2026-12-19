@@ -16,6 +16,8 @@ use App\Notifications\OfferAccepted;
 use App\Notifications\OfferCancelled;
 use App\Notifications\OfferReceived;
 use App\Notifications\OfferRejected;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -332,14 +334,7 @@ class OfferService
                     ->where(fn ($mine) => $mine->sentBy($blocker)->receivedBy($other))
                     ->orWhere(fn ($theirs) => $theirs->sentBy($other)->receivedBy($blocker)));
 
-            $bookIds = $between()->get(['book_requested_id', 'book_offered_id'])
-                ->flatMap(fn (Offer $offer) => [$offer->book_requested_id, $offer->book_offered_id])
-                ->filter()->unique();
-            Book::whereKey($bookIds)->orderBy('id')->lockForUpdate()->get();
-
-            $offers = $between()->with(['status', 'requester', 'requestedBook.user'])->orderBy('id')->lockForUpdate()->get();
-
-            foreach ($offers as $offer) {
+            foreach ($this->lockAll($between) as $offer) {
                 $this->setStatus($offer, 'cancelled');
                 $this->releaseOfferedBook($offer);
 
@@ -348,6 +343,87 @@ class OfferService
                 $other->notify(new OfferCancelled($offer, $offer->isRequester($blocker) ? 'withdrawn' : 'closed'));
             }
         });
+    }
+
+    /**
+     * $user is gone (suspended or deleted, RN-16 and RN-17), or only their $book is (hidden or withdrawn, RN-18): every
+     * ongoing offer it was in is cancelled, the other party's book is free again, and they are told it is no longer
+     * available, not why. $user isn't notified here: whoever calls this already tells them, or they did it themselves.
+     *
+     * An accepted exchange where someone has confirmed the delivery is left alone: the books have changed hands, so
+     * cancelling would publish a book its owner no longer has. RN-11 completes it (completeOverdue).
+     */
+    public function cancelOngoing(User $user, ?Book $book = null): void
+    {
+        DB::transaction(function () use ($user, $book) {
+            foreach ($this->lockAll(fn () => $this->ongoing($user, $book)) as $offer) {
+                $this->setStatus($offer, 'cancelled');
+                $this->releaseOfferedBook($offer);
+                $this->moveReservedBooks($offer, 'available');
+
+                $offer->messages()->create(['type' => 'cancelled', 'payload' => ['reason' => 'unavailable']]);
+
+                $this->otherParty($offer, $user)->notify(new OfferCancelled($offer, 'unavailable'));
+            }
+        });
+    }
+
+    /**
+     * Locks $book and every other book in its ongoing offers, in id order like any other operation on offers. For
+     * BookService, which checks and changes the book before cancelling them: locking it alone first could deadlock
+     * with someone accepting one of those offers.
+     */
+    public function lockBookAndItsOffers(Book $book): void
+    {
+        $this->lockBooks([$book->id, ...$this->bookIds($this->ongoing($book->user, $book)->get())]);
+    }
+
+    /**
+     * The offers $user (or only $book, one of theirs) is in that can still be cancelled.
+     *
+     * @return Builder<Offer>
+     */
+    private function ongoing(User $user, ?Book $book = null): Builder
+    {
+        return Offer::query()
+            ->involving($user)
+            ->where(fn ($q) => $q
+                ->withStatus(self::OPEN_STATUSES)
+                ->orWhere(fn ($accepted) => $accepted
+                    ->withStatus(['accepted'])
+                    ->whereNull('requester_confirmed_at')
+                    ->whereNull('owner_confirmed_at')))
+            ->when($book !== null, fn ($q) => $q
+                ->where(fn ($either) => $either->where('book_requested_id', $book->id)->orWhere('book_offered_id', $book->id)));
+    }
+
+    /**
+     * The offers of a query, locked: first their books and then the offers, both in id order, as in lockOffer().
+     * The query runs again after locking the books, so it only returns the ones that still match.
+     *
+     * @param  callable(): Builder<Offer>  $query
+     * @return Collection<int, Offer>
+     */
+    private function lockAll(callable $query): Collection
+    {
+        $this->lockBooks($this->bookIds($query()->get()));
+
+        return $query()->with(['status', 'requester', 'requestedBook.user', 'offeredBook'])->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /** @param  list<int>  $ids */
+    private function lockBooks(array $ids): void
+    {
+        Book::whereKey(array_unique($ids))->orderBy('id')->lockForUpdate()->get('id');
+    }
+
+    /**
+     * @param  Collection<int, Offer>  $offers
+     * @return list<int>
+     */
+    private function bookIds(Collection $offers): array
+    {
+        return array_values($offers->flatMap(fn (Offer $offer) => [$offer->book_requested_id, $offer->book_offered_id])->filter()->all());
     }
 
     /**

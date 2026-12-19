@@ -12,6 +12,7 @@ use Illuminate\Notifications\Notification;
  * - book_reserved: the book offered in it was just reserved in another exchange (RN-07, #57); to the owner.
  * - expired: nobody answered in 3 days (RN-10, #57); to both parties.
  * - exchange: one of the parties cancelled the accepted exchange (#63); to the other one.
+ * - unavailable: the other party's account or book is gone (RN-16 to RN-18, #182), without saying why.
  * - closed: the owner blocked the requester (RN-15, #73); to the requester, without saying why.
  */
 class OfferCancelled extends Notification
@@ -19,7 +20,7 @@ class OfferCancelled extends Notification
     use Queueable;
 
     /**
-     * @param  'withdrawn'|'book_reserved'|'expired'|'exchange'|'closed'  $reason
+     * @param  'withdrawn'|'book_reserved'|'expired'|'exchange'|'unavailable'|'closed'  $reason
      */
     public function __construct(
         private readonly Offer $offer,
@@ -52,6 +53,7 @@ class OfferCancelled extends Notification
                 : 'La solicitud de '.$requester.' por «'.$requestedBook.'» ha caducado: pasaron '.Offer::EXPIRY_DAYS.' días sin respuesta.',
             'exchange' => ($notifiable->getKey() === $this->offer->requester_id ? $this->offer->requestedBook->user->username : $requester)
                 .' ha cancelado el intercambio de «'.$requestedBook.'».',
+            'unavailable' => $this->unavailableText($notifiable->getKey() === $this->offer->requester_id),
             'closed' => 'Tu solicitud de «'.$requestedBook.'» se ha cancelado.',
             default => $requester.' ha cancelado su solicitud de «'.$requestedBook.'».',
         };
@@ -61,5 +63,15 @@ class OfferCancelled extends Notification
             'text' => $text,
             'link' => ['resource' => 'offer', 'id' => $this->offer->id],
         ];
+    }
+
+    /** The book they were going to receive is the one that is gone. The owner of a donation wasn't receiving any. */
+    private function unavailableText(bool $toRequester): string
+    {
+        $gone = $toRequester ? $this->offer->requestedBook : $this->offer->offeredBook;
+
+        return $gone === null
+            ? 'La solicitud de «'.$this->offer->requestedBook->title.'» se ha cancelado.'
+            : '«'.$gone->title.'» ya no está disponible, así que la solicitud se ha cancelado.';
     }
 }

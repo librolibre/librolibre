@@ -10,11 +10,15 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * An account's lifecycle: delete it now (#29); suspend and reactivate it later (#36).
- * The steps they share (revoking tokens, later cancelling offers) live here once, as private methods.
- * Laravel injects it into the controllers by type-hint (no constructor needed).
+ * The steps they share live here once, as private methods; cancelling their exchanges is OfferService's (#182).
+ * Laravel injects it into the controllers by type-hint.
  */
 class AccountService
 {
+    public function __construct(
+        private readonly OfferService $offers,
+    ) {}
+
     /**
      * Anonymises the account instead of removing the row, because other users' exchanges,
      * messages and ratings still point to it (#29, RN-16).
@@ -24,8 +28,9 @@ class AccountService
         // 1. Remember the photo path before anything changes (anonymise() clears it)
         $photoPath = $user->photo_path;
 
-        // 2. Inside DB::transaction: anonymise, withdraw books, remove blocks, revoke tokens
+        // 2. Inside DB::transaction: cancel their exchanges, anonymise, withdraw books, remove blocks, revoke tokens
         DB::transaction(function () use ($user) {
+            $this->offers->cancelOngoing($user);
             $this->anonymise($user);
             $this->withdrawBooks($user);
             $this->removeBlocks($user);
@@ -41,7 +46,8 @@ class AccountService
     }
 
     /**
-     * Suspends the account (#36, RN-17): the user can no longer log in or use the API.
+     * Suspends the account (#36, RN-17): the user can no longer log in or use the API, and their ongoing
+     * exchanges are cancelled. Their books disappear while they are suspended (only active owners' are shown).
      * The admin and the reason are recorded in admin_actions.
      *
      * @param  User  $user  the user being suspended (from the URL)
@@ -65,6 +71,8 @@ class AccountService
         }
 
         DB::transaction(function () use ($user, $admin, $reason) {
+            $this->offers->cancelOngoing($user);
+
             $user->status = 'suspended';
             $user->save();
 

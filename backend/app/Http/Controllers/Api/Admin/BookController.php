@@ -64,8 +64,8 @@ class BookController extends Controller
      * Se registra en `admin_actions` y se avisa al propietario con el motivo (notificación `book_hidden`).
      * Se puede ocultar un libro `available`, `locked` o `paused`; uno ya oculto, retirado o entregado da
      * `409` con `code: INVALID_STATUS`. Si el libro está reservado, hay que enviar `confirm_cancellation: true`
-     * (CU-19, 4b); si no, responde `409` con `code: BOOK_RESERVED`. Cancelar sus solicitudes en curso llega con
-     * las solicitudes (Sprint 4).
+     * (CU-19, 4b); si no, responde `409` con `code: BOOK_RESERVED`. Cancela sus solicitudes en curso
+     * y avisa a la otra parte, sin el motivo.
      */
     #[Response(status: 403, description: 'El usuario no tiene permiso para esta acción.', type: 'array{message: string}')]
     #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]

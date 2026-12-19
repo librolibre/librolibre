@@ -18,9 +18,7 @@ use Tests\TestCase;
  * Each action leaves a row in admin_actions and a notification for the owner (Laravel's notifications table).
  * A change that isn't allowed is 409 (BusinessRuleError): BOOK_RESERVED without confirmation, INVALID_STATUS otherwise.
  *
- * Still to add in Sprint 4 (when offers can be made and accepted, #55 onwards):
- * - hiding cancels the book's ongoing offers and notifies the other side (RN-18)
- * - hiding a reserved book with confirm_cancellation cancels the accepted exchange
+ * Hiding also cancels the exchanges the book is in (RN-18): see UnavailableExchangesTest.
  */
 class AdminHideBookTest extends TestCase
 {
@@ -208,7 +206,7 @@ class AdminHideBookTest extends TestCase
     {
         return [
             'available' => ['available'],
-            // Offered in another trade: it can be hidden (Sprint 4 cancels those offers)
+            // Offered in another trade: it can be hidden (and those offers are cancelled)
             'locked' => ['locked'],
             // Paused by the owner: still reachable by a direct link, so it can be hidden too
             'paused' => ['paused'],
