@@ -143,6 +143,17 @@ class Offer extends Model
         ]);
     }
 
+    /**
+     * Adds rated_by_me: whether the viewer has already rated this exchange (RN-12). Read by OfferResource (can_rate)
+     * instead of one query per offer.
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeWithRatedByMe(Builder $query, User $viewer): void
+    {
+        $query->withExists(['ratings as rated_by_me' => fn (Builder $ratings) => $ratings->where('user_rater_id', $viewer->id)]);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function requester(): BelongsTo
     {

@@ -56,6 +56,7 @@ class OfferController extends Controller
             ->when($filters['book_id'] ?? null, fn (Builder $q, int|string $bookId) => $q->where('book_requested_id', $bookId))
             ->withResourceRelations($viewer)
             ->withUnreadCount($viewer)
+            ->withRatedByMe($viewer)
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->paginate(20)
