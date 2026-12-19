@@ -1,20 +1,23 @@
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { LibroCard } from '../../components/libro-card/libro-card';
+import { Spinner } from '../../components/spinner/spinner';
+import { BusquedaService } from '../../core/busqueda.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CatalogBook, CatalogOption, Category, Language } from '../../core/models';
 import { Libro } from '../../interfaces/libro';
 
 @Component({
-  imports: [HeaderComponent, LibroCard, Footer],
+  imports: [HeaderComponent, LibroCard, Footer, Spinner],
   selector: 'app-catalogo',
   styleUrl: './catalogo.css',
   templateUrl: './catalogo.html',
 })
-export class CatalogoComponent implements OnInit {
+export class CatalogoComponent implements OnInit, OnDestroy {
   private readonly catalogService = inject(CatalogService);
+  protected readonly busquedaService = inject(BusquedaService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -85,8 +88,12 @@ export class CatalogoComponent implements OnInit {
             this.totalPaginas.set(Math.max(1, res.meta.last_page));
             this.acumularOpcionesFiltro(res.data);
             this.cargando.set(false);
+            this.busquedaService.buscando.set(false);
           },
-          error: () => this.cargando.set(false),
+          error: () => {
+            this.cargando.set(false);
+            this.busquedaService.buscando.set(false);
+          },
         });
 
       onCleanup(() => peticion.unsubscribe());
@@ -110,6 +117,11 @@ export class CatalogoComponent implements OnInit {
       if (cat !== null) this.categoriaActiva.set(cat);
       this.paginaActual.set(1);
     });
+  }
+
+  ngOnDestroy(): void {
+    // Por si se sale del catálogo con una búsqueda a medias
+    this.busquedaService.buscando.set(false);
   }
 
   private acumularOpcionesFiltro(books: CatalogBook[]): void {

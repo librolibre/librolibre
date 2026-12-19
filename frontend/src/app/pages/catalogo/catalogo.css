@@ -165,6 +165,37 @@
   color: #3a3a3a;
 }
 
+/* Zona de resultados + capa con spinner al buscar desde la cabecera */
+.zona-resultados {
+  position: relative;
+  min-height: 320px;
+}
+
+.capa-carga {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 6rem;
+  background: #d9d9d9; /* mismo fondo que el catálogo */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* Al terminar: fundido de salida y luego se oculta */
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0.45s;
+}
+
+.capa-carga.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.15s ease;
+}
+
 /* Cuadrícula amplia y bien repartida */
 .grid-libros {
   display: grid;
