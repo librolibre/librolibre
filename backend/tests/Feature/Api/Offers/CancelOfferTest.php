@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Api\Offers;
 
+use App\Exceptions\BusinessRuleException;
 use App\Models\Book;
 use App\Models\Offer;
 use App\Models\User;
+use App\Services\OfferService;
 use Database\Seeders\OfferStatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -19,8 +21,8 @@ use Tests\TestCase;
  * notification.
  *
  * Only the requester (the owner rejects instead, #57; an admin only looks): 403. Someone who is not a party
- * can't see the offer: 404. Only from pending: anything else is 409 INVALID_STATUS.
- * Cancelling an accepted exchange is #63, which will widen this rule.
+ * can't see the offer: 404. Once accepted, either party can cancel the exchange until it is completed (#63).
+ * Anything else is 409 INVALID_STATUS.
  */
 class CancelOfferTest extends TestCase
 {
@@ -204,7 +206,7 @@ class CancelOfferTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // Not pending
+    // Not pending nor accepted
     // ------------------------------------------------------------------
 
     /** @return array<string, array{string}> */
@@ -213,17 +215,15 @@ class CancelOfferTest extends TestCase
         return [
             // After a counteroffer the requester accepts or rejects it (#57)
             'counteroffer' => ['counteroffer'],
-            // #63 will allow cancelling an accepted exchange: this case changes then
-            'accepted' => ['accepted'],
             'completed' => ['completed'],
             'rejected' => ['rejected'],
             'already cancelled' => ['cancelled'],
         ];
     }
 
-    /** Only a pending request can be cancelled: anything else is 409 INVALID_STATUS, and nothing changes. */
+    /** Anything but a pending request or an accepted exchange is 409 INVALID_STATUS, and nothing changes. */
     #[DataProvider('notPending')]
-    public function test_only_a_pending_request_can_be_cancelled(string $status): void
+    public function test_other_statuses_cannot_be_cancelled(string $status): void
     {
         $this->offer->forceFill(['offer_status_id' => $this->statusId($status)])->save();
 
@@ -232,5 +232,71 @@ class CancelOfferTest extends TestCase
             ->assertJsonPath('code', 'INVALID_STATUS');
 
         $this->assertNothingChanged($status);
+    }
+
+    // ------------------------------------------------------------------
+    // An accepted exchange (#63)
+    // ------------------------------------------------------------------
+
+    /** Either party, even after one has confirmed the delivery: both books are available again and the other is told. */
+    #[DataProvider('parties')]
+    public function test_either_party_cancels_an_accepted_exchange(string $who, ?string $confirmed): void
+    {
+        $this->accepted($confirmed === null ? [] : [$confirmed => now()]);
+        [$actor, $other] = $who === 'requester' ? [$this->me, $this->owner] : [$this->owner, $this->me];
+
+        $this->cancel($this->offer, $actor)->assertOk()->assertJsonPath('data.status', 'cancelled')->assertJsonPath('data.chat_read_only', true);
+
+        $this->assertOfferStatus($this->offer, 'cancelled');
+        $this->assertBookStatus($this->mine, 'available');
+        $this->assertBookStatus($this->wanted, 'available');
+        $this->assertDatabaseHas('messages', ['offer_id' => $this->offer->id, 'type' => 'cancelled', 'payload' => null]);
+        $this->assertSame([$actor->username.' ha cancelado el intercambio de «Cien años de soledad».'], array_column($this->notificationsOf($other), 'text'));
+        $this->assertSame([], $this->notificationsOf($actor));
+    }
+
+    public static function parties(): array
+    {
+        return [
+            'requester' => ['requester', null],
+            'owner' => ['owner', null],
+            'after the owner confirmed' => ['requester', 'owner_confirmed_at'],
+        ];
+    }
+
+    /** A book an admin has hidden meanwhile stays hidden: cancelling doesn't publish it again. */
+    public function test_a_hidden_book_stays_hidden(): void
+    {
+        $this->accepted();
+        $this->wanted->forceFill(['status' => 'hidden'])->save();
+
+        $this->cancel($this->offer)->assertOk();
+
+        $this->assertBookStatus($this->wanted, 'hidden');
+        $this->assertBookStatus($this->mine, 'available');
+    }
+
+    /** The owner accepts just as I withdraw my request: I get 409, I don't cancel an exchange without knowing. */
+    public function test_withdrawing_a_request_that_was_just_accepted_gets_409(): void
+    {
+        $seenAsPending = $this->offer->load('status');
+        $this->accepted();
+
+        try {
+            app(OfferService::class)->cancel($seenAsPending, $this->me);
+            $this->fail('Expected INVALID_STATUS.');
+        } catch (BusinessRuleException $e) {
+            $this->assertSame('INVALID_STATUS', $e->errorCode);
+        }
+
+        $this->assertOfferStatus($this->offer, 'accepted');
+        $this->assertBookStatus($this->wanted, 'reserved');
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function accepted(array $attributes = []): void
+    {
+        Offer::findOrFail($this->offer->id)->forceFill(['offer_status_id' => $this->statusId('accepted'), ...$attributes])->save();
+        Book::whereKey([$this->mine->id, $this->wanted->id])->update(['status' => 'reserved']);
     }
 }

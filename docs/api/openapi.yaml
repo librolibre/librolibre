@@ -548,7 +548,8 @@ paths:
       summary: Cancelar una solicitud
       description: |
         El solicitante cancela su solicitud que está en `pending` (RF-24), o cualquiera de las partes
-        cancela un intercambio `accepted` antes de que se complete.
+        cancela un intercambio `accepted` antes de que se complete. Los libros vuelven a estar disponibles y la
+        otra parte recibe `offer_cancelled`. Desde cualquier otro estado, `409 INVALID_STATUS`.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       responses:
         '200': { $ref: '#/components/responses/OfferOk' }
@@ -561,8 +562,14 @@ paths:
       tags: [Offers]
       summary: Confirmar la entrega
       description: |
-        RF-25, RN-11. Cuando confirman las dos partes, la solicitud pasa a `completed`. Si solo
-        confirma uno de los dos, una tarea programada completa la soliacitud igual a los 3 días.
+        RF-25, RN-11. Solo en intercambios `accepted` (si no, `409 INVALID_STATUS`).
+        - Con la primera confirmación la solicitud sigue `accepted` y la otra parte recibe `delivery_pending`.
+        - Cuando confirman las dos pasa a `completed`, los libros a `delivered`, y las dos reciben
+          `exchange_completed` para que se valoren.
+        - Si solo confirma una, una tarea programada cada hora la completa a los 3 días (tarjeta `completed` con
+          `payload.reason: auto_completed`).
+
+        Confirmar otra vez devuelve `200` sin cambiar nada (un doble clic no da error).
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
       responses:
         '200': { $ref: '#/components/responses/OfferOk' }
@@ -1579,6 +1586,7 @@ components:
             Datos de la tarjeta; null si no tiene. `counteroffer`: `previous_offered_book_id` y `offered_book_id`.
             `rejected` y `cancelled` que no ha hecho una persona: `reason`, que es `book_reserved` (el libro se ha
             reservado en otro intercambio, RN-06 y RN-07) o `expired` (nadie respondió en 3 días, RN-10).
+            `completed` sin la confirmación de una de las partes: `reason: auto_completed` (RN-11).
           example: { reason: book_reserved }
         sender: { oneOf: [{ $ref: '#/components/schemas/UserSummary' }, { type: 'null' }] }
         body: { type: [string, 'null'] }

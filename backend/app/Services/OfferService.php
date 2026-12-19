@@ -10,6 +10,8 @@ use App\Models\Offer;
 use App\Models\OfferStatus;
 use App\Models\User;
 use App\Notifications\CounterofferReceived;
+use App\Notifications\DeliveryPending;
+use App\Notifications\ExchangeCompleted;
 use App\Notifications\OfferAccepted;
 use App\Notifications\OfferCancelled;
 use App\Notifications\OfferReceived;
@@ -86,36 +88,98 @@ class OfferService
     }
 
     /**
-     * RF-24: the requester withdraws a pending request. OfferPolicy::cancel already checked who;
-     * here, the status (cancelling an accepted exchange is #63).
+     * The requester withdraws a pending request (RF-24), or either party cancels an accepted exchange before it is
+     * completed (#63). The books it had locked or reserved are available again. OfferPolicy::cancel already checked who.
      *
      * @throws BusinessRuleException INVALID_STATUS
      */
-    public function cancel(Offer $offer): Offer
+    public function cancel(Offer $offer, User $actor): Offer
     {
-        DB::transaction(function () use ($offer) {
-            $locked = Offer::with('status')->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+        $before = $offer->status->code;
 
-            if ($locked->status->code !== 'pending') {
-                throw new BusinessRuleException('INVALID_STATUS', 'Solo se puede cancelar una solicitud pendiente.');
+        DB::transaction(function () use ($offer, $actor, $before) {
+            $locked = $this->lockOffer($offer);
+            $status = $locked->status->code;
+
+            // if ($locked->status->code !== 'pending') {
+            if (! in_array($status, ['pending', 'accepted'], true)) {
+                throw new BusinessRuleException('INVALID_STATUS', 'Solo se puede cancelar una solicitud pendiente o un intercambio aceptado.');
+            }
+            // Accepted just now, while they were withdrawing the request: they haven't chosen to cancel an exchange
+            if ($status !== $before) {
+                throw new BusinessRuleException('INVALID_STATUS', 'La solicitud ha cambiado: vuelve a cargarla.');
             }
 
-            $locked->forceFill(['offer_status_id' => OfferStatus::where('code', 'cancelled')->value('id')])->save();
-
-            // RN-07: the offered book was locked by this request; it is free again
-            if ($locked->book_offered_id !== null) {
-                Book::whereKey($locked->book_offered_id)->where('status', 'locked')->update(['status' => 'available']);
+            $this->setStatus($locked, 'cancelled');
+            $this->releaseOfferedBook($locked);
+            if ($status === 'accepted') {
+                $this->moveReservedBooks($locked, 'available');
             }
 
-            $card = $locked->messages()->create(['type' => 'cancelled']);
+            $this->markReadBy($locked, $actor, $locked->messages()->create(['type' => 'cancelled']));
 
-            $locked->forceFill(['requester_last_read_at' => $card->created_at])->save();
+            $this->otherParty($locked, $actor)->notify(new OfferCancelled($locked, $status === 'accepted' ? 'exchange' : 'withdrawn'));
         });
 
-        $offer->refresh();
-        $offer->requestedBook->user->notify(new OfferCancelled($offer));
+        return $offer->refresh();
+    }
 
-        return $offer;
+    /**
+     * RF-25: $actor confirms the delivery. With the first confirmation the exchange stays accepted and the other party
+     * is asked to confirm; with the second it is completed (RN-11). Confirming again changes nothing, so a double
+     * click is not an error, not even when the first click completed it.
+     *
+     * @throws BusinessRuleException INVALID_STATUS
+     */
+    public function confirmDelivery(Offer $offer, User $actor): Offer
+    {
+        DB::transaction(function () use ($offer, $actor) {
+            $locked = $this->lockOffer($offer);
+            $status = $locked->status->code;
+            [$mine, $theirs] = $locked->isRequester($actor)
+                ? ['requester_confirmed_at', 'owner_confirmed_at']
+                : ['owner_confirmed_at', 'requester_confirmed_at'];
+
+            if ($locked->getAttribute($mine) !== null && in_array($status, ['accepted', 'completed'], true)) {
+                return;
+            }
+            if ($status !== 'accepted') {
+                throw new BusinessRuleException('INVALID_STATUS', 'Solo se puede confirmar la entrega de un intercambio aceptado.');
+            }
+
+            $locked->forceFill([$mine => now()])->save();
+            $card = $locked->messages()->create(['type' => 'delivery_confirmed']);
+
+            if ($locked->getAttribute($theirs) === null) {
+                $this->otherParty($locked, $actor)->notify(new DeliveryPending($locked, $actor));
+            } else {
+                $card = $this->complete($locked);
+            }
+
+            $this->markReadBy($locked, $actor, $card);
+        });
+
+        return $offer->refresh();
+    }
+
+    /**
+     * RN-11: only one party confirmed the delivery, and 3 days have passed since. Called by offers:complete.
+     * False if it is no longer the case once locked (the other one has just confirmed, or it was cancelled).
+     */
+    public function completeOverdue(Offer $offer): bool
+    {
+        return DB::transaction(function () use ($offer) {
+            $locked = $this->lockOffer($offer);
+            $confirmedAt = $locked->requester_confirmed_at ?? $locked->owner_confirmed_at;
+
+            if ($locked->status->code !== 'accepted' || $confirmedAt === null || now()->subDays(Offer::DELIVERY_DAYS)->lessThan($confirmedAt)) {
+                return false;
+            }
+
+            $this->complete($locked, automatic: true);
+
+            return true;
+        });
     }
 
     /**
@@ -386,6 +450,28 @@ class OfferService
         if ($offer->book_offered_id !== null) {
             Book::whereKey($offer->book_offered_id)->where('status', 'locked')->update(['status' => 'available']);
         }
+    }
+
+    /** Completed: the books are delivered (out of the catalogue), and both parties can rate each other. Returns the card. */
+    private function complete(Offer $offer, bool $automatic = false): Message
+    {
+        $this->setStatus($offer, 'completed');
+        $this->moveReservedBooks($offer, 'delivered');
+
+        $card = $offer->messages()->create(['type' => 'completed', 'payload' => $automatic ? ['reason' => 'auto_completed'] : null]);
+
+        $offer->requester->notify(new ExchangeCompleted($offer, $automatic));
+        $offer->requestedBook->user->notify(new ExchangeCompleted($offer, $automatic));
+
+        return $card;
+    }
+
+    /** The books of an accepted exchange. Only the reserved ones: a book an admin has hidden meanwhile stays hidden. */
+    private function moveReservedBooks(Offer $offer, string $status): void
+    {
+        Book::whereKey(array_filter([$offer->book_requested_id, $offer->book_offered_id]))
+            ->where('status', 'reserved')
+            ->update(['status' => $status]);
     }
 
     private function setStatus(Offer $offer, string $code): void
