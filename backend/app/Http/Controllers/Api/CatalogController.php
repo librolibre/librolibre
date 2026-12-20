@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AutocompleteRequest;
 use App\Http\Requests\CatalogFilterRequest;
+use App\Http\Resources\BookSuggestionResource;
 use App\Http\Resources\CatalogBookResource;
 use App\Http\Resources\MapMarkerResource;
 use App\Models\Book;
@@ -14,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
- * The catalogue, as a list and as a map. Both show the same books (filteredBooks).
+ * The catalogue, as a list, as a map and as the search box's suggestions. All of them find the same books (filteredBooks).
  */
 #[Group('Catalog')]
 class CatalogController extends Controller
@@ -24,6 +26,9 @@ class CatalogController extends Controller
 
     /** Enough for a city, and the map stays fast. */
     private const MAX_MARKERS = 200;
+
+    /** The lines of the search box's drop-down. */
+    private const MAX_SUGGESTIONS = 6;
 
     // Vocales con tilde y su versión sin tilde, para buscar sin distinguir tildes (la ñ no cambia) - Laurence
     private const ACCENTED = 'áàäâéèëêíìïîóòöôúùüûÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛ';
@@ -60,6 +65,45 @@ class CatalogController extends Controller
             ->withQueryString();
 
         return CatalogBookResource::collection($books);
+    }
+
+    /**
+     * Sugerir libros mientras se escribe
+     *
+     * Para el desplegable del buscador: los 6 títulos que mejor encajan con `q`, entre los mismos libros que
+     * encontraría `/catalog` con esa búsqueda (y con los demás filtros, si se envían). Primero los títulos que empiezan
+     * así, luego los que tienen una palabra que empieza así, después los autores y al final los que solo lo contienen.
+     * Los ejemplares del mismo libro salen en una sola línea. `meta.total` son todos los libros encontrados, para
+     * «Ver todos los resultados». Disponible para visitantes, igual que el catálogo.
+     */
+    public function autocomplete(AutocompleteRequest $request): AnonymousResourceCollection
+    {
+        $q = addcslashes($this->withoutAccents($request->validated('q')), '%_\\');
+        $title = $this->unaccentedSql('min(books.title)');
+        $author = $this->unaccentedSql('min(books.author)');
+
+        // One query: the window function counts every match before the limit keeps the best ones
+        $suggestions = $this->filteredBooks($request)
+            ->select([])
+            ->selectRaw('min(books.title) as title, min(books.author) as author, min(books.cover_url) as cover_url')
+            ->selectRaw('count(*) as copies, min(books.id) as first_id, sum(count(*)) over () as total')
+            ->groupByRaw("lower({$this->unaccentedSql('books.title')}), lower({$this->unaccentedSql('books.author')})")
+            ->orderByRaw(
+                "case when {$title} ilike ? then 0 when {$title} ilike ? then 1 when {$author} ilike ? or {$author} ilike ? then 2 when {$title} ilike ? then 3 else 4 end",
+                ["{$q}%", "% {$q}%", "{$q}%", "% {$q}%", "%{$q}%"],
+            )
+            ->orderByRaw('min(books.title), min(books.id)')
+            ->limit(self::MAX_SUGGESTIONS)
+            ->get();
+
+        return BookSuggestionResource::collection($suggestions)
+            ->additional(['meta' => ['total' => (int) ($suggestions->first()?->getAttribute('total') ?? 0)]]);
+    }
+
+    /** The SQL that removes a column's accents, as withoutAccents() does with the text. Only for our own columns. */
+    private function unaccentedSql(string $column): string
+    {
+        return sprintf("translate(%s, '%s', '%s')", $column, self::ACCENTED, self::UNACCENTED);
     }
 
     /**
