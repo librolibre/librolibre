@@ -434,6 +434,44 @@ paths:
                     items: { $ref: '#/components/schemas/MapMarker' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /catalog/autocomplete:
+    get:
+      tags: [Catalog]
+      summary: Sugerir libros mientras se escribe
+      description: |
+        Para el desplegable del buscador: los 6 títulos que mejor encajan con `q`, entre los mismos libros que
+        encontraría `/catalog` con esa búsqueda. Busca en cualquier parte del título o del autor (y por ISBN), sin
+        distinguir mayúsculas ni tildes. Orden: los títulos que empiezan así, los que tienen una palabra que empieza
+        así, los autores, y los que solo lo contienen.
+
+        Los ejemplares del mismo libro salen en una sola línea: con `book_id` se abre su ficha; si es `null` (hay
+        varios), se busca el título en el catálogo. `meta.total` son todos los libros encontrados, para «Ver todos
+        los resultados». También acepta los demás filtros de `/catalog`. Disponible para visitantes.
+
+        El front debería esperar unos 300 ms desde la última tecla y descartar la petición anterior.
+      security:
+        - {}
+        - sanctum: []
+      parameters:
+        - { name: q, in: query, required: true, description: 'Lo que se va escribiendo.', schema: { type: string, maxLength: 255, example: garc } }
+      responses:
+        '200':
+          description: Sugerencias.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    maxItems: 6
+                    items: { $ref: '#/components/schemas/BookSuggestion' }
+                  meta:
+                    type: object
+                    properties:
+                      total: { type: integer, description: Todos los libros encontrados (los mismos que en `/catalog`)., example: 9 }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   # ------------------------------------------------------------------ Offers
   /offers:
     get:
@@ -1548,6 +1586,14 @@ components:
         owner: { $ref: '#/components/schemas/PublicUser' }
         is_mine: { type: boolean }
         created_at: { type: string, format: date-time }
+    BookSuggestion:
+      type: object
+      properties:
+        title: { type: string, example: Cien años de soledad }
+        author: { type: string, example: Gabriel García Márquez }
+        cover_url: { type: [string, 'null'], format: uri }
+        copies: { type: integer, description: Cuántas personas lo ofrecen., example: 2 }
+        book_id: { type: [integer, 'null'], description: null si hay varios ejemplares. }
     MapMarker:
       type: object
       properties:
