@@ -928,7 +928,10 @@ paths:
     get:
       tags: [Admin]
       summary: Ver el detalle de un usuario
-      description: Libros, intercambios, valoraciones, denuncias recibidas y strikes.
+      description: |
+        Libros, intercambios (`offers`: las solicitudes que ha hecho y las recibidas sobre sus libros), valoraciones,
+        denuncias recibidas (no las que ha hecho), strikes y acciones de administración. Todas las listas van
+        completas, de lo más reciente a lo más antiguo; sin datos, son listas vacías.
       parameters: [{ $ref: '#/components/parameters/UserId' }]
       responses:
         '200':

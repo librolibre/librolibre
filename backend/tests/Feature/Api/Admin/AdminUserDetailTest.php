@@ -7,7 +7,11 @@ use App\Models\Book;
 use App\Models\Offer;
 use App\Models\Rating;
 use App\Models\User;
+use App\Models\UserReport;
+use Database\Seeders\OfferStatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\Api\Offers\CreatesOffers;
 use Tests\TestCase;
 
 /**
@@ -16,13 +20,11 @@ use Tests\TestCase;
  * reports_received and actions).
  *
  * Written from the expected behaviour, not from the current code: some tests fail until #34 is finished.
- *
- * Still to add in Sprint 4 (#127, after offers #65 and reports #77):
- * - offers: the offers the user sent AND the ones received on their books, newest first
- * - reports_received: reports against this user (not the ones they made), with reason, status and who resolved it
+ * Their exchanges and the reports about them are #127.
  */
 class AdminUserDetailTest extends TestCase
 {
+    use CreatesOffers;
     use RefreshDatabase;
 
     /** Admin with a token, for the requests. */
@@ -307,5 +309,122 @@ class AdminUserDetailTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('data.actions.0.action', 'auto_suspend');
         $response->assertJsonPath('data.actions.0.admin', null);
+    }
+
+    // ------------------------------------------------------------------
+    // Exchanges (#127)
+    // ------------------------------------------------------------------
+
+    /** The requests they made and the ones for their books, in any status, newest first, and nobody else's. */
+    public function test_offers_lists_the_ones_made_and_received(): void
+    {
+        $this->seed(OfferStatusSeeder::class);
+        $user = User::factory()->create(['username' => 'Ane']);
+        $other = User::factory()->create(['username' => 'Mikel']);
+        $received = $this->makeOffer($other, Book::factory()->for($user)->create(), 'cancelled', attributes: ['created_at' => now()->subDay()]);
+        $made = $this->makeOffer($user, Book::factory()->for($other)->create(['title' => 'Rayuela']), 'accepted');
+        $this->makeOffer($other, Book::factory()->create());
+
+        $response = $this->withToken($this->adminToken())->getJson('/api/admin/users/'.$user->id)->assertOk();
+
+        $this->assertSame([$made->id, $received->id], $response->json('data.offers.*.id'));
+        $response->assertJsonPath('data.offers.0.status', 'accepted');
+        $response->assertJsonPath('data.offers.0.requester.username', 'Ane');
+        $response->assertJsonPath('data.offers.0.owner.username', 'Mikel');
+        $response->assertJsonPath('data.offers.0.requested_book.title', 'Rayuela');
+        // The admin isn't a party, so what only a party has is null
+        $response->assertJsonPath('data.offers.0.unread_messages', null);
+        $response->assertJsonPath('data.offers.0.can_rate', false);
+    }
+
+    /** The same shape as GET /offers, so the front end can reuse its component. */
+    public function test_each_offer_has_the_same_shape_as_in_the_offers_list(): void
+    {
+        $this->seed(OfferStatusSeeder::class);
+        $user = User::factory()->create();
+        $this->makeOffer($user, Book::factory()->create());
+
+        $detail = $this->withToken($this->adminToken())->getJson('/api/admin/users/'.$user->id)->json('data.offers.0');
+        $this->app['auth']->forgetGuards();
+        $list = $this->withToken($user->createToken('user')->plainTextToken)->getJson('/api/offers?inbox=sent')->assertOk()->json('data.0');
+
+        $this->assertSame(array_keys($list), array_keys($detail));
+    }
+
+    // ------------------------------------------------------------------
+    // Reports received (#127)
+    // ------------------------------------------------------------------
+
+    /** Reports about them, with who resolved each one; not the ones they made. */
+    public function test_reports_received_only_lists_reports_about_this_user(): void
+    {
+        $user = User::factory()->create();
+        $admin = User::factory()->admin()->create(['username' => 'Laura']);
+        $resolved = UserReport::factory()->create(['reported_user_id' => $user->id, 'created_at' => now()->subDay()]);
+        $resolved->forceFill(['status' => 'valid', 'strike_added' => true, 'resolved_by' => $admin->id, 'resolution_note' => 'Insultos', 'resolved_at' => now()])->save();
+        $open = UserReport::factory()->create(['reported_user_id' => $user->id]);
+        UserReport::factory()->create(['reporter_user_id' => $user->id]);
+
+        $response = $this->withToken($this->adminToken())->getJson('/api/admin/users/'.$user->id)->assertOk();
+
+        $this->assertSame([$open->id, $resolved->id], $response->json('data.reports_received.*.id'));
+        $response->assertJsonPath('data.reports_received.0.status', 'open');
+        $response->assertJsonPath('data.reports_received.0.resolution', null);
+        $response->assertJsonPath('data.reports_received.1.reason', 'spam');
+        $response->assertJsonPath('data.reports_received.1.resolution.admin.username', 'Laura');
+        $response->assertJsonPath('data.reports_received.1.resolution.strike_added', true);
+        $response->assertJsonPath('data.reports_received.1.reported_user.id', $user->id);
+    }
+
+    /** The same shape as GET /admin/reports. */
+    public function test_each_report_has_the_same_shape_as_in_the_reports_list(): void
+    {
+        $user = User::factory()->create();
+        UserReport::factory()->create(['reported_user_id' => $user->id]);
+        $token = $this->adminToken();
+
+        $detail = $this->withToken($token)->getJson('/api/admin/users/'.$user->id)->json('data.reports_received.0');
+        $list = $this->withToken($token)->getJson('/api/admin/reports')->assertOk()->json('data.0');
+
+        $this->assertEquals($list, $detail);
+    }
+
+    /** Without exchanges or reports the keys are still there, empty. */
+    public function test_offers_and_reports_are_empty_lists_without_any(): void
+    {
+        $user = User::factory()->create();
+
+        $this->withToken($this->adminToken())->getJson('/api/admin/users/'.$user->id)->assertOk()
+            ->assertJsonPath('data.offers', [])
+            ->assertJsonPath('data.reports_received', []);
+    }
+
+    /** The number of queries doesn't grow with their exchanges and reports. */
+    public function test_the_detail_does_not_query_per_offer_or_report(): void
+    {
+        $this->seed(OfferStatusSeeder::class);
+        $user = User::factory()->create();
+        $token = $this->adminToken();
+        $add = function () use ($user): void {
+            $this->makeOffer($user, Book::factory()->create());
+            $this->makeOffer(User::factory()->create(), Book::factory()->for($user)->create());
+            UserReport::factory()->create(['reported_user_id' => $user->id]);
+        };
+        $count = function () use ($user, $token): int {
+            // Without this the second request reuses the logged-in admin, and saves those queries
+            $this->app['auth']->forgetGuards();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->withToken($token)->getJson('/api/admin/users/'.$user->id)->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+        $add();
+        $one = $count();
+        $add();
+        $add();
+
+        // Not "the same": Sanctum saves the token's last_used_at at most once per second
+        $this->assertLessThanOrEqual($one, $count());
     }
 }

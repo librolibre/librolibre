@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminUserDetailResource;
 use App\Http\Resources\AdminUserResource;
+use App\Models\Offer;
 use App\Models\User;
+use App\Models\UserReport;
 use App\Services\AccountService;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
@@ -14,9 +16,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * The admin panel's users. Only admins get here (the admin Gate, #32).
- * suspend and reactivate are implemented (#36), through AccountService; the other methods are still stubs with fixed data.
- * Stubs take scalar route parameters on purpose (route model binding would query the database and give 404);
- * implemented methods (and show) take the User model instead.
+ * The list, the detail (with their exchanges and reports, #127) and suspending or reactivating them (AccountService, #36).
  */
 #[Group('Admin')]
 class UserController extends Controller
@@ -54,11 +54,12 @@ class UserController extends Controller
     /**
      * Ver el detalle de un usuario
      *
-     * Libros, intercambios, valoraciones, denuncias recibidas y strikes.
+     * Libros, intercambios (`offers`), valoraciones, denuncias recibidas (`reports_received`), strikes y acciones de
+     * administración. Todas las listas van completas, de lo más reciente a lo más antiguo.
      */
     #[Response(status: 403, description: 'El usuario no tiene permiso para esta acción.', type: 'array{message: string}')]
     #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]
-    public function show(User $user)
+    public function show(Request $request, User $user): AdminUserDetailResource
     {
         $user->load([
             'profile',
@@ -66,7 +67,17 @@ class UserController extends Controller
             'ratingsReceived' => fn ($q) => $q->with('rater')->latest(),
             // Las acciones sobre la cuenta, no las que hizo como admin - Laurence
             'actionsReceived' => fn ($q) => $q->with('admin')->latest(),
+            'reportsReceived' => fn ($q) => $q->with(UserReport::adminRelations())->latest()->orderByDesc('id'),
         ])->loadCount('books');
+
+        // Both sides at once, the ones they made and the ones for their books, so it isn't one of User's relations
+        $user->setRelation('exchanges', Offer::involving($user)
+            ->withResourceRelations($request->user())
+            ->withUnreadCount($request->user())
+            ->withRatedByMe($request->user())
+            ->latest()
+            ->orderByDesc('id')
+            ->get());
 
         return new AdminUserDetailResource($user);
     }
