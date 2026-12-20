@@ -149,6 +149,23 @@ export interface CatalogBook {
   status?: string;
 }
 
+/** A line of the search box's suggestions (GET /catalog/autocomplete). */
+export interface BookSuggestion {
+  title: string;
+  author: string;
+  cover_url: string | null;
+  /** How many people have it. */
+  copies: number;
+  /** null when there are several copies: there isn't a single book to open. */
+  book_id: number | null;
+}
+
+export interface BookSuggestions {
+  data: BookSuggestion[];
+  /** Every book found, the same number as the catalogue's. */
+  meta: { total: number };
+}
+
 export interface CatalogFilters {
   page?: number;
   q?: string;

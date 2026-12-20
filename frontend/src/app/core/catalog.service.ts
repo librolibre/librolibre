@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 import {
   ApiData,
   BookDetail,
+  BookSuggestions,
   CatalogBook,
   CatalogFilters,
   Category,
@@ -18,6 +19,17 @@ export class CatalogService {
   private readonly api = environment.apiUrl;
 
   getBooks(filters: CatalogFilters = {}): Observable<Paginated<CatalogBook>> {
+    return this.http.get<Paginated<CatalogBook>>(`${this.api}/catalog`, { params: this.params(filters) });
+  }
+
+  /** The 6 titles that best match what is being typed, among the books getBooks() would find with the same filters. */
+  autocomplete(q: string, filters: CatalogFilters = {}): Observable<BookSuggestions> {
+    return this.http.get<BookSuggestions>(`${this.api}/catalog/autocomplete`, {
+      params: this.params({ ...filters, q, page: undefined, sort: undefined }),
+    });
+  }
+
+  private params(filters: CatalogFilters): HttpParams {
     let params = new HttpParams();
 
     if (filters.page && filters.page > 1) params = params.set('page', filters.page);
@@ -39,7 +51,7 @@ export class CatalogService {
       });
     }
 
-    return this.http.get<Paginated<CatalogBook>>(`${this.api}/catalog`, { params });
+    return params;
   }
 
   getCategories(): Observable<{ data: Category[] }> {

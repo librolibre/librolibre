@@ -33,52 +33,9 @@
   display: block;
 }
 
-.buscador {
+app-search-box {
   flex: 1;
   max-width: 440px;
-  height: 36px;
-  background: #ffffff;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  padding: 0 14px 0 18px;
-  box-shadow: 0 3px 6px rgb(0 0 0 / 0.16);
-}
-
-.buscador input {
-  flex: 1;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  color: var(--oscuro);
-}
-
-.buscador input::-webkit-search-cancel-button {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.buscador button {
-  background: transparent;
-  border: none;
-  color: var(--naranja);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 2px;
-  transition: transform 0.15s ease;
-}
-
-.buscador button:hover {
-  transform: scale(1.08);
-}
-
-.buscador button svg {
-  width: 19px;
-  height: 19px;
 }
 
 .boton-acceso {
@@ -246,7 +203,7 @@
     gap: 14px;
   }
 
-  .buscador {
+  app-search-box {
     order: 3;
     max-width: 100%;
     flex-basis: 100%;
