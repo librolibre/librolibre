@@ -1,0 +1,78 @@
+<form class="search-box" role="search" (submit)="submit($event)" (focusout)="open.set(false)">
+  <div class="bar">
+    <input
+      type="search"
+      role="combobox"
+      autocomplete="off"
+      placeholder="Buscar por título o autor..."
+      aria-label="Buscar por título o autor"
+      aria-autocomplete="list"
+      aria-controls="search-suggestions"
+      [attr.aria-expanded]="hasOptions()"
+      [attr.aria-activedescendant]="hasOptions() && active() >= 0 ? 'search-option-' + active() : null"
+      [value]="term()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+      (focus)="open.set(true)"
+    />
+    <button type="submit" aria-label="Buscar">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
+      </svg>
+    </button>
+  </div>
+
+  @if (visible()) {
+    <!-- mousedown: sin esto el campo pierde el foco, y la lista se cierra antes de que llegue el clic -->
+    <div class="panel" (mousedown)="$event.preventDefault()">
+      @if (hasOptions()) {
+        <ul id="search-suggestions" role="listbox" aria-label="Sugerencias">
+          @for (suggestion of suggestions(); track $index) {
+            <li
+              role="option"
+              class="option"
+              [id]="'search-option-' + $index"
+              [class.active]="active() === $index"
+              [attr.aria-selected]="active() === $index"
+              [attr.aria-label]="label(suggestion)"
+              (click)="choose(suggestion)"
+            >
+              @if (hasCover(suggestion)) {
+                <img [src]="suggestion.cover_url" alt="" (error)="onCoverError(suggestion.cover_url!)" />
+              } @else {
+                <span class="no-cover" aria-hidden="true"></span>
+              }
+              <span class="texts">
+                <span class="title">{{ suggestion.title }}</span>
+                <span class="author">{{ suggestion.author }}</span>
+              </span>
+              @if (suggestion.copies > 1) {
+                <span class="copies">{{ suggestion.copies }} ejemplares</span>
+              }
+            </li>
+          }
+          <li
+            role="option"
+            class="option see-all"
+            [id]="'search-option-' + suggestions().length"
+            [class.active]="active() === suggestions().length"
+            [attr.aria-selected]="active() === suggestions().length"
+            (click)="search(term())"
+          >
+            {{ total() === 1 ? 'Ver 1 resultado' : 'Ver los ' + total() + ' resultados' }}
+          </li>
+        </ul>
+      } @else {
+        <p class="empty" role="status">No hay libros con «{{ term().trim() }}».</p>
+      }
+    </div>
+  }
+</form>

@@ -6,7 +6,7 @@ import { LibroCard } from '../../components/libro-card/libro-card';
 import { Spinner } from '../../components/spinner/spinner';
 import { BusquedaService } from '../../core/busqueda.service';
 import { CatalogService } from '../../core/catalog.service';
-import { CatalogBook, CatalogOption, Category, Language } from '../../core/models';
+import { CatalogBook, CatalogFilters, CatalogOption, Category, Language } from '../../core/models';
 import { Libro } from '../../interfaces/libro';
 
 @Component({
@@ -59,21 +59,23 @@ export class CatalogoComponent implements OnInit, OnDestroy {
 
   constructor() {
     effect((onCleanup) => {
+      const filtros: CatalogFilters = {
+        category: this.categoriaActiva() || undefined,
+        language: this.idiomaActivo() || undefined,
+        min_condition: this.estadoMinimoActivo() || undefined,
+        binding_type: this.formatoActivo() || undefined,
+        exclude_defects: Array.from(this.defectosExcluidos()),
+        is_donation: this.soloDonacion() || undefined,
+        has_defects:
+          this.filtroConDefectos() === this.filtroSinDefectos()
+            ? undefined
+            : this.filtroConDefectos(),
+      };
+      // Las sugerencias del buscador cuentan con los mismos filtros que la lista
+      this.busquedaService.filtros.set(filtros);
+
       const peticion = this.catalogService
-        .getBooks({
-          page: this.paginaActual(),
-          q: this.busqueda() || undefined,
-          category: this.categoriaActiva() || undefined,
-          language: this.idiomaActivo() || undefined,
-          min_condition: this.estadoMinimoActivo() || undefined,
-          binding_type: this.formatoActivo() || undefined,
-          exclude_defects: Array.from(this.defectosExcluidos()),
-          is_donation: this.soloDonacion() || undefined,
-          has_defects:
-            this.filtroConDefectos() === this.filtroSinDefectos()
-              ? undefined
-              : this.filtroConDefectos(),
-        })
+        .getBooks({ ...filtros, page: this.paginaActual(), q: this.busqueda() || undefined })
         .subscribe({
           next: (res) => {
             this.libros.set(
@@ -122,6 +124,7 @@ export class CatalogoComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     // Por si se sale del catálogo con una búsqueda a medias
     this.busquedaService.buscando.set(false);
+    this.busquedaService.filtros.set({});
   }
 
   private acumularOpcionesFiltro(books: CatalogBook[]): void {

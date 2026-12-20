@@ -5,28 +5,7 @@
       <span>LibroLibre</span>
     </a>
 
-    <form class="buscador" (submit)="buscar($event)">
-      <input
-        type="search"
-        placeholder="Buscar por título o autor..."
-        [value]="terminoBusqueda()"
-        (input)="onInput($event)"
-        aria-label="Buscar por título o autor"
-      />
-      <button type="submit" aria-label="Buscar">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="11" cy="11" r="7"></circle>
-          <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
-        </svg>
-      </button>
-    </form>
+    <app-search-box />
 
     @if (auth.isLoggedIn()) {
       <div class="acciones-usuario">
