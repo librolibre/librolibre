@@ -4,7 +4,6 @@
   min-height: 100vh;
 }
 
-
 .catalogo {
   max-width: 900px;
   margin: 0 auto;
@@ -131,6 +130,23 @@ h1 {
   margin: 0;
   color: #b5b5b5;
   font-size: 0.72rem;
+}
+
+.detalle-ofertas {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: rgba(201, 115, 67, 0.2);
+  color: #f0a87f;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.detalle-ofertas:hover {
+  background: rgba(201, 115, 67, 0.35);
 }
 
 .fecha {

@@ -20,7 +20,8 @@
         idiomaActivo() ||
         formatoActivo() ||
         defectosExcluidos().size ||
-        soloDonacion()
+        soloDonacion() ||
+        distanciaMaxima()
       ) {
         <button type="button" class="btn-limpiar" (click)="limpiarFiltros()">Limpiar</button>
       }
@@ -127,9 +128,41 @@
     <hr />
     <div class="grupo-filtro">
       <h3>Ubicación</h3>
-      <p class="ubicacion-texto">Sin ubicación</p>
-      <button type="button" class="btn-cambiar">Cambiar</button>
+      @if (tieneUbicacion()) {
+        <p class="ubicacion-texto">CP {{ auth.user()?.postal_code || 'configurado' }}</p>
+
+        <div class="rango-distancia">
+          <div class="rango-etiqueta">
+            <span>Distancia</span>
+            <strong>
+              {{ distanciaSlider() > 0 ? 'Hasta ' + distanciaSlider() + ' km' : 'Cualquiera' }}
+            </strong>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="50"
+            step="5"
+            [value]="distanciaSlider()"
+            (input)="actualizarSlider($event)"
+            (change)="aplicarDistancia($event)"
+            aria-label="Distancia máxima en kilómetros"
+          />
+          <div class="rango-marcas">
+            <span>Sin límite</span>
+            <span>50 km</span>
+          </div>
+        </div>
+
+        <a routerLink="/perfil" class="btn-cambiar">Cambiar</a>
+      } @else {
+        <p class="ubicacion-texto">Sin ubicación</p>
+        <a [routerLink]="auth.user() ? '/perfil' : '/login'" class="btn-cambiar">
+          {{ auth.user() ? 'Configurar CP' : 'Iniciar sesión' }}
+        </a>
+      }
     </div>
+
     <button type="button" class="btn-ver-resultados" (click)="filtrosAbiertos.set(false)">
       Ver {{ totalResultados() }} resultados
     </button>
@@ -155,68 +188,68 @@
     </header>
 
     <div class="zona-resultados">
-    <!-- Spinner de la búsqueda superior: tapa los resultados y se desvanece al terminar -->
-    <div class="capa-carga" [class.visible]="busquedaService.buscando()">
-      <!-- Siempre en el DOM para que se desvanezca junto con la capa -->
-      <app-spinner [size]="44" color="#5b7f55" label="Buscando libros" />
-    </div>
+      <!-- Spinner de la búsqueda superior: tapa los resultados y se desvanece al terminar -->
+      <div class="capa-carga" [class.visible]="busquedaService.buscando()">
+        <!-- Siempre en el DOM para que se desvanezca junto con la capa -->
+        <app-spinner [size]="44" color="#5b7f55" label="Buscando libros" />
+      </div>
 
-    @if (cargando() && !busquedaService.buscando()) {
-      <div class="grid-libros" aria-hidden="true">
-        @for (item of skeletons; track item) {
-          <div class="skeleton-tarjeta">
-            <div class="skeleton-portada shimmer"></div>
-            <div class="skeleton-info">
-              <div class="skeleton-linea titulo shimmer-oscuro"></div>
-              <div class="skeleton-linea genero shimmer-oscuro"></div>
+      @if (cargando() && !busquedaService.buscando()) {
+        <div class="grid-libros" aria-hidden="true">
+          @for (item of skeletons; track item) {
+            <div class="skeleton-tarjeta">
+              <div class="skeleton-portada shimmer"></div>
+              <div class="skeleton-info">
+                <div class="skeleton-linea titulo shimmer-oscuro"></div>
+                <div class="skeleton-linea genero shimmer-oscuro"></div>
+              </div>
             </div>
-          </div>
+          }
+        </div>
+      } @else if (!cargando()) {
+        <div class="grid-libros">
+          @for (libro of libros(); track libro.id) {
+            <app-libro-card [libro]="libro" />
+          } @empty {
+            <p class="sin-resultados">No hay libros que coincidan con los filtros seleccionados.</p>
+          }
+        </div>
+
+        @if (totalPaginas() > 1) {
+          <nav class="paginador" aria-label="Paginación de resultados">
+            <button
+              type="button"
+              class="pag-btn"
+              [disabled]="paginaActual() === 1"
+              (click)="cambiarPagina(paginaActual() - 1)"
+            >
+              ← Anterior
+            </button>
+
+            <div class="pag-numeros">
+              @for (num of paginasDisponibles(); track num) {
+                <button
+                  type="button"
+                  class="pag-num"
+                  [class.activa]="paginaActual() === num"
+                  (click)="cambiarPagina(num)"
+                >
+                  {{ num }}
+                </button>
+              }
+            </div>
+
+            <button
+              type="button"
+              class="pag-btn"
+              [disabled]="paginaActual() === totalPaginas()"
+              (click)="cambiarPagina(paginaActual() + 1)"
+            >
+              Siguiente →
+            </button>
+          </nav>
         }
-      </div>
-    } @else if (!cargando()) {
-      <div class="grid-libros">
-        @for (libro of libros(); track libro.id) {
-          <app-libro-card [libro]="libro" />
-        } @empty {
-          <p class="sin-resultados">No hay libros que coincidan con los filtros seleccionados.</p>
-        }
-      </div>
-
-      @if (totalPaginas() > 1) {
-        <nav class="paginador" aria-label="Paginación de resultados">
-          <button
-            type="button"
-            class="pag-btn"
-            [disabled]="paginaActual() === 1"
-            (click)="cambiarPagina(paginaActual() - 1)"
-          >
-            ← Anterior
-          </button>
-
-          <div class="pag-numeros">
-            @for (num of paginasDisponibles(); track num) {
-              <button
-                type="button"
-                class="pag-num"
-                [class.activa]="paginaActual() === num"
-                (click)="cambiarPagina(num)"
-              >
-                {{ num }}
-              </button>
-            }
-          </div>
-
-          <button
-            type="button"
-            class="pag-btn"
-            [disabled]="paginaActual() === totalPaginas()"
-            (click)="cambiarPagina(paginaActual() + 1)"
-          >
-            Siguiente →
-          </button>
-        </nav>
       }
-    }
     </div>
   </main>
 </div>

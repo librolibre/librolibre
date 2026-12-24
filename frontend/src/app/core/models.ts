@@ -32,7 +32,8 @@ export interface ApiData<T> {
 
 // export type OfferStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
 // Faltaba counteroffer, que la API también devuelve - Laurence
-export type OfferStatus = 'pending' | 'counteroffer' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
+export type OfferStatus =
+  'pending' | 'counteroffer' | 'accepted' | 'rejected' | 'cancelled' | 'completed';
 
 export interface Language {
   code: string;
@@ -332,9 +333,9 @@ export interface OfferItem {
   requester: UserSummary;
   owner: UserSummary;
   message: string | null;
+  can_rate?: boolean;
   created_at: string;
 }
-
 // ---------------------------------------------------------------- chat (#70)
 
 /** GET /offers/{offer}: the list item plus what the chat needs. The API sends more fields (see the contract). */
@@ -387,4 +388,16 @@ export interface RealtimeConfig {
   host: string;
   port: number;
   scheme: 'http' | 'https';
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  text: string;
+  link: {
+    resource: 'offer' | 'chat' | 'book' | 'profile' | string;
+    id: number | null;
+  };
+  read_at: string | null;
+  created_at: string;
 }

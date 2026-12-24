@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
@@ -8,10 +9,10 @@ import { AvisoService } from '../../core/aviso.service';
 import { LibrosService } from '../../core/libros.service';
 import { AdminBook, OfferItem, OfferStatus } from '../../core/models';
 import { OfertasService } from '../../core/ofertas.service';
+import { PerfilService } from '../../core/perfil.service';
 
 const ETIQUETA_ESTADO: Record<OfferStatus, string> = {
   pending: 'Pendiente',
-  // Faltaba: una solicitud con contraoferta también llega a esta lista - Laurence
   counteroffer: 'Contraoferta',
   accepted: 'Aceptada',
   rejected: 'Rechazada',
@@ -21,7 +22,7 @@ const ETIQUETA_ESTADO: Record<OfferStatus, string> = {
 
 @Component({
   selector: 'app-ofertas',
-  imports: [DatePipe, RouterLink, HeaderComponent, Footer, PerfilNav],
+  imports: [DatePipe, RouterLink, HeaderComponent, Footer, PerfilNav, FormsModule],
   templateUrl: './ofertas-component.html',
   styleUrl: './ofertas-component.css',
 })
@@ -38,6 +39,14 @@ export class OfertasComponent implements OnInit {
   protected readonly cargandoDetalle = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly ocupado = signal<number | null>(null);
+
+  private readonly perfilService = inject(PerfilService);
+
+  protected readonly ofertaAValorar = signal<OfferItem | null>(null);
+  protected readonly puntuacion = signal(5);
+  protected readonly comentario = signal('');
+  protected readonly enviandoValoracion = signal(false);
+  protected readonly estrellasArray = [1, 2, 3, 4, 5];
 
   protected readonly nombresEstado = ETIQUETA_ESTADO;
   protected readonly filasFalsas = [1, 2, 3];
@@ -69,7 +78,6 @@ export class OfertasComponent implements OnInit {
 
     this.ofertasService.getOfertasPorLibro(libro.id).subscribe({
       next: (res) => {
-        console.log('Ofertas recibidas:', res.data);
         this.ofertasDelLibro.set(res.data);
         this.cargandoDetalle.set(false);
       },
@@ -146,5 +154,41 @@ export class OfertasComponent implements OnInit {
         this.avisos.error(err?.error?.message ?? 'No se pudo cancelar la oferta.');
       },
     });
+  }
+
+  protected abrirModalValoracion(oferta: OfferItem): void {
+    this.ofertaAValorar.set(oferta);
+    this.puntuacion.set(5);
+    this.comentario.set('');
+  }
+
+  protected cerrarModalValoracion(): void {
+    if (this.enviandoValoracion()) return;
+    this.ofertaAValorar.set(null);
+  }
+
+  protected enviarValoracion(): void {
+    const oferta = this.ofertaAValorar();
+    if (!oferta || this.enviandoValoracion()) return;
+
+    this.enviandoValoracion.set(true);
+
+    this.perfilService
+      .crearValoracion(oferta.id, {
+        score: this.puntuacion(),
+        comment: this.comentario().trim() || null,
+      })
+      .subscribe({
+        next: () => {
+          this.enviandoValoracion.set(false);
+          this.ofertaAValorar.set(null);
+          this.avisos.exito('¡Gracias por tu valoración!');
+          this.refrescarDetalle();
+        },
+        error: (err) => {
+          this.enviandoValoracion.set(false);
+          this.avisos.error(err?.error?.message ?? 'No se pudo guardar la valoración.');
+        },
+      });
   }
 }

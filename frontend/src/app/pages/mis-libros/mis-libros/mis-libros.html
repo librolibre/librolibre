@@ -78,6 +78,16 @@
             </h2>
             <p class="detalle">{{ libro.condition.name }}</p>
             <p class="detalle">{{ libro.is_donation ? 'Donación' : 'Trueque' }}</p>
+            @if (esPropio() && ofertasDeLibro(libro.id) > 0) {
+              <a
+                [routerLink]="['/perfil/ofertas']"
+                [queryParams]="{ book_id: libro.id }"
+                class="detalle-ofertas"
+              >
+                {{ ofertasDeLibro(libro.id) }}
+                {{ ofertasDeLibro(libro.id) === 1 ? 'oferta recibida' : 'ofertas recibidas' }}
+              </a>
+            }
           </div>
 
           <span class="badge" [class]="'badge estado-' + libro.status">

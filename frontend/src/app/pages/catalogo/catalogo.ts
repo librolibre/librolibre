@@ -1,16 +1,17 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { LibroCard } from '../../components/libro-card/libro-card';
 import { Spinner } from '../../components/spinner/spinner';
+import { AuthService } from '../../core/auth.service';
 import { BusquedaService } from '../../core/busqueda.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CatalogBook, CatalogFilters, CatalogOption, Category, Language } from '../../core/models';
 import { Libro } from '../../interfaces/libro';
 
 @Component({
-  imports: [HeaderComponent, LibroCard, Footer, Spinner],
+  imports: [HeaderComponent, LibroCard, Footer, Spinner, RouterLink],
   selector: 'app-catalogo',
   styleUrl: './catalogo.css',
   templateUrl: './catalogo.html',
@@ -18,6 +19,7 @@ import { Libro } from '../../interfaces/libro';
 export class CatalogoComponent implements OnInit, OnDestroy {
   private readonly catalogService = inject(CatalogService);
   protected readonly busquedaService = inject(BusquedaService);
+  protected readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -57,6 +59,27 @@ export class CatalogoComponent implements OnInit, OnDestroy {
   protected readonly skeletons = Array.from({ length: 8 }, (_, i) => i);
   protected readonly filtrosAbiertos = signal<boolean>(false);
 
+  protected readonly tieneUbicacion = computed(() => {
+    const u = this.auth.user();
+    return !!(u?.location?.latitude && u?.location?.longitude);
+  });
+
+  protected readonly distanciaSlider = signal<number>(0);
+  protected readonly distanciaMaxima = signal<number | null>(null);
+
+  protected actualizarSlider(event: Event): void {
+    const val = Number((event.target as HTMLInputElement).value);
+    this.distanciaSlider.set(val);
+  }
+
+  protected aplicarDistancia(event: Event): void {
+    const val = Number((event.target as HTMLInputElement).value);
+    this.distanciaSlider.set(val);
+    this.cargando.set(true);
+    this.distanciaMaxima.set(val > 0 ? val : null);
+    this.paginaActual.set(1);
+  }
+
   constructor() {
     effect((onCleanup) => {
       const filtros: CatalogFilters = {
@@ -70,6 +93,7 @@ export class CatalogoComponent implements OnInit, OnDestroy {
           this.filtroConDefectos() === this.filtroSinDefectos()
             ? undefined
             : this.filtroConDefectos(),
+        max_distance: this.distanciaMaxima() ?? undefined,
       };
       // Las sugerencias del buscador cuentan con los mismos filtros que la lista
       this.busquedaService.filtros.set(filtros);
@@ -200,6 +224,12 @@ export class CatalogoComponent implements OnInit, OnDestroy {
     this.paginaActual.set(1);
   }
 
+  protected seleccionarDistancia(km: number | null): void {
+    this.cargando.set(true);
+    this.distanciaMaxima.update((actual) => (actual === km ? null : km));
+    this.paginaActual.set(1);
+  }
+
   protected limpiarFiltros(): void {
     this.cargando.set(true);
     this.categoriaActiva.set('');
@@ -210,6 +240,9 @@ export class CatalogoComponent implements OnInit, OnDestroy {
     this.filtroSinDefectos.set(false);
     this.defectosExcluidos.set(new Set());
     this.soloDonacion.set(false);
+    this.distanciaMaxima.set(null);
+    this.distanciaSlider.set(0);
+    this.distanciaMaxima.set(null);
     this.paginaActual.set(1);
     if (this.busqueda() || this.route.snapshot.queryParamMap.has('category')) {
       this.router.navigate([], {

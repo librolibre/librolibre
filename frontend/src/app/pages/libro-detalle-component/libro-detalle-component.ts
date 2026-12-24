@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
@@ -6,10 +7,15 @@ import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
 import { BookDetail } from '../../core/models';
 
+import { AvisoService } from '../../core/aviso.service';
+import { LibrosService } from '../../core/libros.service';
+import { AdminBook } from '../../core/models';
+import { OfertasService } from '../../core/ofertas.service';
+
 @Component({
   selector: 'app-libro-detalle',
   standalone: true,
-  imports: [HeaderComponent, Footer, RouterLink],
+  imports: [HeaderComponent, Footer, RouterLink, FormsModule],
   templateUrl: './libro-detalle-component.html',
   styleUrl: './libro-detalle-component.css',
 })
@@ -24,6 +30,17 @@ export class LibroDetalleComponent implements OnInit {
   protected readonly noEncontrado = signal(false);
   protected readonly indiceImagen = signal(0);
   protected readonly avatarRoto = signal(false);
+
+  private readonly librosService = inject(LibrosService);
+  private readonly ofertasService = inject(OfertasService);
+  private readonly avisos = inject(AvisoService);
+
+  protected readonly modalOfertaAbierto = signal(false);
+  protected readonly misLibros = signal<AdminBook[]>([]);
+  protected readonly cargandoMisLibros = signal(false);
+  protected readonly libroOfrecidoId = signal<number | null>(null);
+  protected readonly mensajeOferta = signal('');
+  protected readonly enviandoOferta = signal(false);
 
   /** Combina las fotos subidas y la portada oficial sin duplicados. */
   protected readonly imagenes = computed(() => {
@@ -50,6 +67,14 @@ export class LibroDetalleComponent implements OnInit {
     if (!lista.length) return null;
     return lista[this.indiceImagen()] ?? lista[0];
   });
+
+  protected readonly tieneDisponibles = computed(() =>
+    this.misLibros().some((l) => l.status === 'available'),
+  );
+
+  protected esBloqueado(libro: AdminBook): boolean {
+    return libro.status !== 'available';
+  }
 
   protected readonly defectosTexto = computed(() => {
     const lista = this.libro()?.defects ?? [];
@@ -114,11 +139,78 @@ export class LibroDetalleComponent implements OnInit {
   }
 
   protected ofertar(): void {
-    if (!this.auth.isLoggedIn()) {
+    const b = this.libro();
+    if (!b) return;
+
+    if (!this.auth.user()) {
       this.router.navigate(['/login']);
       return;
     }
-    // Aquí conectarás con el modal o ruta de crear oferta de trueque/donación
+
+    this.modalOfertaAbierto.set(true);
+    this.libroOfrecidoId.set(null);
+    this.mensajeOferta.set('');
+
+    if (b.is_donation) return;
+
+    this.cargandoMisLibros.set(true);
+    this.librosService.misLibros(1, '', 100).subscribe({
+      next: (res) => {
+        const activos = res.data.filter(
+          (l) => l.status !== 'delivered' && l.status !== 'withdrawn',
+        );
+        this.misLibros.set(activos);
+        this.cargandoMisLibros.set(false);
+      },
+      error: () => {
+        this.avisos.error('No se han podido cargar tus libros.');
+        this.cargandoMisLibros.set(false);
+      },
+    });
+  }
+
+  protected cerrarModalOferta(): void {
+    if (this.enviandoOferta()) return;
+    this.modalOfertaAbierto.set(false);
+  }
+
+  protected imagenLibroPropio(libro: AdminBook): string | null {
+    return libro.cover_url ?? libro.photos?.[0]?.url ?? null;
+  }
+
+  protected enviarOferta(forzarDonacion = false): void {
+    const b = this.libro();
+    if (!b || this.enviandoOferta()) return;
+
+    const esDonacion = b.is_donation || forzarDonacion;
+
+    if (!esDonacion && !this.libroOfrecidoId()) {
+      this.avisos.error('Selecciona uno de tus libros para ofrecer a cambio.');
+      return;
+    }
+
+    this.enviandoOferta.set(true);
+
+    this.ofertasService
+      .crearOferta({
+        requested_book_id: b.id,
+        offered_book_id: esDonacion ? null : this.libroOfrecidoId(),
+        type: esDonacion ? 'donation' : 'trade',
+        message: this.mensajeOferta().trim() || null,
+      })
+      .subscribe({
+        next: () => {
+          this.enviandoOferta.set(false);
+          this.modalOfertaAbierto.set(false);
+          this.avisos.exito(
+            esDonacion ? '¡Solicitud de donación enviada!' : '¡Oferta enviada correctamente!',
+          );
+        },
+        error: (err) => {
+          this.enviandoOferta.set(false);
+          this.avisos.error(err?.error?.message ?? 'No se pudo enviar la oferta.');
+        },
+      });
   }
 
   protected abrirChat(): void {

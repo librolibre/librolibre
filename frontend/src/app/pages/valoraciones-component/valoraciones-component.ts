@@ -1,22 +1,32 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 import { AuthService } from '../../core/auth.service';
-import { PublicRating } from '../../core/models';
+import { AvisoService } from '../../core/aviso.service';
+import { OfferItem, PublicRating } from '../../core/models';
+import { OfertasService } from '../../core/ofertas.service';
 import { PerfilService } from '../../core/perfil.service';
 
 @Component({
   selector: 'app-valoraciones',
-  imports: [DatePipe, HeaderComponent, Footer, PerfilNav],
+  imports: [DatePipe, FormsModule, HeaderComponent, Footer, PerfilNav],
   templateUrl: './valoraciones-component.html',
   styleUrl: './valoraciones-component.css',
 })
 export class ValoracionesComponent implements OnInit {
   private readonly perfilService = inject(PerfilService);
+  private readonly ofertasService = inject(OfertasService);
+  private readonly avisos = inject(AvisoService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly auth = inject(AuthService);
+
+  protected readonly ofertaValorable = signal<OfferItem | null>(null);
 
   protected readonly valoraciones = signal<PublicRating[]>([]);
   protected readonly cargando = signal(true);
@@ -28,6 +38,11 @@ export class ValoracionesComponent implements OnInit {
   protected readonly filasFalsas = [1, 2, 3];
   protected readonly estrellasArray = [1, 2, 3, 4, 5];
 
+  protected readonly modalAbierto = signal(false);
+  protected readonly puntuacion = signal(5);
+  protected readonly comentario = signal('');
+  protected readonly enviando = signal(false);
+
   protected readonly media = computed(() => {
     const avg = this.auth.user()?.average_rating;
     return avg !== null && avg !== undefined ? avg.toFixed(1).replace('.', ',') : null;
@@ -37,7 +52,6 @@ export class ValoracionesComponent implements OnInit {
     Array.from({ length: this.totalPaginas() }, (_, i) => i + 1),
   );
 
-  private readonly route = inject(ActivatedRoute);
   protected readonly routeUserId = signal<number | null>(null);
   protected readonly esPropio = computed(
     () => !this.routeUserId() || this.routeUserId() === this.auth.user()?.id,
@@ -51,7 +65,7 @@ export class ValoracionesComponent implements OnInit {
     });
   }
 
-protected cargar(pagina = 1): void {
+  protected cargar(pagina = 1): void {
     const userId = this.routeUserId() ?? this.auth.user()?.id;
     if (!userId) {
       this.cargando.set(false);
@@ -75,11 +89,74 @@ protected cargar(pagina = 1): void {
         this.cargando.set(false);
       },
     });
+
+    if (!this.esPropio()) {
+      this.buscarOfertaValorable(userId);
+    }
   }
 
   protected cambiarPagina(pagina: number): void {
     if (pagina < 1 || pagina > this.totalPaginas()) return;
     this.cargar(pagina);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected abrirModalValoracion(): void {
+    if (!this.auth.user()) {
+      this.router.navigate(['/login']);
+      return;
+    }
+    this.puntuacion.set(5);
+    this.comentario.set('');
+    this.modalAbierto.set(true);
+  }
+
+  protected cerrarModal(): void {
+    if (this.enviando()) return;
+    this.modalAbierto.set(false);
+  }
+
+  protected enviarValoracion(): void {
+    const oferta = this.ofertaValorable();
+    if (!oferta || this.enviando()) return;
+
+    this.enviando.set(true);
+
+    this.perfilService
+      .crearValoracion(oferta.id, {
+        score: this.puntuacion(),
+        comment: this.comentario().trim() || null,
+      })
+      .subscribe({
+        next: () => {
+          this.enviando.set(false);
+          this.modalAbierto.set(false);
+          this.ofertaValorable.set(null);
+          this.avisos.exito('¡Gracias por tu valoración!');
+          this.cargar(1);
+        },
+        error: (err) => {
+          this.enviando.set(false);
+          this.avisos.error(err?.error?.message ?? 'No se pudo guardar la valoración.');
+        },
+      });
+  }
+
+  private buscarOfertaValorable(userId: number): void {
+    this.ofertaValorable.set(null);
+    if (!this.auth.user() || this.esPropio()) return;
+
+    forkJoin({
+      recibidas: this.ofertasService.getOfertas('received'),
+      enviadas: this.ofertasService.getOfertas('sent'),
+    }).subscribe({
+      next: ({ recibidas, enviadas }) => {
+        const todas = [...recibidas.data, ...enviadas.data];
+        const encontrada = todas.find(
+          (o) => o.can_rate && (o.requester?.id === userId || o.owner?.id === userId),
+        );
+        this.ofertaValorable.set(encontrada ?? null);
+      },
+    });
   }
 }

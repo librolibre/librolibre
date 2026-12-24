@@ -251,6 +251,35 @@
   opacity: 0.9;
 }
 
+.avatar-usuario {
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.avatar-usuario:hover {
+  transform: scale(1.05);
+  opacity: 0.92;
+}
+
+.titulo a:hover {
+  text-decoration: underline;
+}
+
+.btn-accion.chat {
+  background: #3a3d42;
+  color: #f4f4f0;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-accion.chat:hover {
+  background: #4b4f56;
+}
+
 .btn-accion.aceptar {
   background: var(--verde, #5b7f55);
   font-family: var(--font-sans);
