@@ -42,12 +42,35 @@ export class PerfilService {
   }
 
   deleteMe(): Observable<void> {
-    return this.http.delete<void>(`${this.api}/me`);
+    // Quitamos el /me duplicado
+    return this.http.delete<void>(this.api);
   }
 
   getValoraciones(userId: number, page = 1): Observable<Paginated<PublicRating>> {
+    // Usamos environment.apiUrl para no meter /me delante de /users
     return this.http.get<Paginated<PublicRating>>(
-      `${this.api}/users/${userId}/ratings?page=${page}`,
+      `${environment.apiUrl}/users/${userId}/ratings?page=${page}`,
+    );
+  }
+
+  crearValoracion(
+    offerId: number,
+    payload: { score: number; comment: string | null },
+  ): Observable<unknown> {
+    return this.http.post(`${environment.apiUrl}/offers/${offerId}/rating`, payload);
+  }
+
+  buscarCoordenadasPorCp(cp: string): Observable<{ latitude: number; longitude: number } | null> {
+    const url = `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(cp.trim())}&country=Spain&format=json&limit=1`;
+
+    return this.http.get<Array<{ lat: string; lon: string }>>(url).pipe(
+      map((res) => {
+        if (!res?.length) return null;
+        return {
+          latitude: Number(parseFloat(res[0].lat).toFixed(3)),
+          longitude: Number(parseFloat(res[0].lon).toFixed(3)),
+        };
+      }),
     );
   }
 }

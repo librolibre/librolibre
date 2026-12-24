@@ -40,19 +40,81 @@
           }
         </div>
 
-        <button type="button" class="btn-circulo btn-notificaciones" aria-label="Notificaciones">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+        <div class="notif-wrapper">
+          <button
+            type="button"
+            class="btn-circulo btn-notificaciones btn-campana"
+            (click)="toggleNotificaciones()"
+            [attr.aria-expanded]="menuNotifAbierto()"
+            aria-label="Notificaciones"
           >
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-        </button>
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+
+            @if (notifService.noLeidas() > 0) {
+              <span class="badge-contador">
+                {{ notifService.noLeidas() > 99 ? '99+' : notifService.noLeidas() }}
+              </span>
+            }
+          </button>
+
+          @if (menuNotifAbierto()) {
+            <div class="notif-dropdown" role="region" aria-label="Lista de notificaciones">
+              <div class="notif-header">
+                <strong>Notificaciones</strong>
+                @if (notifService.noLeidas() > 0) {
+                  <button type="button" class="btn-marcar-todas" (click)="marcarTodas()">
+                    Marcar todas como leídas
+                  </button>
+                }
+              </div>
+
+              <div class="notif-lista">
+                @if (notifService.cargando()) {
+                  <p class="notif-estado">Cargando...</p>
+                } @else {
+                  @for (n of notifService.notificaciones(); track n.id) {
+                    <button
+                      type="button"
+                      class="notif-item"
+                      [class.no-leida]="!n.read_at"
+                      (click)="alPulsarNotificacion(n)"
+                    >
+                      <div class="notif-indicador" aria-hidden="true">
+                        @if (!n.read_at) {
+                          <span class="punto-no-leida"></span>
+                        }
+                      </div>
+
+                      <div class="notif-contenido">
+                        <div class="notif-titulo-fila">
+                          <span class="notif-titulo">{{ n.text }}</span>
+                          @if (!n.read_at) {
+                            <span class="etiqueta-nueva">Nueva</span>
+                          }
+                        </div>
+                        <span class="notif-fecha">{{ n.created_at | date: 'dd/MM HH:mm' }}</span>
+                      </div>
+                    </button>
+                  } @empty {
+                    <div class="notif-vacio">
+                      <p>No tienes notificaciones.</p>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
 
         <a routerLink="/subir-libro" class="btn-circulo btn-crear" aria-label="Subir libro">
           <svg

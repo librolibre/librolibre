@@ -14,12 +14,20 @@
       </p>
     </div>
 
-    <div class="resumen-media">
-      @if (media(); as m) {
-        <span class="nota-grande">{{ m }}</span>
-        <span class="nota-detalle">de 5 · {{ totalValoraciones() }} valoraciones</span>
-      } @else {
-        <span class="nota-detalle">Sin valoraciones aún</span>
+    <div class="cabecera-derecha">
+      <div class="resumen-media">
+        @if (media(); as m) {
+          <span class="nota-grande">{{ m }}</span>
+          <span class="nota-detalle">de 5 · {{ totalValoraciones() }} valoraciones</span>
+        } @else {
+          <span class="nota-detalle">Sin valoraciones aún</span>
+        }
+      </div>
+
+      @if (!esPropio()) {
+        <button type="button" class="btn-valorar" (click)="abrirModalValoracion()">
+          + Valorar usuario
+        </button>
       }
     </div>
   </div>
@@ -125,5 +133,63 @@
     </nav>
   }
 </main>
+
+@if (modalAbierto()) {
+  <div class="modal-overlay" (click)="cerrarModal()">
+    <div
+      class="modal-valoracion"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-cabecera">
+        <h2>Valorar usuario</h2>
+        <button type="button" class="btn-cerrar-modal" (click)="cerrarModal()" aria-label="Cerrar">
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-subtitulo">
+        Selecciona una puntuación del 1 al 5 y añade un comentario si quieres.
+      </p>
+
+      <div class="selector-estrellas" role="group" aria-label="Puntuación">
+        @for (n of estrellasArray; track n) {
+          <button
+            type="button"
+            class="estrella-btn"
+            [class.llena]="n <= puntuacion()"
+            [attr.aria-label]="n + ' estrellas'"
+            (click)="puntuacion.set(n)"
+          >
+            ★
+          </button>
+        }
+      </div>
+
+      <label class="modal-label" for="comentario-val">Comentario (opcional)</label>
+      <textarea
+        id="comentario-val"
+        class="modal-textarea"
+        rows="3"
+        placeholder="¿Cómo ha sido el intercambio?"
+        [ngModel]="comentario()"
+        (ngModelChange)="comentario.set($event)"
+      ></textarea>
+
+      <div class="modal-acciones">
+        <button type="button" class="btn-modal-cancelar" (click)="cerrarModal()">Cancelar</button>
+        <button
+          type="button"
+          class="btn-modal-enviar"
+          [disabled]="enviando()"
+          (click)="enviarValoracion()"
+        >
+          {{ enviando() ? 'Enviando...' : 'Publicar valoración' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
 
 <app-footer />

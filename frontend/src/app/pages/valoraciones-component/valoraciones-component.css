@@ -230,6 +230,160 @@
   cursor: not-allowed;
 }
 
+.cabecera-derecha {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.btn-valorar {
+  border: none;
+  border-radius: 999px;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--naranja, #c97343);
+  color: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.btn-valorar:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.modal-valoracion {
+  background: var(--oscuro, #232528);
+  color: #f4f4f0;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 440px;
+  padding: 1.5rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-sans);
+}
+
+.modal-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.modal-cabecera h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.btn-cerrar-modal {
+  background: none;
+  border: none;
+  color: #c8cbd0;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.modal-subtitulo {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  color: #c8cbd0;
+}
+
+.selector-estrellas {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1.15rem;
+}
+
+.estrella-btn {
+  background: none;
+  border: none;
+  font-size: 2rem;
+  color: #4f545c;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition:
+    transform 0.1s ease,
+    color 0.15s ease;
+}
+
+.estrella-btn:hover {
+  transform: scale(1.12);
+}
+
+.estrella-btn.llena {
+  color: #f2b01e;
+}
+
+.modal-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.modal-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background: #1b1d20;
+  color: #f4f4f0;
+  padding: 0.65rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+  margin-bottom: 1.25rem;
+}
+
+.modal-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.btn-modal-cancelar,
+.btn-modal-enviar {
+  border: none;
+  border-radius: 999px;
+  padding: 0.55rem 1.2rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.btn-modal-cancelar {
+  background: #3a3d42;
+  color: #f4f4f0;
+}
+
+.btn-modal-enviar {
+  background: var(--verde, #5b7f55);
+  color: #fff;
+}
+
+.btn-modal-enviar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 @media (max-width: 600px) {
   .fila {
     grid-template-columns: 44px 1fr;

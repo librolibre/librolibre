@@ -10,6 +10,7 @@ import { AuthService } from '../../../core/auth.service';
 import { AvisoService } from '../../../core/aviso.service';
 import { LibrosService } from '../../../core/libros.service';
 import { AdminBook, BookStatus } from '../../../core/models';
+import { OfertasService } from '../../../core/ofertas.service';
 import { AdminAviso } from '../../admin/shared/admin-aviso/admin-aviso';
 import { ModalMotivo } from '../../admin/shared/modal-motivo/modal-motivo';
 import { NOMBRES_ESTADO_LIBRO } from '../../admin/shared/utils/admin-formato';
@@ -53,6 +54,9 @@ export class MisLibros {
   protected readonly nombresEstado = NOMBRES_ESTADO_LIBRO;
   protected readonly filasFalsas = [1, 2, 3, 4];
 
+  private readonly ofertasService = inject(OfertasService);
+  protected readonly conteoOfertas = signal<Record<number, number>>({});
+
   private readonly route = inject(ActivatedRoute);
   protected readonly routeUserId = signal<number | null>(null);
   protected readonly esPropio = computed(
@@ -73,6 +77,9 @@ export class MisLibros {
       next: (respuesta) => {
         this.todos.set(respuesta.data);
         this.cargando.set(false);
+        if (this.esPropio()) {
+          this.cargarConteoOfertas();
+        }
       },
       error: () => {
         this.error.set(
@@ -115,6 +122,24 @@ export class MisLibros {
       this.librosService.reactivar(libro.id),
       `«${libro.title}» vuelve a estar disponible.`,
     );
+  }
+
+  private cargarConteoOfertas(): void {
+    this.ofertasService.getOfertasRecibidas().subscribe({
+      next: (res) => {
+        const mapa: Record<number, number> = {};
+        for (const oferta of res.data) {
+          const bookId = oferta.requested_book?.id;
+          if (!bookId) continue;
+          mapa[bookId] = (mapa[bookId] ?? 0) + 1;
+        }
+        this.conteoOfertas.set(mapa);
+      },
+    });
+  }
+
+  protected ofertasDeLibro(bookId: number): number {
+    return this.conteoOfertas()[bookId] ?? 0;
   }
 
   protected pedirRetirar(libro: AdminBook): void {

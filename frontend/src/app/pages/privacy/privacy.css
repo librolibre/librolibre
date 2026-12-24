@@ -1,0 +1,202 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.privacidad-contenedor {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  color: var(--oscuro, #262626);
+}
+
+.privacidad-caja {
+  width: 100%;
+  background: var(--oscuro, #232528);
+  color: #f4f4f0;
+  border-radius: 14px;
+  padding: 2rem 2.25rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+.privacidad-caja h1 {
+  margin: 0 0 1.25rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.privacidad-texto {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: #d6d9dd;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.privacidad-texto p {
+  margin: 0 0 1rem;
+}
+
+.privacidad-texto p:last-child {
+  margin-bottom: 0;
+}
+
+.privacidad-acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-aceptar {
+  border: none;
+  border-radius: 999px;
+  padding: 0.65rem 1.6rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--verde, #5b7f55);
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.btn-aceptar:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.btn-aceptar:active {
+  transform: translateY(0);
+}
+
+.privacidad-texto h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.privacidad-texto h3:first-of-type {
+  margin-top: 0.75rem;
+}
+
+/* Altura real de pantalla en móviles (la barra del navegador no la recorta) */
+:host {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.privacidad-texto {
+  max-height: 55vh;
+  max-height: 55dvh;
+  overflow-wrap: anywhere;
+}
+
+/* Foco visible para quien navega con teclado */
+.btn-aceptar:focus-visible {
+  outline: 3px solid var(--naranja, #c9784a);
+  outline-offset: 2px;
+}
+
+/* Sin hover en pantallas táctiles */
+@media (hover: none) {
+  .btn-aceptar:hover {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-aceptar {
+    transition: none;
+  }
+
+  .btn-aceptar:hover,
+  .btn-aceptar:active {
+    transform: none;
+  }
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .privacidad-contenedor {
+    padding: 2rem 1.25rem 3rem;
+  }
+
+  .privacidad-caja {
+    padding: 1.75rem 1.75rem;
+  }
+}
+
+/* Móvil */
+@media (max-width: 600px) {
+  .privacidad-contenedor {
+    align-items: flex-start;
+    padding: 1rem 0.75rem 2rem;
+  }
+
+  .privacidad-caja {
+    padding: 1.25rem 1rem 0;
+    border-radius: 12px;
+  }
+
+  .privacidad-caja h1 {
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+  }
+
+  /* Sin scroll interno: scrollea toda la página, que es más natural con el dedo */
+  .privacidad-texto {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+    margin-bottom: 0;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .privacidad-texto h3 {
+    font-size: 1.05rem;
+  }
+
+  /* El botón se queda pegado abajo mientras lees, para no tener que buscarlo */
+  .privacidad-acciones {
+    position: sticky;
+    bottom: 0;
+    margin: 1.25rem -1rem 0;
+    padding: 0.85rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+    background: var(--oscuro, #232528);
+    border-top: 1px solid rgb(255 255 255 / 0.15);
+    border-radius: 0 0 12px 12px;
+  }
+
+  .btn-aceptar {
+    width: 100%;
+    min-height: 48px;
+    font-size: 1rem;
+  }
+}
+
+/* Móviles en horizontal: poca altura, así que el texto no se limita */
+@media (max-height: 500px) and (orientation: landscape) {
+  .privacidad-contenedor {
+    align-items: flex-start;
+    padding-top: 1rem;
+  }
+
+  .privacidad-texto {
+    max-height: none;
+    overflow: visible;
+  }
+}

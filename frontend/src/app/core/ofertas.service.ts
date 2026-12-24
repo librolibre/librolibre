@@ -9,6 +9,15 @@ export class OfertasService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
 
+  getOfertas(inbox: 'received' | 'sent', page = 1): Observable<Paginated<OfferItem>> {
+    const params = new HttpParams().set('inbox', inbox).set('page', page);
+    return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
+  }
+
+  aceptar(id: number): Observable<unknown> {
+    return this.http.post(`${this.api}/offers/${id}/accept`, {});
+  }
+
   getOfertasPorLibro(bookId: number, page = 1): Observable<Paginated<OfferItem>> {
     const params = new HttpParams()
       .set('inbox', 'received')
@@ -17,9 +26,6 @@ export class OfertasService {
 
     return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
   }
-  aceptar(id: number): Observable<unknown> {
-    return this.http.post(`${this.api}/offers/${id}/accept`, {});
-  }
 
   rechazar(id: number): Observable<unknown> {
     return this.http.post(`${this.api}/offers/${id}/reject`, {});
@@ -27,5 +33,19 @@ export class OfertasService {
 
   cancelar(id: number): Observable<unknown> {
     return this.http.post(`${this.api}/offers/${id}/cancel`, {});
+  }
+
+  crearOferta(payload: {
+    requested_book_id: number;
+    offered_book_id: number | null;
+    type: 'trade' | 'donation';
+    message?: string | null;
+  }): Observable<unknown> {
+    return this.http.post(`${this.api}/offers`, payload);
+  }
+
+  getOfertasRecibidas(page = 1): Observable<Paginated<OfferItem>> {
+    const params = new HttpParams().set('inbox', 'received').set('page', page);
+    return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
   }
 }

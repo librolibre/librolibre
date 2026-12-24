@@ -37,7 +37,11 @@
       } @else {
         @for (oferta of ofertasDelLibro(); track oferta.id) {
           <article class="fila fila-oferta" [class.ocupada]="ocupado() === oferta.id">
-            <div class="avatar-usuario">
+            <a
+              [routerLink]="['/usuarios', oferta.requester?.id]"
+              class="avatar-usuario"
+              [title]="'Ver perfil de ' + (oferta.requester?.username || 'usuario')"
+            >
               @if (oferta.requester?.photo_url) {
                 <img
                   [src]="oferta.requester?.photo_url"
@@ -47,10 +51,14 @@
               } @else {
                 <span>{{ (oferta.requester?.username || '?').charAt(0).toUpperCase() }}</span>
               }
-            </div>
+            </a>
 
             <div class="datos">
-              <h2 class="titulo">{{ oferta.requester?.username }}</h2>
+              <h2 class="titulo">
+                <a [routerLink]="['/usuarios', oferta.requester?.id]">
+                  {{ oferta.requester?.username }}
+                </a>
+              </h2>
               @if (oferta.offered_book) {
                 <p class="detalle">
                   Ofrece a cambio:
@@ -75,16 +83,24 @@
               <span>{{ oferta.created_at | date: 'dd/MM/yyyy' }}</span>
             </div>
 
-            @if (oferta.status === 'pending') {
-              <div class="acciones">
+            <div class="acciones">
+              <a
+                [routerLink]="['/ofertas', oferta.id, 'chat']"
+                class="btn-accion chat"
+                title="Abrir chat de esta oferta"
+              >
+                Chat
+              </a>
+
+              @if (oferta.status === 'pending') {
                 <button type="button" class="btn-accion aceptar" (click)="aceptar(oferta)">
                   Aceptar
                 </button>
                 <button type="button" class="btn-accion rechazar" (click)="rechazar(oferta)">
                   Rechazar
                 </button>
-              </div>
-            }
+              }
+            </div>
           </article>
         } @empty {
           <div class="vacio">

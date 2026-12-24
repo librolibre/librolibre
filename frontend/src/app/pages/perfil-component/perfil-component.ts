@@ -148,23 +148,49 @@ export class PerfilComponent implements OnInit {
     this.guardando.set(true);
 
     const raw = this.form.getRawValue();
-    this.perfilService
-      .updateMe({
-        username: raw.username,
-        description: raw.description || null,
-        postal_code: raw.postal_code || null,
-        location: this.ubicacion(),
-      })
-      .subscribe({
-        next: () => {
+    const cp = raw.postal_code.trim();
+
+    // Si borró el código postal, limpiamos también location
+    if (!cp) {
+      this.ubicacion.set(null);
+      this.enviarActualizacion(raw.username, raw.description || null, null, null);
+      return;
+    }
+
+    this.perfilService.buscarCoordenadasPorCp(cp).subscribe({
+      next: (location) => {
+        if (!location) {
           this.guardando.set(false);
-          this.mostrarMensaje('Perfil actualizado correctamente');
-        },
-        error: () => {
-          this.guardando.set(false);
-          this.mostrarMensaje('No se pudieron guardar los cambios');
-        },
-      });
+          this.mostrarMensaje('No se encontró ese código postal en España');
+          return;
+        }
+
+        this.ubicacion.set(location);
+        this.enviarActualizacion(raw.username, raw.description || null, cp, location);
+      },
+      error: () => {
+        this.guardando.set(false);
+        this.mostrarMensaje('No se pudo verificar el código postal');
+      },
+    });
+  }
+
+  private enviarActualizacion(
+    username: string,
+    description: string | null,
+    postal_code: string | null,
+    location: { latitude: number; longitude: number } | null,
+  ): void {
+    this.perfilService.updateMe({ username, description, postal_code, location }).subscribe({
+      next: () => {
+        this.guardando.set(false);
+        this.mostrarMensaje('Perfil actualizado correctamente');
+      },
+      error: () => {
+        this.guardando.set(false);
+        this.mostrarMensaje('No se pudieron guardar los cambios');
+      },
+    });
   }
 
   private mostrarMensaje(texto: string): void {

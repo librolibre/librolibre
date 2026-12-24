@@ -205,4 +205,120 @@
   }
 </main>
 
+@if (modalOfertaAbierto() && libro(); as b) {
+  <div class="modal-overlay" (click)="cerrarModalOferta()">
+    <div class="modal-oferta" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="modal-cabecera">
+        <h2>{{ b.is_donation ? 'Solicitar donación' : 'Ofrecer un libro a cambio' }}</h2>
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          (click)="cerrarModalOferta()"
+          aria-label="Cerrar"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-subtitulo">
+        @if (b.is_donation) {
+          Vas a solicitar <strong>«{{ b.title }}»</strong> a {{ b.owner.username }}.
+        } @else {
+          Elige cuál de tus libros quieres ofrecer por <strong>«{{ b.title }}»</strong>.
+        }
+      </p>
+
+      @if (!b.is_donation) {
+        @if (cargandoMisLibros()) {
+          <p class="modal-estado">Cargando tus libros...</p>
+        } @else if (tieneDisponibles()) {
+          <div class="lista-mis-libros">
+            @for (miLibro of misLibros(); track miLibro.id) {
+              <button
+                type="button"
+                class="opcion-libro"
+                [class.seleccionado]="libroOfrecidoId() === miLibro.id"
+                [class.bloqueado]="esBloqueado(miLibro)"
+                [disabled]="esBloqueado(miLibro)"
+                (click)="!esBloqueado(miLibro) && libroOfrecidoId.set(miLibro.id)"
+              >
+                @if (imagenLibroPropio(miLibro); as url) {
+                  <img [src]="url" [alt]="miLibro.title" class="opcion-miniatura" />
+                } @else {
+                  <div class="opcion-miniatura sin-foto">{{ miLibro.title.charAt(0) }}</div>
+                }
+                <div class="opcion-info">
+                  <span class="opcion-titulo">{{ miLibro.title }}</span>
+                  <span class="opcion-estado">
+                    {{ miLibro.condition.name }}
+                    @if (esBloqueado(miLibro)) {
+                      · <strong>No disponible</strong>
+                    }
+                  </span>
+                </div>
+                <span class="opcion-check">
+                  @if (esBloqueado(miLibro)) {
+                    Bloqueado
+                  } @else if (libroOfrecidoId() === miLibro.id) {
+                    ✓
+                  }
+                </span>
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="modal-vacio">
+            <p>No tienes ejemplares disponibles para ofrecer en trueque.</p>
+            <p>Puedes publicar un libro o pedir este ejemplar en donación.</p>
+            <div class="modal-vacio-acciones">
+              <a routerLink="/subir-libro" class="btn-modal-enviar" (click)="cerrarModalOferta()">
+                Publicar un ejemplar
+              </a>
+              <button
+                type="button"
+                class="btn-modal-donacion"
+                [disabled]="enviandoOferta()"
+                (click)="enviarOferta(true)"
+              >
+                Pedir en donación
+              </button>
+            </div>
+          </div>
+        }
+      }
+
+      @if (b.is_donation || (!cargandoMisLibros() && tieneDisponibles())) {
+        <div class="modal-mensaje-grupo">
+          <label for="mensaje-oferta">Mensaje <span class="opcional">(opcional)</span></label>
+          <textarea
+            id="mensaje-oferta"
+            class="modal-textarea"
+            rows="3"
+            maxlength="500"
+            placeholder="Escribe un comentario para el propietario..."
+            [ngModel]="mensajeOferta()"
+            (ngModelChange)="mensajeOferta.set($event)"
+          ></textarea>
+        </div>
+      }
+
+      <div class="modal-acciones">
+        <button type="button" class="btn-modal-cancelar" (click)="cerrarModalOferta()">
+          Cancelar
+        </button>
+        @if (b.is_donation || (!cargandoMisLibros() && tieneDisponibles())) {
+          <button
+            type="button"
+            class="btn-modal-enviar"
+            [disabled]="enviandoOferta() || (!b.is_donation && !libroOfrecidoId())"
+            (click)="enviarOferta(false)"
+          >
+            {{ enviandoOferta() ? 'Enviando...' : 'Enviar oferta' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}
+
 <app-footer />
