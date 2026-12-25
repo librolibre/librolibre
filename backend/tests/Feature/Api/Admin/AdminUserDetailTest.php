@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\Admin;
 
 use App\Models\AdminAction;
 use App\Models\Book;
+use App\Models\Message;
 use App\Models\Offer;
 use App\Models\Rating;
 use App\Models\User;
@@ -335,6 +336,20 @@ class AdminUserDetailTest extends TestCase
         // The admin isn't a party, so what only a party has is null
         $response->assertJsonPath('data.offers.0.unread_messages', null);
         $response->assertJsonPath('data.offers.0.can_rate', false);
+    }
+
+    public function test_offers_do_not_show_the_last_message_of_the_chat(): void
+    {
+        $this->seed(OfferStatusSeeder::class);
+        $user = User::factory()->create();
+        $offer = $this->makeOffer($user, Book::factory()->create());
+        Message::factory()->create(['offer_id' => $offer->id, 'body' => 'Mensaje privado']);
+
+        $this->withToken($this->adminToken())->getJson('/api/admin/users/'.$user->id)
+            ->assertOk()
+            ->assertJsonPath('data.offers.0.id', $offer->id)
+            ->assertJsonPath('data.offers.0.last_message', null)
+            ->assertDontSee('Mensaje privado');
     }
 
     /** The same shape as GET /offers, so the front end can reuse its component. */

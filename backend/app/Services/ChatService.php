@@ -56,11 +56,14 @@ class ChatService
         });
     }
 
-    /** Marks the chat as read for $reader: unread_messages goes to 0, and so does its message_received notification. */
+    /**
+     * Marks the chat as read for $reader: unread_messages goes to 0, and so does its message_received notification.
+     * updated_at doesn't change: reading isn't activity, and it orders the sent and received lists.
+     */
     public function markRead(Offer $offer, User $reader): void
     {
         DB::transaction(function () use ($offer, $reader) {
-            $offer->forceFill([$this->lastReadColumn($offer, $reader) => now()])->save();
+            Offer::withoutTimestamps(fn () => $offer->forceFill([$this->lastReadColumn($offer, $reader) => now()])->save());
 
             $this->messageNotifications($reader, $offer)->update(['read_at' => now()]);
         });

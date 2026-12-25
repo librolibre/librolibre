@@ -14,11 +14,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * GET /offers?inbox=sent|received|history (#65, RF-26, CU-11): my requests, in three tabs.
+ * GET /offers?inbox=sent|received|history (#65, RF-26, CU-11): my requests, in three tabs; and inbox=chats, my active chats.
  *
  * - sent: I am the requester and it is still in progress (pending, counteroffer, accepted).
  * - received: the requested book is mine and it is still in progress.
  * - history: closed (completed, rejected, cancelled), from either side.
+ * - chats: every offer whose chat can still be written in (not rejected or cancelled), newest message first.
  *
  * book_id (RF-23, used by #61) keeps only the requests for one of my books.
  * Each item is the whole Offer, and unread_messages is counted from my side of each offer.
@@ -219,7 +220,7 @@ class ListOffersTest extends TestCase
                     'requester' => ['id', 'username', 'photo_url'],
                     'owner' => ['id', 'username', 'photo_url'],
                     'message', 'counteroffer_made', 'delivery_confirmed_by_me', 'delivery_confirmed_by_other',
-                    'chat_read_only', 'unread_messages', 'can_rate', 'expires_at', 'created_at', 'updated_at',
+                    'chat_read_only', 'unread_messages', 'last_message', 'can_rate', 'expires_at', 'created_at', 'updated_at',
                 ]],
                 'links' => ['first', 'last', 'prev', 'next'],
                 'meta' => ['current_page', 'last_page', 'per_page', 'total'],
@@ -263,6 +264,82 @@ class ListOffersTest extends TestCase
         $this->list(['inbox' => 'received'])->assertJsonPath('data.0.id', $received->id)->assertJsonPath('data.0.unread_messages', 2);
         // The same offer seen by Ane, the owner who never opened it: the card and my message; hers: no
         $this->list(['inbox' => 'received'], $this->ane)->assertJsonPath('data.0.id', $sent->id)->assertJsonPath('data.0.unread_messages', 2);
+    }
+
+    // ------------------------------------------------------------------
+    // Last message and active chats
+    // ------------------------------------------------------------------
+
+    public function test_last_message_is_the_newest_one_seen_from_my_side(): void
+    {
+        $offer = $this->makeOffer($this->ane, $this->mineA);
+        Message::factory()->card('offer_created')->create(['offer_id' => $offer->id]);
+        Message::factory()->create(['offer_id' => $offer->id, 'user_sender_id' => $this->me->id, 'body' => 'Primero']);
+        $last = Message::factory()->create(['offer_id' => $offer->id, 'user_sender_id' => $this->ane->id, 'body' => '¿Quedamos el sábado?']);
+
+        $expected = [
+            'type' => 'text',
+            'body' => '¿Quedamos el sábado?',
+            'payload' => null,
+            'sent_by_me' => false,
+            'created_at' => $last->fresh()->created_at->toJSON(),
+        ];
+
+        $this->list(['inbox' => 'received'])->assertJsonPath('data.0.last_message', $expected);
+        $this->list(['inbox' => 'sent'], $this->ane)->assertJsonPath('data.0.last_message', [...$expected, 'sent_by_me' => true]);
+    }
+
+    public function test_last_message_can_be_a_card(): void
+    {
+        $offer = $this->makeOffer($this->ane, $this->mineA, 'rejected');
+        Message::factory()->create(['offer_id' => $offer->id]);
+        Message::factory()->card('rejected', ['reason' => 'book_reserved'])->create(['offer_id' => $offer->id]);
+
+        $this->list(['inbox' => 'history'])
+            ->assertJsonPath('data.0.last_message.type', 'rejected')
+            ->assertJsonPath('data.0.last_message.body', null)
+            ->assertJsonPath('data.0.last_message.payload', ['reason' => 'book_reserved'])
+            ->assertJsonPath('data.0.last_message.sent_by_me', false);
+    }
+
+    public function test_last_message_is_null_without_messages(): void
+    {
+        $this->makeOffer($this->ane, $this->mineA);
+
+        $this->list(['inbox' => 'received'])->assertJsonCount(1, 'data')->assertJsonPath('data.0.last_message', null);
+    }
+
+    public function test_chats_shows_the_active_ones_from_both_sides(): void
+    {
+        $active = [
+            $this->makeOffer($this->me, $this->aneBook, 'pending')->id,
+            $this->makeOffer($this->ane, $this->mineA, 'counteroffer')->id,
+            $this->makeOffer($this->me, $this->ikerBook, 'accepted')->id,
+            $this->makeOffer($this->iker, $this->mineA, 'completed')->id,
+        ];
+        $this->makeOffer($this->me, $this->aneBook, 'rejected');
+        $this->makeOffer($this->iker, $this->mineB, 'cancelled');
+        $this->makeOffer($this->ane, $this->ikerBook, 'accepted');
+
+        $response = $this->list(['inbox' => 'chats']);
+
+        $this->assertSame($this->sorted($active), $this->ids($response));
+        $this->assertSame([false], array_values(array_unique($response->json('data.*.chat_read_only'))));
+    }
+
+    public function test_chats_has_the_newest_message_first(): void
+    {
+        $quiet = $this->makeOffer($this->me, $this->aneBook, attributes: ['updated_at' => now()]);
+        $first = $this->makeOffer($this->ane, $this->mineA, attributes: ['updated_at' => now()->subDays(3)]);
+        $second = $this->makeOffer($this->me, $this->ikerBook, attributes: ['updated_at' => now()->subDay()]);
+        Message::factory()->create(['offer_id' => $first->id]);
+        Message::factory()->create(['offer_id' => $second->id]);
+
+        $this->assertSame([$second->id, $first->id, $quiet->id], $this->list(['inbox' => 'chats'])->json('data.*.id'));
+
+        Message::factory()->create(['offer_id' => $first->id]);
+
+        $this->assertSame([$first->id, $second->id, $quiet->id], $this->list(['inbox' => 'chats'])->json('data.*.id'));
     }
 
     // ------------------------------------------------------------------
@@ -361,12 +438,19 @@ class ListOffersTest extends TestCase
     // Performance
     // ------------------------------------------------------------------
 
+    /** @return array<string, array{string}> */
+    public static function listsWithReceivedOffers(): array
+    {
+        return ['received' => ['received'], 'chats' => ['chats']];
+    }
+
     /**
-     * The number of queries does not grow with the number of offers (no N+1, unread_messages included).
+     * The number of queries does not grow with the number of offers (no N+1, unread_messages and last_message included).
      * Also checks the block checks are preloaded (User::withBlockedMe): BookPolicy and UserPolicy
      * would otherwise ask the database once per person and book.
      */
-    public function test_query_count_does_not_grow_with_results(): void
+    #[DataProvider('listsWithReceivedOffers')]
+    public function test_query_count_does_not_grow_with_results(string $inbox): void
     {
         // A trade and a donation from the start, so both books' relations are loaded in both runs
         $trade = $this->makeOffer($this->ane, $this->mineA);
@@ -374,7 +458,7 @@ class ListOffersTest extends TestCase
         Message::factory()->card('offer_created')->create(['offer_id' => $trade->id]);
 
         DB::enableQueryLog();
-        $this->actingAs($this->me)->getJson('/api/offers?inbox=received')->assertOk()->assertJsonCount(2, 'data');
+        $this->actingAs($this->me)->getJson('/api/offers?inbox='.$inbox)->assertOk()->assertJsonCount(2, 'data');
         $withTwo = count(DB::getQueryLog());
 
         $this->makeOffer($this->iker, $this->mineA, 'counteroffer');
@@ -384,7 +468,7 @@ class ListOffersTest extends TestCase
         $this->makeOffer(User::factory()->create(), $this->mineB, 'accepted');
 
         DB::flushQueryLog();
-        $this->actingAs($this->me)->getJson('/api/offers?inbox=received')->assertOk()->assertJsonCount(6, 'data');
+        $this->actingAs($this->me)->getJson('/api/offers?inbox='.$inbox)->assertOk()->assertJsonCount(6, 'data');
         $withSix = count(DB::getQueryLog());
 
         $this->assertSame($withTwo, $withSix);

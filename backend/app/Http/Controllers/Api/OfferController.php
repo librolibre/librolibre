@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreOfferRequest;
 use App\Http\Resources\OfferResource;
 use App\Models\Offer;
+use App\Services\ChatService;
 use App\Services\OfferService;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
@@ -33,12 +34,15 @@ class OfferController extends Controller
      * RF-26. Pestañas: `sent` (las que he hecho) y `received` (las de mis libros) muestran las que siguen en curso
      * (`pending`, `counteroffer`, `accepted`); `history` las cerradas de ambos lados (`completed`, `rejected`, `cancelled`).
      * La actividad más reciente primero, 20 por página.
+     *
+     * `chats`: los chats activos de ambos lados (todos menos `rejected` y `cancelled`, RN-14), con el mensaje más
+     * reciente primero.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
-            /** Pestaña: enviadas, recibidas o historial. */
-            'inbox' => ['required', 'in:sent,received,history'],
+            /** Pestaña: enviadas, recibidas o historial; o `chats`, los chats activos. */
+            'inbox' => ['required', 'in:sent,received,history,chats'],
             /** Solo las solicitudes sobre este libro propio (para elegir destinatario de una donación, RF-23). */
             'book_id' => ['sometimes', 'integer', Rule::exists('books', 'id')->where('user_id', $request->user()->id)],
             /** Número de página (20 elementos por página). */
@@ -49,6 +53,9 @@ class OfferController extends Controller
         $offers = match ($filters['inbox']) {
             'sent' => Offer::sentBy($viewer)->withStatus(self::IN_PROGRESS),
             'received' => Offer::receivedBy($viewer)->withStatus(self::IN_PROGRESS),
+            'chats' => Offer::involving($viewer)
+                ->whereHas('status', fn (Builder $status) => $status->whereNotIn('code', ChatService::READ_ONLY_STATUSES))
+                ->latestMessageFirst(),
             default => Offer::involving($viewer)->withStatus(self::CLOSED),
         };
 
