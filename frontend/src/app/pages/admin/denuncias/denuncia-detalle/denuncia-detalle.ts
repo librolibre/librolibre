@@ -5,12 +5,13 @@ import { AdminReport, ReportReason } from '../../../../core/models';
 import { AdminAvatar } from '../../shared/admin-avatar/admin-avatar';
 import { NOMBRES_ESTADO_DENUNCIA, nombreMotivo } from '../../shared/utils/denuncias-formato';
 import { HistorialDenunciado } from '../historial-denunciado/historial-denunciado';
+import { ChatDenuncia } from '../chat-denuncia/chat-denuncia';
 
 export type AccionDenuncia = 'validar' | 'descartar';
 
 @Component({
   selector: 'app-denuncia-detalle',
-  imports: [DatePipe, AdminAvatar, HistorialDenunciado],
+  imports: [DatePipe, AdminAvatar, HistorialDenunciado, ChatDenuncia],
   templateUrl: './denuncia-detalle.html',
   styleUrls: [
     '../../shared/styles/admin-panel.css',
@@ -33,6 +34,7 @@ export class DenunciaDetalle {
 
   protected readonly nombresEstado = NOMBRES_ESTADO_DENUNCIA;
   protected readonly maxStrikes = 3;
+  protected readonly viendoChat = signal(false);
 
   constructor() {
     effect((onCleanup) => {

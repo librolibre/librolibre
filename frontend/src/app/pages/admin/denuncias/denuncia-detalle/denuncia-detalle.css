@@ -71,3 +71,9 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+.ver-chat {
+  margin-top: 10px;
+  padding: 8px;
+  font-size: 0.85rem;
+}

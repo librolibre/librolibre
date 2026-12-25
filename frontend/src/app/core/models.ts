@@ -322,6 +322,7 @@ export interface OfferBookSummary {
   title: string;
   cover_url: string | null;
   photos?: { url: string }[];
+  owner?: BookOwner;
 }
 
 export interface OfferItem {

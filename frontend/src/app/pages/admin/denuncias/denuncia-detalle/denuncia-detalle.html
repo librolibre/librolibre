@@ -49,6 +49,13 @@
   <section class="bloque">
     <h3>Origen</h3>
     <p class="secundario-texto">Denunciado desde la solicitud #{{ d.offer_id }}.</p>
+    @if (d.status === 'open') {
+      <button type="button" class="boton-accion secundario ver-chat" (click)="viendoChat.set(true)">
+        Ver conversación
+      </button>
+    } @else {
+      <p class="bloque-vacio">La conversación solo se puede leer mientras la denuncia está abierta.</p>
+    }
   </section>
 }
 
@@ -83,4 +90,13 @@
     <button type="button" class="boton-accion" (click)="accion.emit('validar')">Marcar como válida</button>
     <button type="button" class="boton-accion secundario" (click)="accion.emit('descartar')">Descartar</button>
   </div>
+}
+
+@if (viendoChat() && d.offer_id) {
+  <app-chat-denuncia
+    [offerId]="d.offer_id"
+    [denunciante]="d.reporter"
+    [denunciado]="d.reported_user"
+    (cerrar)="viendoChat.set(false)"
+  />
 }
