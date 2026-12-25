@@ -335,6 +335,7 @@ export interface OfferItem {
   message: string | null;
   can_rate?: boolean;
   created_at: string;
+  updated_at?: string;
 }
 // ---------------------------------------------------------------- chat (#70)
 
