@@ -150,3 +150,10 @@
   color: #55585f;
   overflow-wrap: anywhere;
 }
+
+/* Safari en iPhone amplía toda la página al tocar un campo con letra de menos de 16 px */
+@media (pointer: coarse) {
+  .bar input {
+    font-size: 16px;
+  }
+}
