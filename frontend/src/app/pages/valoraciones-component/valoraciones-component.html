@@ -149,45 +149,81 @@
         </button>
       </div>
 
-      <p class="modal-subtitulo">
-        Selecciona una puntuación del 1 al 5 y añade un comentario si quieres.
-      </p>
+      @if (cargandoTrueques()) {
+        <p class="modal-subtitulo">Buscando intercambios completados sin valorar...</p>
+      } @else if (ofertasValorables().length === 0) {
+        <p class="modal-subtitulo">
+          No tienes ningún intercambio completado pendiente de valorar con este usuario.
+        </p>
+        <div class="modal-acciones">
+          <button type="button" class="btn-modal-cancelar" (click)="cerrarModal()">Cerrar</button>
+        </div>
+      } @else {
+        <p class="modal-subtitulo">
+          Elige el intercambio, selecciona una puntuación del 1 al 5 y añade un comentario si
+          quieres.
+        </p>
 
-      <div class="selector-estrellas" role="group" aria-label="Puntuación">
-        @for (n of estrellasArray; track n) {
+        <label class="modal-label" for="oferta-val">Intercambio</label>
+        <select
+          id="oferta-val"
+          class="modal-select"
+          [ngModel]="ofertaSeleccionadaId()"
+          (ngModelChange)="ofertaSeleccionadaId.set(+$event || null)"
+        >
+          <option [ngValue]="null" disabled>-- Selecciona un trueque --</option>
+          @for (oferta of ofertasValorables(); track oferta.id) {
+            <option [ngValue]="oferta.id">
+              «{{ oferta.requested_book?.title }}»
+              @if (oferta.offered_book?.title) {
+                ⇄ «{{ oferta.offered_book?.title }}»
+              }
+            </option>
+          }
+        </select>
+
+        <div class="selector-estrellas" role="group" aria-label="Puntuación">
+          @for (n of estrellasArray; track n) {
+            <button
+              type="button"
+              class="estrella-btn"
+              [class.llena]="n <= puntuacion()"
+              [attr.aria-label]="n + ' estrellas'"
+              (click)="puntuacion.set(n)"
+            >
+              ★
+            </button>
+          }
+        </div>
+
+        <div class="label-con-contador">
+          <label class="modal-label" for="comentario-val">Comentario (opcional)</label>
+          <span class="contador-chars" [class.cerca-limite]="comentario().length >= 450">
+            {{ comentario().length }} / 500
+          </span>
+        </div>
+        <textarea
+          id="comentario-val"
+          class="modal-textarea"
+          rows="3"
+          maxlength="500"
+          placeholder="¿Cómo ha sido el intercambio?"
+          [ngModel]="comentario()"
+          (ngModelChange)="comentario.set($event)"
+        ></textarea>
+
+        <div class="modal-acciones">
+          <button type="button" class="btn-modal-cancelar" (click)="cerrarModal()">Cancelar</button>
           <button
             type="button"
-            class="estrella-btn"
-            [class.llena]="n <= puntuacion()"
-            [attr.aria-label]="n + ' estrellas'"
-            (click)="puntuacion.set(n)"
+            class="btn-modal-enviar"
+            [disabled]="enviando() || !ofertaSeleccionadaId() || comentario().length > 500"
+            (click)="enviarValoracion()"
           >
-            ★
+            {{ enviando() ? 'Enviando...' : 'Publicar valoración' }}
           </button>
-        }
-      </div>
-
-      <label class="modal-label" for="comentario-val">Comentario (opcional)</label>
-      <textarea
-        id="comentario-val"
-        class="modal-textarea"
-        rows="3"
-        placeholder="¿Cómo ha sido el intercambio?"
-        [ngModel]="comentario()"
-        (ngModelChange)="comentario.set($event)"
-      ></textarea>
-
-      <div class="modal-acciones">
-        <button type="button" class="btn-modal-cancelar" (click)="cerrarModal()">Cancelar</button>
-        <button
-          type="button"
-          class="btn-modal-enviar"
-          [disabled]="enviando()"
-          (click)="enviarValoracion()"
-        >
-          {{ enviando() ? 'Enviando...' : 'Publicar valoración' }}
-        </button>
-      </div>
+        </div>
+      }
     </div>
   </div>
 }

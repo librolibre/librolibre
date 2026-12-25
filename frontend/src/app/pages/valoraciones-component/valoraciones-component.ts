@@ -43,6 +43,10 @@ export class ValoracionesComponent implements OnInit {
   protected readonly comentario = signal('');
   protected readonly enviando = signal(false);
 
+  protected readonly ofertasValorables = signal<OfferItem[]>([]);
+  protected readonly ofertaSeleccionadaId = signal<number | null>(null);
+  protected readonly cargandoTrueques = signal(false);
+
   protected readonly media = computed(() => {
     const avg = this.auth.user()?.average_rating;
     return avg !== null && avg !== undefined ? avg.toFixed(1).replace('.', ',') : null;
@@ -108,6 +112,9 @@ export class ValoracionesComponent implements OnInit {
     }
     this.puntuacion.set(5);
     this.comentario.set('');
+
+    const lista = this.ofertasValorables();
+    this.ofertaSeleccionadaId.set(lista.length === 1 ? lista[0].id : null);
     this.modalAbierto.set(true);
   }
 
@@ -117,13 +124,13 @@ export class ValoracionesComponent implements OnInit {
   }
 
   protected enviarValoracion(): void {
-    const oferta = this.ofertaValorable();
-    if (!oferta || this.enviando()) return;
+    const ofertaId = this.ofertaSeleccionadaId();
+    if (!ofertaId || this.enviando()) return;
 
     this.enviando.set(true);
 
     this.perfilService
-      .crearValoracion(oferta.id, {
+      .crearValoracion(ofertaId, {
         score: this.puntuacion(),
         comment: this.comentario().trim() || null,
       })
@@ -131,7 +138,7 @@ export class ValoracionesComponent implements OnInit {
         next: () => {
           this.enviando.set(false);
           this.modalAbierto.set(false);
-          this.ofertaValorable.set(null);
+          this.ofertaSeleccionadaId.set(null);
           this.avisos.exito('¡Gracias por tu valoración!');
           this.cargar(1);
         },
@@ -143,8 +150,11 @@ export class ValoracionesComponent implements OnInit {
   }
 
   private buscarOfertaValorable(userId: number): void {
-    this.ofertaValorable.set(null);
+    this.ofertasValorables.set([]);
+    this.ofertaSeleccionadaId.set(null);
     if (!this.auth.user() || this.esPropio()) return;
+
+    this.cargandoTrueques.set(true);
 
     forkJoin({
       recibidas: this.ofertasService.getOfertas('received'),
@@ -152,10 +162,14 @@ export class ValoracionesComponent implements OnInit {
     }).subscribe({
       next: ({ recibidas, enviadas }) => {
         const todas = [...recibidas.data, ...enviadas.data];
-        const encontrada = todas.find(
+        const encontradas = todas.filter(
           (o) => o.can_rate && (o.requester?.id === userId || o.owner?.id === userId),
         );
-        this.ofertaValorable.set(encontrada ?? null);
+        this.ofertasValorables.set(encontradas);
+        this.cargandoTrueques.set(false);
+      },
+      error: () => {
+        this.cargandoTrueques.set(false);
       },
     });
   }

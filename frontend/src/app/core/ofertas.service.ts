@@ -48,4 +48,16 @@ export class OfertasService {
     const params = new HttpParams().set('inbox', 'received').set('page', page);
     return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
   }
+
+  contraofertar(
+    id: number,
+    payload: { offered_book_id: number; message?: string | null },
+  ): Observable<OfferItem> {
+    return this.http.post<OfferItem>(`${this.api}/offers/${id}/counteroffer`, payload);
+  }
+
+  getOfertasEnviadas(page = 1): Observable<Paginated<OfferItem>> {
+    const params = new HttpParams().set('inbox', 'sent').set('page', page);
+    return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
+  }
 }
