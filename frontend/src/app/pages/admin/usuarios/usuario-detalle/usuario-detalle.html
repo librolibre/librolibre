@@ -29,9 +29,14 @@
     <strong>{{ u.books_count }}</strong>
     <span>Libros</span>
   </div>
-  <div class="estadistica">
-    <strong>—</strong>
-    <span>Intercambios</span>
+  <div class="estadistica" [class.alerta]="u.strikes >= maxStrikes - 1">
+    <strong>
+      @if (u.strikes >= maxStrikes - 1) {
+        <span aria-hidden="true">⚠ </span>
+      }
+      {{ u.strikes }}/{{ maxStrikes }}
+    </strong>
+    <span>Strikes</span>
   </div>
   <div class="estadistica">
     <strong>{{ valoracion(u.average_rating) }}</strong>
@@ -44,6 +49,26 @@
 } @else if (error()) {
   <p class="bloque-vacio">No se ha podido cargar la actividad.</p>
 } @else if (detalle(); as d) {
+  <section class="bloque">
+    <h3>Denuncias recibidas</h3>
+    @for (denuncia of d.reports_received; track denuncia.id) {
+      <div class="denuncia">
+        <div class="denuncia-info">
+          <p class="denuncia-motivo">{{ nombreDeMotivo(denuncia.reason) }}</p>
+          <p class="denuncia-dato">
+            {{ denuncia.created_at | date: 'dd/MM/yyyy' }} · de {{ denuncia.reporter.username }}
+            @if (denuncia.resolution?.strike_added) {
+              · <strong>+1 strike</strong>
+            }
+          </p>
+        </div>
+        <span [class]="'badge denuncia-' + denuncia.status">{{ nombresEstadoDenuncia[denuncia.status] }}</span>
+      </div>
+    } @empty {
+      <p class="bloque-vacio">No ha recibido denuncias.</p>
+    }
+  </section>
+
   <section class="bloque">
     <h3>Libros publicados</h3>
     @for (libro of d.books.slice(0, 4); track libro.id) {
@@ -82,7 +107,7 @@
   </section>
 }
 
-  @if (u.role === 'admin') {
+@if (u.role === 'admin') {
   <p class="bloque-vacio">Las cuentas de administrador no se pueden suspender.</p>
 } @else if (u.status === 'active') {
   <button type="button" class="boton-accion" (click)="accion.emit('suspender')">Suspender cuenta</button>

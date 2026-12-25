@@ -126,6 +126,7 @@ export interface AdminUserDetail extends AdminUser {
   books: AdminUserBook[];
   ratings: AdminRating[];
   actions: AdminAction[];
+  reports_received: AdminReport[];
 }
 
 export interface CatalogOption {
