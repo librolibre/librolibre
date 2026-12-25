@@ -12,7 +12,7 @@
         <p>{{ ofertasDelLibro().length }} oferta(s) recibida(s) para este libro.</p>
       } @else {
         <h1>Ofertas</h1>
-        <p>Selecciona un libro para ver y gestionar las ofertas recibidas.</p>
+        <p>Selecciona un libro para ver y gestionar sus ofertas.</p>
       }
     </div>
   </div>
@@ -86,18 +86,97 @@
             <div class="acciones">
               <a
                 [routerLink]="['/ofertas', oferta.id, 'chat']"
-                class="btn-accion chat"
-                title="Abrir chat de esta oferta"
+                class="btn-accion btn-icono chat"
+                title="Abrir chat"
+                aria-label="Abrir chat"
               >
-                Chat
+                <svg
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
               </a>
 
-              @if (oferta.status === 'pending') {
-                <button type="button" class="btn-accion aceptar" (click)="aceptar(oferta)">
-                  Aceptar
+              @if (puedoResponder(oferta)) {
+                <button
+                  type="button"
+                  class="btn-accion btn-icono aceptar"
+                  title="Aceptar oferta"
+                  aria-label="Aceptar oferta"
+                  (click)="aceptar(oferta)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
                 </button>
-                <button type="button" class="btn-accion rechazar" (click)="rechazar(oferta)">
-                  Rechazar
+
+                <!-- Solo se permite contraofertar si es la oferta inicial (pending) -->
+                @if (oferta.status === 'pending') {
+                  <button
+                    type="button"
+                    class="btn-accion btn-icono contraofertar"
+                    title="Contraofertar"
+                    aria-label="Contraofertar"
+                    (click)="abrirContraoferta(oferta)"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="17 1 21 5 17 9" />
+                      <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                      <polyline points="7 23 3 19 7 15" />
+                      <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                    </svg>
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  class="btn-accion btn-icono rechazar"
+                  title="Rechazar oferta"
+                  aria-label="Rechazar oferta"
+                  (click)="rechazar(oferta)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
                 </button>
               }
             </div>
@@ -145,5 +224,90 @@
     }
   </div>
 </main>
+
+@if (ofertaAContraofertar(); as oferta) {
+  <div class="modal-overlay" (click)="cerrarContraoferta()">
+    <div
+      class="modal-contraoferta"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-cabecera">
+        <h2>Contraoferta a {{ oferta.requester?.username }}</h2>
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          (click)="cerrarContraoferta()"
+          aria-label="Cerrar"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-subtitulo">
+        Elige otro libro de <strong>{{ oferta.requester?.username }}</strong> a cambio de
+        <strong>«{{ libroSeleccionado()?.title }}»</strong>.
+      </p>
+
+      @if (cargandoLibrosSolicitante()) {
+        <p class="modal-estado">Cargando libros de {{ oferta.requester?.username }}...</p>
+      } @else {
+        <div class="lista-libros-contra">
+          @for (ej of librosDelSolicitante(); track ej.id) {
+            <button
+              type="button"
+              class="opcion-libro"
+              [class.seleccionado]="libroContraofertaId() === ej.id"
+              [class.bloqueado]="ej.status !== 'available'"
+              [disabled]="ej.status !== 'available'"
+              (click)="ej.status === 'available' && libroContraofertaId.set(ej.id)"
+            >
+              @if (imagenLibro(ej); as url) {
+                <img [src]="url" [alt]="ej.title" class="opcion-miniatura" />
+              } @else {
+                <div class="opcion-miniatura sin-foto">{{ ej.title.charAt(0) }}</div>
+              }
+              <div class="opcion-info">
+                <span class="opcion-titulo">{{ ej.title }}</span>
+                <span class="opcion-estado">
+                  {{ ej.condition.name }}
+                  @if (ej.status !== 'available') {
+                    · No disponible
+                  }
+                </span>
+              </div>
+              <span class="opcion-check">
+                @if (ej.status !== 'available') {
+                  Bloqueado
+                } @else if (libroContraofertaId() === ej.id) {
+                  ✓
+                }
+              </span>
+            </button>
+          } @empty {
+            <p class="modal-estado">
+              Este usuario no tiene otros libros disponibles para contraofertar.
+            </p>
+          }
+        </div>
+      }
+
+      <div class="modal-acciones">
+        <button type="button" class="btn-modal-cancelar" (click)="cerrarContraoferta()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn-modal-enviar"
+          [disabled]="enviandoContraoferta() || !libroContraofertaId()"
+          (click)="enviarContraoferta()"
+        >
+          {{ enviandoContraoferta() ? 'Enviando...' : 'Enviar contraoferta' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
 
 <app-footer />

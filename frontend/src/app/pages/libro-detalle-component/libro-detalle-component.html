@@ -79,10 +79,10 @@
               <button
                 type="button"
                 class="btn-ofertar"
-                [disabled]="b.status === 'reserved'"
+                [disabled]="ofertaActiva()"
                 (click)="ofertar()"
               >
-                {{ b.status === 'reserved' ? 'Reservado' : 'Ofertar' }}
+                {{ ofertaActiva() ? 'Ya tienes una oferta activa' : 'Ofertar' }}
               </button>
             } @else {
               <span class="badge-propio">Es tu libro</span>
@@ -110,7 +110,21 @@
 
               <div class="usuario-datos">
                 <span class="usuario-nombre">{{ b.owner.username }}</span>
-                <span class="usuario-nota">{{ valoracionTexto() }}</span>
+                <span class="usuario-nota">
+                  <svg
+                    class="icono-estrella"
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                    />
+                  </svg>
+                  <span>{{ valoracionTexto() }}</span>
+                </span>
               </div>
             </a>
 
@@ -125,31 +139,31 @@
               <span class="ubicacion-icono" aria-hidden="true">
                 <svg
                   viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
                   fill="none"
                   stroke="currentColor"
                   stroke-width="2"
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 >
-                  <circle cx="12" cy="12" r="7"></circle>
-                  <circle cx="12" cy="12" r="2"></circle>
-                  <line x1="12" y1="2" x2="12" y2="5"></line>
-                  <line x1="12" y1="19" x2="12" y2="22"></line>
-                  <line x1="2" y1="12" x2="5" y2="12"></line>
-                  <line x1="19" y1="12" x2="22" y2="12"></line>
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
                 </svg>
               </span>
-              <span>{{ ubicacionTexto() }}</span>
-            </div>
-
-            @if (!b.is_mine) {
-              <div class="denunciar-fila">
-                <button type="button" class="btn-contorno-naranja" (click)="denunciar()">
-                  Denunciar la publicación
-                </button>
+              <div class="ubicacion-texto">
+                <span class="ubicacion-etiqueta">Ubicación</span>
+                <span class="ubicacion-valor">{{ ubicacionTexto() }}</span>
               </div>
-            }
+            </div>
           </div>
+          @if (!b.is_mine) {
+            <div class="denunciar-externa">
+              <button type="button" class="btn-denunciar-link" (click)="denunciar()">
+                Denunciar la publicación
+              </button>
+            </div>
+          }
         </aside>
       </section>
 

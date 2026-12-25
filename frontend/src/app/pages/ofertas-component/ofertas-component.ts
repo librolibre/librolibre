@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
+import { AuthService } from '../../core/auth.service';
 import { AvisoService } from '../../core/aviso.service';
 import { LibrosService } from '../../core/libros.service';
 import { AdminBook, OfferItem, OfferStatus } from '../../core/models';
@@ -51,8 +52,20 @@ export class OfertasComponent implements OnInit {
   protected readonly nombresEstado = ETIQUETA_ESTADO;
   protected readonly filasFalsas = [1, 2, 3];
 
+  protected readonly ofertaAContraofertar = signal<OfferItem | null>(null);
+  protected readonly librosDelSolicitante = signal<AdminBook[]>([]);
+  protected readonly cargandoLibrosSolicitante = signal(false);
+  protected readonly libroContraofertaId = signal<number | null>(null);
+  protected readonly mensajeContraoferta = signal('');
+  protected readonly enviandoContraoferta = signal(false);
+
+  protected readonly contraofertasPorResponder = signal<OfferItem[]>([]);
+
+  private readonly auth = inject(AuthService);
+
   ngOnInit(): void {
     this.cargarLibros();
+    this.cargarContraofertas();
   }
 
   protected cargarLibros(): void {
@@ -78,12 +91,52 @@ export class OfertasComponent implements OnInit {
 
     this.ofertasService.getOfertasPorLibro(libro.id).subscribe({
       next: (res) => {
-        this.ofertasDelLibro.set(res.data);
+        const recibidas = res.data;
+        // Añadimos las contraofertas donde el libro propuesto por el otro es ESTE libro nuestro
+        const contraofertasDeEsteLibro = this.contraofertasPorResponder().filter(
+          (o) => o.offered_book?.id === libro.id,
+        );
+
+        // Evitamos duplicados por si acaso
+        const ids = new Set(recibidas.map((o) => o.id));
+        const todas = [...contraofertasDeEsteLibro.filter((o) => !ids.has(o.id)), ...recibidas];
+
+        this.ofertasDelLibro.set(todas);
         this.cargandoDetalle.set(false);
       },
       error: () => {
         this.error.set('No se han podido cargar las ofertas de este libro.');
         this.cargandoDetalle.set(false);
+      },
+    });
+  }
+
+  protected puedoResponder(oferta: OfferItem): boolean {
+    const miId = this.auth.user()?.id;
+    if (!miId) return false;
+
+    if (oferta.status === 'pending') {
+      // Oferta inicial: responde el dueño del libro pedido (NO el solicitante)
+      return oferta.requester?.id !== miId;
+    }
+
+    if (oferta.status === 'counteroffer') {
+      // Contraoferta: responde el solicitante original (Paula)
+      return oferta.requester?.id === miId;
+    }
+
+    return false;
+  }
+
+  protected cargarContraofertas(): void {
+    const miId = this.auth.user()?.id;
+    if (!miId) return;
+
+    this.ofertasService.getOfertasEnviadas().subscribe({
+      next: (res) => {
+        this.contraofertasPorResponder.set(
+          res.data.filter((o) => o.status === 'counteroffer' && o.requester?.id === miId),
+        );
       },
     });
   }
@@ -99,12 +152,12 @@ export class OfertasComponent implements OnInit {
   }
 
   private refrescarDetalle(): void {
+    this.cargarContraofertas();
     const libro = this.libroSeleccionado();
     if (libro) {
       this.abrirLibro(libro, false);
     }
   }
-
   protected aceptar(oferta: OfferItem): void {
     if (this.ocupado()) return;
     this.ocupado.set(oferta.id);
@@ -188,6 +241,65 @@ export class OfertasComponent implements OnInit {
         error: (err) => {
           this.enviandoValoracion.set(false);
           this.avisos.error(err?.error?.message ?? 'No se pudo guardar la valoración.');
+        },
+      });
+  }
+
+  protected abrirContraoferta(oferta: OfferItem): void {
+    const userId = oferta.requester?.id;
+    if (!userId) return;
+
+    this.ofertaAContraofertar.set(oferta);
+    this.libroContraofertaId.set(null);
+    this.mensajeContraoferta.set('');
+    this.cargandoLibrosSolicitante.set(true);
+
+    this.librosService.librosDeUsuario(userId).subscribe({
+      next: (res) => {
+        // Excluimos entregados/retirados y el libro que ya había ofrecido
+        const lista = res.data.filter(
+          (l) =>
+            l.status !== 'delivered' &&
+            l.status !== 'withdrawn' &&
+            l.id !== oferta.offered_book?.id,
+        );
+        this.librosDelSolicitante.set(lista);
+        this.cargandoLibrosSolicitante.set(false);
+      },
+      error: () => {
+        this.cargandoLibrosSolicitante.set(false);
+        this.avisos.error('No se pudieron cargar los libros del usuario.');
+      },
+    });
+  }
+
+  protected cerrarContraoferta(): void {
+    if (this.enviandoContraoferta()) return;
+    this.ofertaAContraofertar.set(null);
+  }
+
+  protected enviarContraoferta(): void {
+    const oferta = this.ofertaAContraofertar();
+    const bookId = this.libroContraofertaId();
+    if (!oferta || !bookId || this.enviandoContraoferta()) return;
+
+    this.enviandoContraoferta.set(true);
+
+    this.ofertasService
+      .contraofertar(oferta.id, {
+        offered_book_id: bookId,
+        message: this.mensajeContraoferta().trim() || null,
+      })
+      .subscribe({
+        next: () => {
+          this.enviandoContraoferta.set(false);
+          this.ofertaAContraofertar.set(null);
+          this.avisos.exito('Contraoferta enviada.');
+          this.refrescarDetalle();
+        },
+        error: (err) => {
+          this.enviandoContraoferta.set(false);
+          this.avisos.error(err?.error?.message ?? 'No se pudo enviar la contraoferta.');
         },
       });
   }

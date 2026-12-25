@@ -229,22 +229,100 @@
   margin-bottom: 0.1rem;
 }
 
+/* Botones de acción con la misma estética de círculos/píldoras que Tu catálogo */
+/* Sustituye las dos declaraciones de .acciones y .btn-accion por esta única */
 .acciones {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: flex-end;
+  gap: 0.4rem;
 }
 
-/* Botones de acción con la misma estética de círculos/píldoras que Tu catálogo */
 .btn-accion {
   border: none;
   border-radius: 999px;
-  padding: 0.5rem 0.95rem;
-  font-size: 0.82rem;
+  padding: 0.35rem 0.72rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  font-family: var(--font-sans);
   cursor: pointer;
   color: #fff;
+  white-space: nowrap;
   transition: opacity 0.15s ease;
+}
+
+.btn-accion:hover {
+  opacity: 0.9;
+}
+
+.btn-accion.chat {
+  background: #3a3d42;
+  color: #f4f4f0;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-accion.chat:hover {
+  background: #4b4f56;
+}
+
+.btn-accion.aceptar {
+  background: var(--verde, #5b7f55);
+}
+
+/* Diferencia el color de Contraofertar respecto a Rechazar */
+.btn-accion.contraofertar {
+  background: #4a6b8a;
+  color: #fff;
+}
+
+/* Botones del modal de contraoferta */
+.btn-modal-cancelar,
+.btn-modal-enviar {
+  border: none;
+  border-radius: 999px;
+  padding: 0.55rem 1.2rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.btn-modal-cancelar {
+  background: #3a3d42;
+  color: #f4f4f0;
+}
+
+.btn-modal-enviar {
+  background: var(--verde, #5b7f55);
+  color: #fff;
+}
+
+.btn-modal-enviar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-accion.contraofertar {
+  background: #4a6b8a; /* diferenciado del naranja de Rechazar */
+}
+
+.btn-icono {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.btn-accion.rechazar {
+  background: var(--naranja, #c97343);
 }
 
 .btn-accion:hover {
@@ -278,6 +356,200 @@
 
 .btn-accion.chat:hover {
   background: #4b4f56;
+}
+
+.btn-accion.contraofertar {
+  background: var(--naranja, #c97343);
+  color: #fff;
+  border: none;
+}
+
+/* Modal de contraoferta */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1500;
+}
+
+.modal-contraoferta {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: var(--oscuro, #232528);
+  color: #f4f4f0;
+  border-radius: 14px;
+  padding: 1.3rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-sans);
+}
+
+.modal-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.modal-cabecera h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.btn-cerrar-modal {
+  background: none;
+  border: none;
+  color: #c8cbd0;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.lista-libros-contra {
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.opcion-libro {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.opcion-libro.seleccionado {
+  border-color: var(--verde, #5b7f55);
+  background: rgba(91, 127, 85, 0.2);
+}
+
+.opcion-libro.bloqueado,
+.opcion-libro:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.opcion-miniatura {
+  width: 40px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.opcion-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.opcion-titulo {
+  display: block;
+  font-weight: 600;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opcion-estado {
+  font-size: 0.76rem;
+  opacity: 0.75;
+}
+
+.opcion-check {
+  width: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.modal-mensaje-grupo {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.modal-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+  padding: 0.55rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  resize: vertical;
+}
+
+.modal-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.tabs-ofertas {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.tab-btn {
+  border: 1px solid #d0d0ca;
+  background: #f4f4f0;
+  color: var(--oscuro, #262626);
+  border-radius: 999px;
+  padding: 0.45rem 1.15rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.tab-btn.activa {
+  background: var(--oscuro, #232528);
+  color: #fff;
+  border-color: var(--oscuro, #232528);
+}
+
+.bloque-contraofertas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.bloque-contraofertas h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--oscuro, #262626);
+}
+
+.estado-counteroffer {
+  background: #dce7f3;
+  color: #284b6e;
 }
 
 .btn-accion.aceptar {
@@ -370,6 +642,17 @@
     gap: 0.75rem 0.9rem;
     padding: 0.9rem;
     min-height: 0;
+  }
+
+  .acciones {
+    justify-content: flex-start;
+  }
+
+  .btn-accion.btn-icono {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    min-height: 42px;
   }
 
   /* Primera línea: imagen + texto */
