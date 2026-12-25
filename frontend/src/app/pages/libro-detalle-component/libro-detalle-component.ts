@@ -42,6 +42,8 @@ export class LibroDetalleComponent implements OnInit {
   protected readonly mensajeOferta = signal('');
   protected readonly enviandoOferta = signal(false);
 
+  protected readonly ofertaActiva = signal(false);
+
   /** Combina las fotos subidas y la portada oficial sin duplicados. */
   protected readonly imagenes = computed(() => {
     const b = this.libro();
@@ -108,11 +110,26 @@ export class LibroDetalleComponent implements OnInit {
       this.noEncontrado.set(false);
       this.indiceImagen.set(0);
       this.avatarRoto.set(false);
+      this.ofertaActiva.set(false);
 
       this.catalogService.getBook(id).subscribe({
         next: (data) => {
           this.libro.set(data);
           this.cargando.set(false);
+
+          // Comprobar si el usuario ya tiene una oferta activa para este libro
+          if (this.auth.user() && !data.is_mine) {
+            this.ofertasService.getOfertasRecibidas().subscribe({
+              next: (res) => {
+                const existe = res.data.some(
+                  (o) =>
+                    o.requested_book?.id === data.id &&
+                    ['pending', 'counteroffer', 'accepted'].includes(o.status),
+                );
+                this.ofertaActiva.set(existe);
+              },
+            });
+          }
         },
         error: () => {
           this.noEncontrado.set(true);
@@ -152,6 +169,11 @@ export class LibroDetalleComponent implements OnInit {
     this.mensajeOferta.set('');
 
     if (b.is_donation) return;
+
+    if (this.ofertaActiva()) {
+      this.avisos.error('Ya tienes una oferta activa para este libro.');
+      return;
+    }
 
     this.cargandoMisLibros.set(true);
     this.librosService.misLibros(1, '', 100).subscribe({
@@ -202,6 +224,7 @@ export class LibroDetalleComponent implements OnInit {
         next: () => {
           this.enviandoOferta.set(false);
           this.modalOfertaAbierto.set(false);
+          this.ofertaActiva.set(true);
           this.avisos.exito(
             esDonacion ? '¡Solicitud de donación enviada!' : '¡Oferta enviada correctamente!',
           );
