@@ -46,7 +46,7 @@ h1 {
 }
 
 .fila.activa {
-  background: #fff;
+  background: #d9d9d9;
   color: #232427;
 }
 
@@ -106,11 +106,17 @@ h1 {
   opacity: 0.85;
 }
 
-.tipo,
-.solo-lectura {
-  font-size: 0.72rem;
-  opacity: 0.85;
-}
+.vista-previa {
+   overflow: hidden;
+   font-size: 0.74rem;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   opacity: 0.85;
+ }
+ .vista-previa.sin-leer {
+   font-weight: 700;
+   opacity: 1;
+ }
 
 .no-leidos {
   display: grid;
@@ -171,4 +177,55 @@ h1 {
   .sk {
     animation: none;
   }
+}
+
+/* ---- More readable rows ---- */
+.fila {
+  gap: 12px;
+  padding: 12px;
+}
+
+.avatar {
+  width: 46px;
+  height: 46px;
+}
+
+.nombre {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.hora {
+  font-size: 0.74rem;
+}
+
+/* Book + status: a small "tag", clearly different from the message */
+.detalle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 5px;
+  font-size: 0.76rem;
+}
+
+.libro {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.estado {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+/* Last message: the main line */
+.vista-previa {
+  font-size: 0.88rem;
+  opacity: 1;
 }

@@ -4,9 +4,10 @@ import { RouterLink } from '@angular/router';
 import { forkJoin, interval } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { ChatService } from '../../../core/chat.service';
-import { Offer, UserSummary } from '../../../core/models';
+import { LastMessage, Offer, UserSummary } from '../../../core/models';
 import { NOMBRES_ESTADO_SOLICITUD } from '../utils/estados-solicitud';
 import { horaLista } from '../utils/fechas-chat';
+import { textoEvento } from '../utils/textos-evento';
 
 const REFRESCO_MS = 30_000;
 
@@ -56,19 +57,25 @@ export class ListaConversaciones {
   }
 
   protected hora(s: Offer): string {
-    return horaLista(s.updated_at ?? s.created_at);
+    return horaLista(this.ultimaActividad(s));
+  }
+
+  protected vistaPrevia(mensaje: LastMessage): string {
+    const texto = mensaje.type === 'text' ? (mensaje.body ?? '') : textoEvento(mensaje);
+    return mensaje.sent_by_me && mensaje.type === 'text' ? `Tú: ${texto}` : texto;
   }
 
   private cargar(): void {
     forkJoin({
-      enviadas: this.chat.conversaciones('sent'),
-      recibidas: this.chat.conversaciones('received'),
-      historial: this.chat.conversaciones('history'),
+      activas: this.chat.conversaciones('chats'),
+      cerradas: this.chat.conversaciones('history'),
     }).subscribe({
-      next: ({ enviadas, recibidas, historial }) => {
-        const todas = [...enviadas.data, ...recibidas.data, ...historial.data];
+      next: ({ activas, cerradas }) => {
+        const todas = [...activas.data, ...cerradas.data];
         const unicas = [...new Map(todas.map((s) => [s.id, s])).values()];
-        unicas.sort((a, b) => this.fecha(b) - this.fecha(a));
+        unicas.sort(
+          (a, b) => new Date(this.ultimaActividad(b)).getTime() - new Date(this.ultimaActividad(a)).getTime(),
+        );
         this.solicitudes.set(unicas);
         this.cargando.set(false);
         this.error.set(false);
@@ -80,7 +87,7 @@ export class ListaConversaciones {
     });
   }
 
-  private fecha(s: Offer): number {
-    return new Date(s.updated_at ?? s.created_at).getTime();
+  private ultimaActividad(s: Offer): string {
+    return s.last_message?.created_at ?? s.updated_at ?? s.created_at;
   }
 }

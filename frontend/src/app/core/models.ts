@@ -347,6 +347,7 @@ export interface Offer extends OfferItem {
   /** null for an admin who is not a party. */
   unread_messages: number | null;
   expires_at: string | null;
+  last_message?: LastMessage | null;
 }
 
 /** `text` is written by a person; the rest are offer events the front end shows as cards. */
@@ -372,6 +373,14 @@ export interface Message {
   body: string | null;
   created_at: string;
 }
+
+export interface LastMessage {
+   type: MessageType;
+   body: string | null;
+   payload: Record<string, unknown> | null;
+   sent_by_me: boolean;
+   created_at: string;
+ }
 
 /** Cursor pagination (the chat): no page numbers or total, just the cursor for the next (older) page. */
 export interface CursorPaginated<T> {

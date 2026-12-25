@@ -1,6 +1,6 @@
 import { Message } from '../../../core/models';
 
-export function textoEvento(mensaje: Message): string {
+export function textoEvento(mensaje: Pick<Message, 'type' | 'payload'>): string {
   const motivo = mensaje.payload?.['reason'];
 
   switch (mensaje.type) {

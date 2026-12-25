@@ -42,7 +42,7 @@ export class ChatService {
       .pipe(map((response) => response.data));
   }
 
-  conversaciones(inbox: 'sent' | 'received' | 'history'): Observable<Paginated<Offer>> {
+  conversaciones(inbox: 'sent' | 'received' | 'history' | 'chats'): Observable<Paginated<Offer>> {
     const params = new HttpParams().set('inbox', inbox);
     return this.http.get<Paginated<Offer>>(`${this.api}/offers`, { params });
   }

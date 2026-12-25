@@ -20,6 +20,7 @@
     @for (s of solicitudes(); track s.id) {
       @let persona = otraPersona(s);
       @let noLeidos = s.unread_messages ?? 0;
+      @let hayNoLeidos = noLeidos > 0 && s.id !== activaId();
       <li>
         <a
           class="fila"
@@ -39,14 +40,19 @@
               <span class="nombre">{{ persona.username }}</span>
               <span class="hora">{{ hora(s) }}</span>
             </div>
-            <p class="detalle">{{ s.requested_book.title }} · {{ nombresEstado[s.status] }}</p>
+            <p class="detalle">
+              <span class="libro"><span aria-hidden="true">📖</span> {{ s.requested_book.title }}</span>
+              <span class="estado">{{ nombresEstado[s.status] }}</span>
+            </p>
             <div class="linea">
               @if (s.chat_read_only) {
-                <span class="solo-lectura">🔒 Solo lectura</span>
+                <span class="vista-previa">🔒 Solo lectura</span>
+              } @else if (s.last_message; as ultimo) {
+                <span class="vista-previa" [class.sin-leer]="hayNoLeidos">{{ vistaPrevia(ultimo) }}</span>
               } @else {
-                <span class="tipo">{{ s.type === 'donation' ? 'Donación' : 'Trueque' }}</span>
+                <span class="vista-previa">{{ s.type === 'donation' ? 'Donación' : 'Trueque' }}</span>
               }
-              @if (noLeidos > 0 && s.id !== activaId()) {
+              @if (hayNoLeidos) {
                 <span class="no-leidos" [attr.aria-label]="noLeidos + ' mensajes sin leer'">{{ noLeidos }}</span>
               }
             </div>
