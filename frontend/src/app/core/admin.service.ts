@@ -98,6 +98,9 @@ export class AdminService {
     if (filter.reported_user_id) {
       params = params.set('reported_user_id', filter.reported_user_id);
     }
+    if (filter.q) {
+      params = params.set('q', filter.q);
+    }
     return this.http.get<Paginated<AdminReport>>(`${this.api}/reports`, { params });
   }
 

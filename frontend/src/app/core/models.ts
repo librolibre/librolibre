@@ -444,9 +444,10 @@ export interface AdminReport {
 
 export interface AdminReportFilter {
   page?: number;
-  status?: ReportStatus | '';
+  status?: ReportStatus | 'all';
   reason?: string;
   reported_user_id?: number;
+  q?: string;
 }
 
 export interface ReportReason {

@@ -6,6 +6,7 @@
 <div class="pagina" [class.con-detalle]="seleccionada()">
   <section class="listado">
     <div class="filtros">
+      <app-admin-buscador placeholder="Buscar por nombre o email" (buscar)="buscar($event)" />
       <app-admin-filtro
         etiqueta="Estado"
         textoTodos=""
