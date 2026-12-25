@@ -20,6 +20,11 @@ import { ValoracionesComponent } from './pages/valoraciones-component/valoracion
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
+  // Temporal: propuesta para la nueva portada
+  {
+    path: 'index-beta',
+    loadComponent: () => import('./pages/index-beta/index-beta').then((m) => m.IndexBeta),
+  },
   { path: 'login', component: LoginComponent },
   { path: 'privacidad', component: Privacy, canActivate: [authGuard] },
   { path: 'auth/callback', component: AuthCallback },

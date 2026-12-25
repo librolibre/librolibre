@@ -131,7 +131,8 @@
         </a>
       </div>
     } @else {
-      <a routerLink="/login" class="boton-acceso">Registro | Inicio sesión</a>
+      <!-- <a routerLink="/login" class="boton-acceso">Registro | Inicio sesión</a> -->
+      <a routerLink="/login" class="boton-acceso">{{ accessLabel() }}</a>
     }
   </div>
 </header>

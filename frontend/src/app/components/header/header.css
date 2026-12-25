@@ -587,7 +587,10 @@ app-search-box {
     flex-shrink: 1;
     min-width: 0;
     height: auto;
-    min-height: 40px;
+    /* min-height: 40px; */
+    /* Sin border-box, el relleno se sumaba y el botón medía 52 px */
+    box-sizing: border-box;
+    min-height: 44px;
     padding: 6px 14px;
     font-size: 0.8rem;
     line-height: 1.2;

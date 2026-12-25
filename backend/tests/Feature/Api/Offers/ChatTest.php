@@ -391,6 +391,17 @@ class ChatTest extends TestCase
         $this->assertSame(0, $this->ane->unreadNotifications()->count());
     }
 
+    public function test_mark_as_read_does_not_move_the_offer_up(): void
+    {
+        $before = now()->subDay()->startOfSecond();
+        $this->offer->forceFill(['updated_at' => $before])->save();
+
+        $this->markRead($this->ane)->assertNoContent();
+
+        $this->assertNotNull($this->offer->fresh()->owner_last_read_at);
+        $this->assertEquals($before, $this->offer->fresh()->updated_at);
+    }
+
     /** Only mine: the other party's last read and notifications don't change. */
     public function test_mark_as_read_only_changes_mine(): void
     {
