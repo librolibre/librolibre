@@ -8,14 +8,16 @@ import { CatalogService } from '../../core/catalog.service';
 import { BookDetail } from '../../core/models';
 
 import { AvisoService } from '../../core/aviso.service';
+import { ChatService } from '../../core/chat.service';
 import { LibrosService } from '../../core/libros.service';
 import { AdminBook } from '../../core/models';
 import { OfertasService } from '../../core/ofertas.service';
+import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 
 @Component({
   selector: 'app-libro-detalle',
   standalone: true,
-  imports: [HeaderComponent, Footer, RouterLink, FormsModule],
+  imports: [HeaderComponent, Footer, RouterLink, FormsModule, ModalDenuncia],
   templateUrl: './libro-detalle-component.html',
   styleUrl: './libro-detalle-component.css',
 })
@@ -34,6 +36,7 @@ export class LibroDetalleComponent implements OnInit {
   private readonly librosService = inject(LibrosService);
   private readonly ofertasService = inject(OfertasService);
   private readonly avisos = inject(AvisoService);
+  private readonly chat = inject(ChatService);
 
   protected readonly modalOfertaAbierto = signal(false);
   protected readonly misLibros = signal<AdminBook[]>([]);
@@ -42,7 +45,9 @@ export class LibroDetalleComponent implements OnInit {
   protected readonly mensajeOferta = signal('');
   protected readonly enviandoOferta = signal(false);
 
-  protected readonly ofertaActiva = signal(false);
+  protected readonly ofertaActivaId = signal<number | null>(null);
+  protected readonly ofertaActiva = computed(() => this.ofertaActivaId() !== null);
+  protected readonly denunciando = signal(false);
 
   /** Combina las fotos subidas y la portada oficial sin duplicados. */
   protected readonly imagenes = computed(() => {
@@ -110,7 +115,7 @@ export class LibroDetalleComponent implements OnInit {
       this.noEncontrado.set(false);
       this.indiceImagen.set(0);
       this.avatarRoto.set(false);
-      this.ofertaActiva.set(false);
+      this.ofertaActivaId.set(null);
 
       this.catalogService.getBook(id).subscribe({
         next: (data) => {
@@ -119,16 +124,7 @@ export class LibroDetalleComponent implements OnInit {
 
           // Comprobar si el usuario ya tiene una oferta activa para este libro
           if (this.auth.user() && !data.is_mine) {
-            this.ofertasService.getOfertasRecibidas().subscribe({
-              next: (res) => {
-                const existe = res.data.some(
-                  (o) =>
-                    o.requested_book?.id === data.id &&
-                    ['pending', 'counteroffer', 'accepted'].includes(o.status),
-                );
-                this.ofertaActiva.set(existe);
-              },
-            });
+                this.comprobarOfertaActiva(data.id);
           }
         },
         error: () => {
@@ -224,7 +220,7 @@ export class LibroDetalleComponent implements OnInit {
         next: () => {
           this.enviandoOferta.set(false);
           this.modalOfertaAbierto.set(false);
-          this.ofertaActiva.set(true);
+          this.comprobarOfertaActiva(b.id);
           this.avisos.exito(
             esDonacion ? '¡Solicitud de donación enviada!' : '¡Oferta enviada correctamente!',
           );
@@ -236,12 +232,20 @@ export class LibroDetalleComponent implements OnInit {
       });
   }
 
+  private comprobarOfertaActiva(libroId: number): void {
+    this.chat.conversaciones('sent').subscribe({
+      next: (res) => {
+        const activa = res.data.find((o) => o.requested_book?.id === libroId);
+        this.ofertaActivaId.set(activa?.id ?? null);
+      },
+    });
+  }
+
   protected abrirChat(): void {
-    if (!this.auth.isLoggedIn()) {
-      this.router.navigate(['/login']);
-      return;
+    const id = this.ofertaActivaId();
+    if (id) {
+      this.router.navigate(['/mensajes', id]);
     }
-    // Aquí conectarás con la vista de chat con el propietario
   }
 
   protected denunciar(): void {
@@ -249,6 +253,6 @@ export class LibroDetalleComponent implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    // Aquí conectarás con el modal de denuncia de publicación
+    this.denunciando.set(true);
   }
 }

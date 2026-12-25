@@ -128,8 +128,8 @@
               </div>
             </a>
 
-            @if (!b.is_mine) {
-              <button type="button" class="btn-contorno-naranja" (click)="abrirChat()">Chat</button>
+            @if (!b.is_mine && ofertaActiva()) {
+              <button type="button" class="btn-contorno-naranja" (click)="abrirChat()">Ir al chat</button>
             }
           </div>
 
@@ -160,7 +160,7 @@
           @if (!b.is_mine) {
             <div class="denunciar-externa">
               <button type="button" class="btn-denunciar-link" (click)="denunciar()">
-                Denunciar la publicación
+                Denunciar a {{ b.owner.username }}
               </button>
             </div>
           }
@@ -335,4 +335,7 @@
   </div>
 }
 
+@if (denunciando() && libro(); as b) {
+  <app-modal-denuncia [usuario]="b.owner" (cerrar)="denunciando.set(false)" />
+}
 <app-footer />
