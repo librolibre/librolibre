@@ -1,9 +1,11 @@
 import { Component, computed, input, output } from '@angular/core';
 import { BookOwner, Offer, OfferBookSummary, UserSummary } from '../../../core/models';
 import { NOMBRES_ESTADO_SOLICITUD } from '../utils/estados-solicitud';
+import { SelectorFondo } from '../selector-fondo/selector-fondo';
 
 @Component({
   selector: 'app-cabecera-chat',
+  imports: [SelectorFondo],
   templateUrl: './cabecera-chat.html',
   styleUrl: './cabecera-chat.css',
 })

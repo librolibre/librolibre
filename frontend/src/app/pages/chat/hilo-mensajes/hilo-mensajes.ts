@@ -15,6 +15,7 @@ import { Message } from '../../../core/models';
 import { BurbujaMensaje } from '../burbuja-mensaje/burbuja-mensaje';
 import { TarjetaEvento } from '../tarjeta-evento/tarjeta-evento';
 import { etiquetaDia, mismoDia } from '../utils/fechas-chat';
+import { FondoChatService } from '../../../core/fondo-chat.service';
 
 type Entrada =
   | { clave: string; tipo: 'dia'; texto: string }
@@ -27,6 +28,7 @@ const MARGEN_FINAL = 80;
 
 @Component({
   selector: 'app-hilo-mensajes',
+  host: {'[style.background]': 'fondo.css()'},
   imports: [BurbujaMensaje, TarjetaEvento],
   templateUrl: './hilo-mensajes.html',
   styleUrl: './hilo-mensajes.css',
@@ -42,6 +44,7 @@ export class HiloMensajes {
   readonly cargarAnteriores = output<void>();
 
   private readonly injector = inject(Injector);
+  protected readonly fondo = inject(FondoChatService);
   private readonly contenedor = viewChild.required<ElementRef<HTMLElement>>('contenedor');
   protected readonly hayNuevosAbajo = signal(false);
 

@@ -51,6 +51,7 @@
 
   <div class="acciones">
     <span class="estado" [class]="'estado estado-' + s.status">{{ nombresEstado[s.status] }}</span>
+    <app-selector-fondo />
     <button type="button" class="boton" (click)="verSolicitud.emit()">Ver solicitud</button>
     <button type="button" class="boton" (click)="denunciar.emit()">Denunciar</button>
   </div>
