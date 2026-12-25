@@ -401,3 +401,45 @@ export interface AppNotification {
   read_at: string | null;
   created_at: string;
 }
+
+export type ReportStatus = 'open' | 'valid' | 'dismissed';
+export interface ReportResolution {
+  admin: UserSummary;
+  reason: string;
+  strike_added: boolean;
+  resolved_at: string;
+}
+
+export interface ReportHistoryItem {
+  id: number;
+  reason: string;
+  status: ReportStatus;
+  strike_added: boolean;
+  created_at: string;
+}
+
+export interface AdminReport {
+  id: number;
+  reporter: UserSummary;
+  reported_user: AdminUser;
+  reason: string;
+  description: string | null;
+  offer_id: number | null;
+  status: ReportStatus;
+  resolution: ReportResolution | null;
+  created_at: string;
+  reported_user_history?: ReportHistoryItem[];
+}
+
+export interface AdminReportFilter {
+  page?: number;
+  status?: ReportStatus | '';
+  reason?: string;
+  reported_user_id?: number;
+}
+
+export interface ReportReason {
+  code: string;
+  name: string;
+  requires_description: boolean;
+}

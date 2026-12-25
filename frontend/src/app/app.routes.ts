@@ -4,6 +4,7 @@ import { authGuard } from './core/auth.guard';
 import { AdminLayout } from './pages/admin/layout/admin-layout/admin-layout';
 import { AdminLibros } from './pages/admin/libros/admin-libros/admin-libros';
 import { AdminUsuarios } from './pages/admin/usuarios/admin-usuarios/admin-usuarios';
+import { AdminDenuncias } from './pages/admin/denuncias/admin-denuncias/admin-denuncias';
 import { AuthCallback } from './pages/auth-callback/auth-callback';
 import { CatalogoComponent } from './pages/catalogo/catalogo';
 import { HomeComponent } from './pages/home-component/home-component';
@@ -29,6 +30,7 @@ export const routes: Routes = [
       { path: '', redirectTo: 'usuarios', pathMatch: 'full' },
       { path: 'usuarios', component: AdminUsuarios },
       { path: 'libros', component: AdminLibros },
+      { path: 'denuncias', component: AdminDenuncias },
     ],
   },
   {

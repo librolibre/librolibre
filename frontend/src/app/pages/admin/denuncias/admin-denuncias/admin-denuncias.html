@@ -1,0 +1,125 @@
+<app-admin-header
+  titulo="Denuncias"
+  subtitulo="Revisa las denuncias entre usuarios y decide si son válidas."
+/>
+
+<div class="pagina" [class.con-detalle]="seleccionada()">
+  <section class="listado">
+    <div class="filtros">
+      <app-admin-filtro
+        etiqueta="Estado"
+        textoTodos=""
+        [opciones]="opcionesEstado"
+        (cambiar)="cambiarEstado($event)"
+      />
+      <app-admin-filtro
+        etiqueta="Motivo"
+        textoTodos="Todos"
+        [opciones]="opcionesMotivo()"
+        (cambiar)="filtrarMotivo($event)"
+      />
+    </div>
+
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Denunciado</th>
+            <th>Strikes</th>
+            <th>Motivo</th>
+            <th>Denunciante</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (cargando()) {
+            @for (f of filasFalsas; track f) {
+              <tr>
+                <td>
+                  <div class="persona">
+                    <div class="sk sk-avatar"></div>
+                    <div class="sk sk-texto"></div>
+                  </div>
+                </td>
+                <td><div class="sk sk-texto" style="width: 30px"></div></td>
+                <td><div class="sk sk-texto"></div></td>
+                <td><div class="sk sk-texto"></div></td>
+                <td><div class="sk sk-texto"></div></td>
+                <td><div class="sk sk-badge"></div></td>
+              </tr>
+            }
+          } @else {
+            @for (d of denuncias(); track d.id) {
+              <tr (click)="seleccionar(d)" [class.seleccionada]="seleccionada()?.id === d.id">
+                <td>
+                  <div class="persona">
+                    <app-admin-avatar class="avatar" [nombre]="d.reported_user.username" [foto]="d.reported_user.photo_url" />
+                    {{ d.reported_user.username }}
+                  </div>
+                </td>
+                <td>
+                  <span class="strikes" [class.alerta]="d.reported_user.strikes >= maxStrikes - 1">
+                    {{ d.reported_user.strikes }}/{{ maxStrikes }}
+                  </span>
+                </td>
+                <td>{{ nombreDeMotivo(d.reason) }}</td>
+                <td>{{ d.reporter.username }}</td>
+                <td>{{ d.created_at | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  <span class="badge" [class]="'badge denuncia-' + d.status">{{ nombresEstado[d.status] }}</span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="vacio">No hay denuncias con esos filtros.</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <app-admin-paginacion [meta]="meta()" (irA)="irAPagina($event)" />
+  </section>
+
+  @if (seleccionada(); as d) {
+    <app-denuncia-detalle
+      [denuncia]="d"
+      [motivos]="motivos()"
+      (cerrar)="seleccionada.set(null)"
+      (accion)="accion.set($event)"
+    />
+  }
+</div>
+
+@if (seleccionada(); as d) {
+  @if (accion() === 'validar') {
+    <app-modal-motivo
+      titulo="¿Marcar como válida la denuncia contra {{ d.reported_user.username }}?"
+      texto="Sumará un strike a {{ d.reported_user.username }} (lleva {{ d.reported_user.strikes }} de {{ maxStrikes }}). Con {{ maxStrikes }}, su cuenta se suspende automáticamente. Recibirá un aviso, sin saber quién le denunció."
+      textoBoton="Marcar como válida"
+      [peligro]="true"
+      [enviando]="enviando()"
+      [error]="errorAccion()"
+      (confirmar)="confirmarAccion($event)"
+      (cancelar)="cancelarAccion()"
+    />
+  }
+
+  @if (accion() === 'descartar') {
+    <app-modal-motivo
+      titulo="¿Descartar la denuncia contra {{ d.reported_user.username }}?"
+      texto="No sumará ningún strike y {{ d.reported_user.username }} no recibirá ningún aviso. A quien denunció se le dirá que su denuncia está resuelta."
+      textoBoton="Descartar denuncia"
+      [enviando]="enviando()"
+      [error]="errorAccion()"
+      (confirmar)="confirmarAccion($event)"
+      (cancelar)="cancelarAccion()"
+    />
+  }
+}

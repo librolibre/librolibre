@@ -1,0 +1,16 @@
+@if (historial().length) {
+  <ul class="historial">
+    @for (item of historial(); track item.id) {
+      <li class="item">
+        <span class="fecha">{{ item.created_at | date: 'dd/MM/yyyy' }}</span>
+        <span class="motivo">{{ motivo(item.reason) }}</span>
+        <span class="badge" [class]="'badge denuncia-' + item.status">{{ nombresEstado[item.status] }}</span>
+        @if (item.strike_added) {
+          <span class="strike">+1 strike</span>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="vacio">No tiene otras denuncias.</p>
+}
