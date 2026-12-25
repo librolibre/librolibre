@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 // requester_id, offer_status_id, counteroffer_made and the dates are set by our code, never by the request.
 #[Fillable(['type', 'book_requested_id', 'book_offered_id', 'message'])]
@@ -62,7 +63,7 @@ class Offer extends Model
     }
 
     /**
-     * Everything OfferResource shows: status, requester and both books with their card relations
+     * Everything OfferResource shows: status, last message, requester and both books with their card relations
      * (Book::withCardRelations), so a page of offers is a fixed number of queries.
      * For a query use withResourceRelations(); for an offer already loaded, $offer->load(Offer::resourceRelations($viewer)).
      *
@@ -72,6 +73,7 @@ class Offer extends Model
     {
         return [
             'status',
+            'lastMessage',
             'requester' => fn ($user) => $user->withBlockedMe($viewer),
             'requestedBook' => fn ($book) => $book->withCardRelations($viewer),
             'offeredBook' => fn ($book) => $book->withCardRelations($viewer),
@@ -125,6 +127,16 @@ class Offer extends Model
     public function scopeWithStatus(Builder $query, array $codes): void
     {
         $query->whereHas('status', fn (Builder $status) => $status->whereIn('code', $codes));
+    }
+
+    /**
+     * Offers without messages go last (PostgreSQL puts nulls first in a descending order).
+     *
+     * @param  Builder<Offer>  $query
+     */
+    public function scopeLatestMessageFirst(Builder $query): void
+    {
+        $query->withMax('messages as last_message_id', 'id')->orderByRaw('last_message_id desc nulls last');
     }
 
     /**
@@ -185,6 +197,12 @@ class Offer extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);
+    }
+
+    /** @return HasOne<Message, $this> */
+    public function lastMessage(): HasOne
+    {
+        return $this->hasOne(Message::class)->latestOfMany();
     }
 
     /** @return HasMany<Rating, $this> */

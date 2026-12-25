@@ -131,6 +131,37 @@ class ResolveReportTest extends TestCase
         $this->assertSame([], $ids('?status=dismissed'));
     }
 
+    public function test_search_finds_the_reported_user_and_the_reporter(): void
+    {
+        $marta = User::factory()->create(['username' => 'Marta', 'email' => 'mgarcia@example.com']);
+        $about = $this->report(attributes: ['reported_user_id' => $marta->id]);
+        $by = $this->report($marta);
+        $this->report();
+
+        $ids = fn (string $q) => $this->request('GET', '?'.http_build_query(['q' => $q]))->assertOk()->json('data.*.id');
+
+        $this->assertEqualsCanonicalizing([$about->id, $by->id], $ids('mART'));
+        $this->assertEqualsCanonicalizing([$about->id, $by->id], $ids('MGarcia@'));
+        $this->assertSame([], $ids('nadie'));
+        $this->assertSame([], $ids('%'));
+        $this->assertCount(3, $ids(''));
+    }
+
+    public function test_search_respects_the_status_and_all_has_every_one(): void
+    {
+        $open = $this->report();
+        $valid = $this->report(User::factory()->create(), attributes: ['status' => 'valid']);
+        $dismissed = $this->report(User::factory()->create(), attributes: ['status' => 'dismissed']);
+        $this->report(attributes: ['reported_user_id' => User::factory()->create(['username' => 'Leire'])->id, 'reporter_user_id' => User::factory()->create()->id, 'status' => 'valid']);
+
+        $ids = fn (string $query) => $this->request('GET', $query)->assertOk()->json('data.*.id');
+
+        $this->assertSame([$open->id], $ids('?q=mikel'));
+        $this->assertSame([$valid->id], $ids('?q=mikel&status=valid'));
+        $this->assertEqualsCanonicalizing([$open->id, $valid->id, $dismissed->id], $ids('?q=mikel&status=all'));
+        $this->assertCount(4, $ids('?status=all'));
+    }
+
     public function test_invalid_filters_get_422(): void
     {
         $this->request('GET', '?status=cerrada&reason=nada&page=0')->assertUnprocessable()->assertJsonValidationErrors(['status', 'reason', 'page']);

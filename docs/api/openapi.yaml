@@ -477,12 +477,15 @@ paths:
     get:
       tags: [Offers]
       summary: Mostrar lista de mis solicitudes
-      description: RF-26. Pestañas de enviadas, recibidas e historial.
+      description: |
+        RF-26. Pestañas de enviadas, recibidas e historial, con la actividad más reciente primero.
+        `chats`: los chats activos de ambos lados (todos menos `rejected` y `cancelled`, RN-14), con el mensaje más
+        reciente primero.
       parameters:
         - name: inbox
           in: query
           required: true
-          schema: { type: string, enum: [sent, received, history] }
+          schema: { type: string, enum: [sent, received, history, chats] }
         - name: book_id
           in: query
           description: Solo las solicitudes sobre este libro propio (para elegir destinatario de una donación, RF-23).
@@ -1061,7 +1064,8 @@ paths:
       summary: Mostrar lista de denuncias
       description: RF-37, CU-20. De la más reciente a la más antigua, 20 por página. Por defecto, las abiertas.
       parameters:
-        - { name: status, in: query, schema: { $ref: '#/components/schemas/ReportStatus' } }
+        - { name: q, in: query, description: 'Nombre de usuario o email del denunciado o del denunciante, sin distinguir mayúsculas.', schema: { type: string } }
+        - { name: status, in: query, description: '`all`, en cualquier estado.', schema: { type: string, enum: [open, valid, dismissed, all], default: open } }
         - { name: reason, in: query, schema: { $ref: '#/components/schemas/ReportReason' } }
         - { name: reported_user_id, in: query, schema: { type: integer } }
         - $ref: '#/components/parameters/Page'
@@ -1631,6 +1635,7 @@ components:
         delivery_confirmed_by_other: { type: [boolean, 'null'], description: null para un administrador que no es parte. }
         chat_read_only: { type: boolean }
         unread_messages: { type: [integer, 'null'], description: null para un administrador que no es parte. }
+        last_message: { oneOf: [{ $ref: '#/components/schemas/LastMessage' }, { type: 'null' }] }
         can_rate: { type: boolean, description: "`true` si está `completed`, soy parte y aún no la he valorado (RN-12)." }
         expires_at:
           type: [string, 'null']
@@ -1641,6 +1646,15 @@ components:
             `payload.reason: expired` y `offer_cancelled` a las dos partes).
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    LastMessage:
+      type: object
+      description: El último mensaje del chat. null si no hay mensajes o para un administrador que no es parte.
+      properties:
+        type: { $ref: '#/components/schemas/MessageType' }
+        body: { type: [string, 'null'], description: null en las tarjetas de eventos., example: ¿Quedamos el sábado? }
+        payload: { type: [object, 'null'], description: 'Datos de la tarjeta, como en `Message`.' }
+        sent_by_me: { type: boolean, description: "`false` también en las tarjetas de eventos." }
+        created_at: { type: string, format: date-time }
     UnavailableBook:
       type: object
       description: Un libro de la solicitud que ya no puedo ver (oculto, retirado, o su propietario me ha bloqueado o ya no está activo).

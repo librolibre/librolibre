@@ -8,6 +8,7 @@ use App\Models\UserReport;
 use App\Services\ReportService;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
@@ -26,14 +27,17 @@ class ReportController extends Controller
     /**
      * Mostrar lista de denuncias
      *
-     * RF-37, CU-20. De la más reciente a la más antigua, 20 por página. Por defecto, las abiertas.
+     * RF-37, CU-20. De la más reciente a la más antigua, 20 por página. Por defecto, las abiertas; con `status=all`, todas.
+     * `q` busca en el nombre de usuario y el email del denunciado y del denunciante, sin distinguir mayúsculas.
      */
     #[Response(status: 403, description: 'El usuario no tiene permiso para esta acción.', type: 'array{message: string}')]
     public function index(Request $request): AnonymousResourceCollection
     {
         $filters = $request->validate([
-            /** Por defecto `open`. */
-            'status' => ['sometimes', 'in:open,valid,dismissed'],
+            /** Nombre de usuario o email, del denunciado o del denunciante. */
+            'q' => ['sometimes', 'nullable', 'string', 'max:255'],
+            /** Por defecto `open`; `all`, en cualquier estado. */
+            'status' => ['sometimes', 'in:open,valid,dismissed,all'],
             /** Código del motivo (los de `GET /report-reasons`). */
             'reason' => ['sometimes', 'string', Rule::exists('report_reasons', 'code')],
             /** Solo las denuncias contra este usuario. */
@@ -41,8 +45,19 @@ class ReportController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
+        $status = $filters['status'] ?? 'open';
+
         $reports = UserReport::query()
-            ->where('status', $filters['status'] ?? 'open')
+            ->when($status !== 'all', fn (Builder $query) => $query->where('status', $status))
+            ->when($filters['q'] ?? null, function (Builder $query, string $q) {
+                $like = '%'.addcslashes($q, '%_\\').'%';
+                $matches = fn (Builder $user) => $user->where(fn (Builder $w) => $w
+                    ->where('username', 'ilike', $like)
+                    ->orWhere('email', 'ilike', $like));
+                $query->where(fn (Builder $either) => $either
+                    ->whereHas('reported', $matches)
+                    ->orWhereHas('reporter', $matches));
+            })
             ->when($filters['reason'] ?? null, fn ($query, $code) => $query->whereRelation('reason', 'code', $code))
             ->when($filters['reported_user_id'] ?? null, fn ($query, $id) => $query->where('reported_user_id', $id))
             ->with(UserReport::adminRelations())

@@ -61,6 +61,12 @@ class OfferResource extends JsonResource
             // Con la misma regla que el chat (RN-14), para que el front desactive el campo de escribir - Laurence
             'chat_read_only' => in_array($this->status->code, ChatService::READ_ONLY_STATUSES, true),
             'unread_messages' => $unread,
+            /**
+             * En las tarjetas de eventos, `body` es null. null si no hay mensajes o para un administrador que no es parte.
+             *
+             * @var array{type: string, body: string|null, payload: array<string, mixed>|null, sent_by_me: bool, created_at: string}|null
+             */
+            'last_message' => $isParty ? $this->lastMessageFor($viewer) : null,
             // 'can_rate' => false,
             // Solo en un intercambio completado y si aún no lo he valorado (RN-12) - Laurence
             'can_rate' => $isParty && $this->status->code === 'completed' && ! $this->preloaded(
@@ -75,6 +81,24 @@ class OfferResource extends JsonResource
             'expires_at' => in_array($this->status->code, Offer::OPEN_STATUSES, true) ? $this->expires_at : null,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+        ];
+    }
+
+    /**
+     * No sender, only sent_by_me: the other party may have to stay «Usuario desconocido».
+     *
+     * @return array<string, mixed>|null
+     */
+    private function lastMessageFor(User $viewer): ?array
+    {
+        $message = $this->lastMessage;
+
+        return $message === null ? null : [
+            'type' => $message->type,
+            'body' => $message->body,
+            'payload' => $message->payload,
+            'sent_by_me' => $message->user_sender_id === $viewer->id,
+            'created_at' => $message->created_at,
         ];
     }
 
