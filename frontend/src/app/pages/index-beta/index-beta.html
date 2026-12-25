@@ -1,0 +1,191 @@
+<app-header accessLabel="Entrar" />
+
+<main class="page">
+  @if (suspended) {
+    <p class="notice" role="alert">Tu cuenta está suspendida y no puedes entrar.</p>
+  }
+
+  <section class="banner">
+    <div class="banner-text">
+      <h1>Intercambia y regala libros con tus vecinos</h1>
+      <p class="tagline">Lee más, gasta menos.</p>
+      <div class="actions">
+        <a routerLink="/catalogo" class="btn btn-light">Ver libros</a>
+        <a routerLink="/subir-libro" class="btn btn-outline">Subir un libro</a>
+      </div>
+      <!-- Siempre en el DOM para que el banner no cambie de alto al cargar -->
+      <p class="count">
+        @if (total() > 0) {
+          {{ total() }} libros esperando a su próximo lector
+        }
+      </p>
+    </div>
+
+    <!-- Decorativo: los mismos libros están en el catálogo -->
+    <div class="banner-covers" aria-hidden="true">
+      @for (book of heroBooks(); track book.id) {
+        <img
+          [src]="book.cover"
+          alt=""
+          width="200"
+          height="300"
+          (load)="checkCover(book.id, $event)"
+          (error)="discardCover(book.id)"
+        />
+      }
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="how-title">
+    <h2 id="how-title">Cómo funciona</h2>
+    <ol class="steps">
+      <li>
+        <span class="step-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" />
+            <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+            <path d="M12 7v6M9 10h6" />
+          </svg>
+        </span>
+        <h3>1. Sube tus libros</h3>
+        <p>Escanea el código de barras o escribe el ISBN y rellenamos los datos por ti.</p>
+      </li>
+      <li>
+        <span class="step-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M17 2l4 4-4 4" />
+            <path d="M3 11V9a3 3 0 0 1 3-3h15" />
+            <path d="M7 22l-4-4 4-4" />
+            <path d="M21 13v2a3 3 0 0 1-3 3H3" />
+          </svg>
+        </span>
+        <h3>2. Propón un cambio</h3>
+        <p>Ofrece uno de tus libros por el que te gusta, o pídelo sin más si también se dona.</p>
+      </li>
+      <li>
+        <span class="step-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 11.5a8.4 8.4 0 0 1-12 7.6L3 21l1.9-6A8.4 8.4 0 1 1 21 11.5z" />
+            <path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" />
+          </svg>
+        </span>
+        <h3>3. Haz el trueque</h3>
+        <p>Acuerda la entrega por el chat y, cuando tengas tu libro, valora el intercambio.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="block" aria-labelledby="featured-title">
+    <h2 id="featured-title">Nuestra mejor elección</h2>
+    <p class="subtitle">Lo último que han subido tus vecinos</p>
+
+    @if (failed()) {
+      <div class="message" role="alert">
+        <p>No hemos podido cargar los libros.</p>
+        <button type="button" class="btn btn-accent" (click)="load()">Reintentar</button>
+      </div>
+    } @else if (loading()) {
+      <div class="books" aria-hidden="true">
+        @for (item of skeletons; track item) {
+          <div class="book"><div class="cover skeleton"></div></div>
+        }
+      </div>
+    } @else {
+      <div class="books">
+        @for (book of featured(); track book.id) {
+          <a class="book" [routerLink]="['/libros', book.id]">
+            <div class="cover">
+              <img
+                [src]="book.cover"
+                alt=""
+                width="200"
+                height="300"
+                loading="lazy"
+                (load)="checkCover(book.id, $event)"
+                (error)="discardCover(book.id)"
+              />
+              @if (book.isDonation) {
+                <span class="badge">También se dona</span>
+              }
+            </div>
+            <div class="info">
+              <p class="title">{{ book.title }}</p>
+              <p class="author">{{ book.author }}</p>
+            </div>
+          </a>
+        } @empty {
+          <p class="empty">No hay libros disponibles todavía.</p>
+        }
+      </div>
+    }
+
+    <a routerLink="/catalogo" class="btn btn-accent more">Ver más libros</a>
+  </section>
+
+  <section class="block" aria-labelledby="genres-title">
+    <h2 id="genres-title">Filtra por género</h2>
+    <div class="genres">
+      @for (genre of genres; track genre.code) {
+        <a routerLink="/catalogo" [queryParams]="{ category: genre.code }" class="genre">
+          {{ genre.name }}
+        </a>
+      }
+    </div>
+    <a routerLink="/catalogo" class="text-link">Ver todos los géneros</a>
+  </section>
+
+  <div class="block panels">
+    <section class="panel panel-nearby">
+      <h2>Libros cerca de ti</h2>
+      <p>
+        Dinos tu código postal y filtra el catálogo por distancia. Los demás solo ven tu zona
+        aproximada, nunca tu dirección.
+      </p>
+      <a [routerLink]="nearby().link" class="btn btn-accent">{{ nearby().label }}</a>
+    </section>
+    <section class="panel panel-upload">
+      <h2>¿Libros cogiendo polvo?</h2>
+      <p>Dales otra vida: cámbialos por algo que te apetezca leer o regálaselos a alguien.</p>
+      <a routerLink="/subir-libro" class="btn btn-light">Subir un libro</a>
+    </section>
+  </div>
+
+  <section class="block faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Preguntas frecuentes</h2>
+    <details>
+      <summary>¿Cuesta algo?</summary>
+      <p>No. En LibroLibre no hay pagos ni comisiones: los libros se cambian o se regalan.</p>
+    </details>
+    <details>
+      <summary>¿Siempre tengo que dar un libro a cambio?</summary>
+      <p>No. Los libros con la etiqueta «También se dona» se pueden pedir sin ofrecer nada.</p>
+    </details>
+    <details>
+      <summary>¿Cuánto tardan en contestarme?</summary>
+      <p>
+        El dueño del libro tiene 3 días para responder. Si no lo hace, la solicitud se cancela sola
+        y puedes volver a ofrecer tu libro.
+      </p>
+    </details>
+    <details>
+      <summary>¿Cómo sé si puedo fiarme de alguien?</summary>
+      <p>
+        En su perfil puedes leer las valoraciones de quienes ya han intercambiado con esa persona.
+        Al terminar un intercambio, los dos podéis valoraros.
+      </p>
+    </details>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <a routerLink="/" class="footer-logo">LibroLibre</a>
+      <p>Trueque y donación de libros entre vecinos.</p>
+    </div>
+    <nav aria-label="Pie de página">
+      <a routerLink="/catalogo">Catálogo</a>
+      <a routerLink="/subir-libro">Subir un libro</a>
+    </nav>
+  </div>
+</footer>

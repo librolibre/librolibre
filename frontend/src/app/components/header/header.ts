@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { AppNotification } from '../../core/models';
@@ -13,6 +13,9 @@ import { SearchBox } from '../search-box/search-box';
   templateUrl: './header.html',
 })
 export class HeaderComponent {
+  /** Text of the login button. */
+  readonly accessLabel = input('Registro | Inicio sesión');
+
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
