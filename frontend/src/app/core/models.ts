@@ -77,7 +77,6 @@ export interface AdminUser {
 }
 
 export interface UpdatePerfilDto {
-  username?: string;
   description?: string | null;
   postal_code?: string | null;
   location?: { latitude: number; longitude: number } | null;

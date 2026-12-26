@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { AuthService } from './auth.service';
 import { OwnUser } from './models';
@@ -15,18 +15,26 @@ export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
+  // loginGuard saves returnUrl
+  const toLogin = new RedirectCommand(router.parseUrl('/login'), {
+    state: { returnUrl: state.url },
+  });
+
   if (!auth.isLoggedIn()) {
-    return router.parseUrl('/login');
+    return toLogin;
   }
 
-  const check = (user: OwnUser) =>
-    user.privacy_accepted || state.url === '/privacidad' ? true : router.parseUrl('/privacidad');
+  const check = (user: OwnUser) => {
+    if (user.privacy_accepted || state.url === '/privacidad') return true;
+    auth.rememberPage(state.url);
+    return router.parseUrl('/privacidad');
+  };
 
   const user = auth.user();
   return user
     ? check(user)
     : auth.loadMe().pipe(
         map(check),
-        catchError(() => of(router.parseUrl('/login'))),
+        catchError(() => of(toLogin)),
       );
 };

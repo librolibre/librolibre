@@ -23,11 +23,11 @@ class UpdateProfileTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
-            'username' => 'Ane',
+            'description' => 'Lectora de novela.',
         ]);
 
         $response->assertOk();
-        $response->assertJsonPath('data.username', 'Ane');
+        $response->assertJsonPath('data.description', 'Lectora de novela.');
         $response->assertJsonPath('data.role', 'user');
         $response->assertJsonMissingPath('data.status');
     }
@@ -52,21 +52,6 @@ class UpdateProfileTest extends TestCase
             'description' => 'Lectora de ensayo.',
             'postal_code' => '01005',
         ]);
-    }
-
-    /** 1 and 61 characters are rejected; 2 and 60 are accepted. */
-    public function test_username_must_be_between_2_and_60_characters(): void
-    {
-        $user = User::factory()->create();
-        $token = $user->createToken('test')->plainTextToken;
-
-        $this->withToken($token)->patchJson('/api/me', ['username' => 'A'])
-            ->assertUnprocessable()->assertJsonValidationErrors('username');
-        $this->withToken($token)->patchJson('/api/me', ['username' => str_repeat('a', 61)])
-            ->assertUnprocessable()->assertJsonValidationErrors('username');
-
-        $this->withToken($token)->patchJson('/api/me', ['username' => 'An'])->assertOk();
-        $this->withToken($token)->patchJson('/api/me', ['username' => str_repeat('a', 60)])->assertOk();
     }
 
     /** 300 characters is the limit for the description. */
@@ -110,13 +95,13 @@ class UpdateProfileTest extends TestCase
         $this->assertSame('01005', $user->fresh()->postal_code);
     }
 
-    /** status, strikes and the role are not part of the request: sending them changes nothing. */
-    public function test_status_strikes_and_role_cannot_be_changed(): void
+    /** The username (permanent), status, strikes and the role are not part of the request: sending them changes nothing. */
+    public function test_username_status_strikes_and_role_cannot_be_changed(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['username' => 'Ane']);
 
         $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
-            'username' => 'Ane',
+            'username' => 'Miren',
             'status' => 'suspended',
             'strikes' => 3,
             'role' => 'admin',
@@ -133,7 +118,7 @@ class UpdateProfileTest extends TestCase
 
     public function test_update_requires_a_token(): void
     {
-        $this->patchJson('/api/me', ['username' => 'Ane'])->assertUnauthorized();
+        $this->patchJson('/api/me', ['description' => 'Lectora'])->assertUnauthorized();
     }
 
     // ------------------------------------------------------------------

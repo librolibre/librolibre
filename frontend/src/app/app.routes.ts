@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/admin.guard';
 import { authGuard } from './core/auth.guard';
+import { loginGuard } from './core/login.guard';
 import { AdminLayout } from './pages/admin/layout/admin-layout/admin-layout';
 import { AdminLibros } from './pages/admin/libros/admin-libros/admin-libros';
 import { AdminUsuarios } from './pages/admin/usuarios/admin-usuarios/admin-usuarios';
@@ -20,7 +21,7 @@ import { ValoracionesComponent } from './pages/valoraciones-component/valoracion
 
 export const routes: Routes = [
   { path: '', component: IndexBeta },
-  { path: 'login', component: LoginComponent },
+  { path: 'login', component: LoginComponent, canActivate: [loginGuard] },
   { path: 'privacidad', component: Privacy, canActivate: [authGuard] },
   {
     path: 'creditos',

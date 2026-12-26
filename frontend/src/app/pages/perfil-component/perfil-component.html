@@ -51,9 +51,20 @@
       </div>
 
       <div class="campo-fila">
-        <label for="username" class="campo-label">Nombre</label>
-        <div class="campo-control">
-          <input type="text" id="username" formControlName="username" placeholder="Nombre" />
+        <label for="username" class="campo-label">Nombre de usuario</label>
+        <div class="campo-control campo-usuario">
+          <input
+            type="text"
+            id="username"
+            formControlName="username"
+            [attr.aria-describedby]="esPropio() ? 'username-ayuda' : null"
+          />
+          @if (esPropio()) {
+            <small id="username-ayuda">
+              Es público y permanente. Para cambiarlo, escribe a
+              <a href="mailto:help@librolibre.net">help&#64;librolibre.net</a>.
+            </small>
+          }
         </div>
       </div>
 

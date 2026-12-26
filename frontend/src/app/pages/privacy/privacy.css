@@ -52,9 +52,77 @@
   margin-bottom: 0;
 }
 
+/* Without a box of its own, so that on a phone the button stays at the bottom of the whole policy */
+form {
+  display: contents;
+}
+
+/* Username */
+.usuario {
+  margin-bottom: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 0.15);
+}
+
+.usuario label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.usuario input {
+  width: 100%;
+  max-width: 320px;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--oscuro, #232528);
+  font: inherit;
+  font-size: 1rem;
+  scroll-margin: 6rem 0 14rem;
+}
+
+.usuario input:focus-visible {
+  outline: 3px solid var(--naranja, #c9784a);
+  outline-offset: 2px;
+}
+
+.usuario input[aria-invalid] {
+  border-color: #f0a98a;
+}
+
+.usuario-ayuda,
+.usuario-error {
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #d6d9dd;
+}
+
+.usuario-ayuda a {
+  color: inherit;
+}
+
+.usuario-error {
+  color: #f0a98a;
+  font-weight: 600;
+}
+
+.usuario-error:empty {
+  display: none;
+}
+
 .privacidad-acciones {
   display: flex;
   justify-content: flex-end;
+}
+
+.btn-aceptar:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .btn-aceptar {
