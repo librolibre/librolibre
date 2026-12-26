@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
@@ -18,10 +19,10 @@ const HERO_COVERS = 3;
 
 /**
  * Temporary page (/index-beta): proposal for the new front page. The current one (home-component) is untouched.
- * It has its own colours (index-beta.css, :host) and its own cards and footer, so the other pages don't change.
+ * It has its own colours (index-beta.css, :host) and its own cards, so the other pages don't change.
  */
 @Component({
-  imports: [HeaderComponent, RouterLink],
+  imports: [Footer, HeaderComponent, RouterLink],
   selector: 'app-index-beta',
   styleUrl: './index-beta.css',
   templateUrl: './index-beta.html',

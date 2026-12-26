@@ -112,6 +112,12 @@ describe('IndexBeta', () => {
     expect(titles()).toEqual(['Libro 1', 'Libro 2']);
   });
 
+  it('has the shared footer, with a logo that goes to the front page', () => {
+    answer([]);
+
+    expect(element().querySelector('app-footer .footer-logo')!.getAttribute('href')).toBe('/');
+  });
+
   it('sends visitors who are not logged in to the login page', () => {
     answer([]);
 

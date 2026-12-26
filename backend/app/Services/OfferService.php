@@ -489,7 +489,8 @@ class OfferService
     /**
      * After accepting: every other open offer that asks for one of the reserved books is rejected (RN-06),
      * and any where one of them was offered is cancelled (RN-07). Each gets its card, says why in its payload,
-     * and frees the book it had locked; the person who didn't act is notified.
+     * and frees the book it had locked; the person who didn't act is notified, unless they asked for a book that
+     * they are getting in the accepted exchange.
      *
      * @param  list<int>  $bookIds  the books just reserved
      */
@@ -513,7 +514,13 @@ class OfferService
             $other->messages()->create(['type' => $rejected ? 'rejected' : 'cancelled', 'payload' => ['reason' => 'book_reserved']]);
 
             if ($rejected) {
-                $other->requester->notify(new OfferRejected($other, 'book_reserved'));
+                $newOwnerId = $other->book_requested_id === $accepted->book_requested_id
+                    ? $accepted->requester_id
+                    : $accepted->requestedBook->user_id;
+
+                if ($other->requester_id !== $newOwnerId) {
+                    $other->requester->notify(new OfferRejected($other, 'book_reserved'));
+                }
             } else {
                 $other->requestedBook->user->notify(new OfferCancelled($other, 'book_reserved'));
             }

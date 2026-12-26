@@ -27,6 +27,10 @@ export const routes: Routes = [
   },
   { path: 'login', component: LoginComponent },
   { path: 'privacidad', component: Privacy, canActivate: [authGuard] },
+  {
+    path: 'creditos',
+    loadComponent: () => import('./pages/credits/credits').then((m) => m.Credits),
+  },
   { path: 'auth/callback', component: AuthCallback },
   {
     path: 'admin',

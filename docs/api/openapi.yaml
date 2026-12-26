@@ -537,7 +537,8 @@ paths:
         Los dos libros pasan a `reserved` (RN-08). Las demás solicitudes abiertas que piden alguno de ellos pasan a
         `rejected` (RN-06), y la que ofrecía alguno de ellos a `cancelled` (RN-07); los libros que esas solicitudes
         tenían bloqueados vuelven a `available`. Cada solicitud cerrada recibe su tarjeta (`payload.reason: book_reserved`)
-        y quien no ha actuado, su notificación (`offer_rejected` u `offer_cancelled`); la otra parte de esta, `offer_accepted`.
+        y quien no ha actuado, su notificación (`offer_rejected` u `offer_cancelled`), salvo si había pedido un libro que
+        consigue en este intercambio; la otra parte de esta, `offer_accepted`.
 
         En una donación solo se reserva el libro pedido: así se elige a quién se regala (RF-23); las demás
         solicitudes del libro se listan con `GET /offers?inbox=received&book_id=…`.
