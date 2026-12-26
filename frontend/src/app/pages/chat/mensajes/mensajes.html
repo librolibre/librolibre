@@ -1,0 +1,13 @@
+<app-header />
+
+<main class="mensajes">
+  <app-lista-conversaciones #lista class="lateral" [activaId]="offerId()" />
+
+  <section class="principal">
+    @if (offerId(); as id) {
+      <app-conversacion class="conversacion" [offerId]="id" (leida)="lista.marcarLeida($event)" />
+    } @else {
+      <p class="vacio">Elige una conversación de la lista.</p>
+    }
+  </section>
+</main>

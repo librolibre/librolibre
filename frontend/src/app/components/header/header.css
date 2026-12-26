@@ -603,3 +603,12 @@ app-search-box {
     right: 0.5rem;
   }
 }
+.btn-mensajes {
+  background: #ececec;
+  color: var(--oscuro);
+}
+
+.btn-mensajes svg {
+  width: 21px;
+  height: 21px;
+}

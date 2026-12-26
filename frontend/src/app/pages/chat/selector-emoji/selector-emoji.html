@@ -1,0 +1,19 @@
+<button
+  type="button"
+  class="abrir"
+  aria-label="Emojis"
+  [attr.aria-expanded]="abierto()"
+  (click)="abierto.update((a) => !a)"
+>
+  <span aria-hidden="true">😊</span>
+</button>
+
+@if (abierto()) {
+  <emoji-picker
+    class="light panel"
+    locale="es"
+    data-source="https://cdn.jsdelivr.net/npm/emoji-picker-element-data@1/es/cldr/data.json"
+    [i18n]="textos"
+    (emoji-click)="alElegir($event)"
+  ></emoji-picker>
+}

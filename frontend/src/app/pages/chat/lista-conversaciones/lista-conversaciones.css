@@ -1,0 +1,231 @@
+:host {
+  display: block;
+  overflow-y: auto;
+  padding: 20px 12px;
+  border-radius: 0 24px 24px 0;
+  background: #5d8a52;
+  color: #fff;
+}
+
+h1 {
+  margin: 0 0 2px 8px;
+  font-size: 1.3rem;
+}
+
+.subtitulo {
+  margin: 0 0 16px 8px;
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.fila:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.fila:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+.fila.activa {
+  background: #d9d9d9;
+  color: #232427;
+}
+
+.fila.cerrada:not(.activa) {
+  opacity: 0.6;
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.iniciales {
+  display: grid;
+  place-items: center;
+  background: #232427;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.datos {
+  flex: 1;
+  min-width: 0;
+}
+
+.linea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nombre {
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hora {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+.detalle {
+  margin: 2px 0;
+  overflow: hidden;
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.vista-previa {
+   overflow: hidden;
+   font-size: 0.74rem;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+   opacity: 0.85;
+ }
+ .vista-previa.sin-leer {
+   font-weight: 700;
+   opacity: 1;
+ }
+
+.no-leidos {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #c57a45;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.vacia,
+.aviso {
+  padding: 12px 8px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+
+.esqueleto {
+  pointer-events: none;
+}
+
+.sk {
+  display: block;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.15) 25%, rgba(255, 255, 255, 0.3) 50%, rgba(255, 255, 255, 0.15) 75%);
+  background-size: 200% 100%;
+  animation: brillo 1.2s infinite;
+}
+
+.sk.avatar {
+  border-radius: 50%;
+}
+
+.sk-texto {
+  width: 70%;
+  height: 11px;
+  margin-top: 4px;
+}
+
+.sk-texto.corto {
+  width: 45%;
+  margin-top: 8px;
+}
+
+@keyframes brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
+
+/* ---- More readable rows ---- */
+.fila {
+  gap: 12px;
+  padding: 12px;
+}
+
+.avatar {
+  width: 46px;
+  height: 46px;
+}
+
+.nombre {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.hora {
+  font-size: 0.74rem;
+}
+
+/* Book + status: a small "tag", clearly different from the message */
+.detalle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 5px;
+  font-size: 0.76rem;
+}
+
+.libro {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
+.estado {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+/* Last message: the main line */
+.vista-previa {
+  font-size: 0.88rem;
+  opacity: 1;
+}

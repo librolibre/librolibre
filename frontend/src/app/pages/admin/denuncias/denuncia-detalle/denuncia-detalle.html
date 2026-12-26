@@ -1,0 +1,102 @@
+@let d = detalle() ?? denuncia();
+
+<header class="detalle-cabecera">
+  <span>DETALLE</span>
+  <button type="button" class="cerrar" aria-label="Cerrar detalle" (click)="cerrar.emit()">×</button>
+</header>
+
+<div class="estado-fila">
+  <span class="badge" [class]="'badge denuncia-' + d.status">{{ nombresEstado[d.status] }}</span>
+  <span class="fecha">{{ d.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
+</div>
+
+<section class="bloque">
+  <h3>Denunciado</h3>
+  <div class="persona">
+    <app-admin-avatar class="avatar" [nombre]="d.reported_user.username" [foto]="d.reported_user.photo_url" />
+    <div>
+      <p class="nombre">{{ d.reported_user.username }}</p>
+      <p class="secundario-texto">{{ d.reported_user.email }}</p>
+    </div>
+  </div>
+  <p class="strikes" [class.alerta]="d.reported_user.strikes >= maxStrikes - 1">
+    {{ d.reported_user.strikes }} de {{ maxStrikes }} strikes
+  </p>
+  @if (d.reported_user.status === 'suspended') {
+    <p class="suspendida">Cuenta suspendida</p>
+  }
+</section>
+
+<section class="bloque">
+  <h3>Denunciante</h3>
+  <div class="persona">
+    <app-admin-avatar class="avatar" [nombre]="d.reporter.username" [foto]="d.reporter.photo_url" />
+    <p class="nombre">{{ d.reporter.username }}</p>
+  </div>
+</section>
+
+<section class="bloque">
+  <h3>Motivo</h3>
+  <p class="motivo">{{ motivo(d.reason) }}</p>
+  @if (d.description) {
+    <p class="descripcion">«{{ d.description }}»</p>
+  } @else {
+    <p class="bloque-vacio">Sin descripción.</p>
+  }
+</section>
+
+@if (d.offer_id) {
+  <section class="bloque">
+    <h3>Origen</h3>
+    <p class="secundario-texto">Denunciado desde la solicitud #{{ d.offer_id }}.</p>
+    @if (d.status === 'open') {
+      <button type="button" class="boton-accion secundario ver-chat" (click)="viendoChat.set(true)">
+        Ver conversación
+      </button>
+    } @else {
+      <p class="bloque-vacio">La conversación solo se puede leer mientras la denuncia está abierta.</p>
+    }
+  </section>
+}
+
+<section class="bloque">
+  <h3>Otras denuncias contra {{ d.reported_user.username }}</h3>
+  @if (cargando()) {
+    <p class="bloque-vacio">Cargando historial…</p>
+  } @else if (error()) {
+    <p class="bloque-vacio">{{ error() }}</p>
+  } @else {
+    <app-historial-denunciado [historial]="d.reported_user_history ?? []" [motivos]="motivos()" />
+  }
+</section>
+
+@if (d.resolution; as r) {
+  <section class="bloque">
+    <h3>Resolución</h3>
+    <p class="secundario-texto">
+      Por {{ r.admin.username }} el {{ r.resolved_at | date: 'dd/MM/yyyy HH:mm' }}
+    </p>
+    @if (r.reason) {
+      <p class="descripcion">«{{ r.reason }}»</p>
+    }
+    @if (d.status === 'valid') {
+      <p class="secundario-texto">
+        {{ r.strike_added ? 'Sumó un strike.' : 'No sumó strike: este denunciante ya le había sumado uno.' }}
+      </p>
+    }
+  </section>
+} @else {
+  <div class="acciones">
+    <button type="button" class="boton-accion" (click)="accion.emit('validar')">Marcar como válida</button>
+    <button type="button" class="boton-accion secundario" (click)="accion.emit('descartar')">Descartar</button>
+  </div>
+}
+
+@if (viendoChat() && d.offer_id) {
+  <app-chat-denuncia
+    [offerId]="d.offer_id"
+    [denunciante]="d.reporter"
+    [denunciado]="d.reported_user"
+    (cerrar)="viendoChat.set(false)"
+  />
+}

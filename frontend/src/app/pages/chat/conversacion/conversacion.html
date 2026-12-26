@@ -1,0 +1,35 @@
+@if (errorCarga()) {
+  <p class="error" role="alert">No se ha podido cargar esta conversación.</p>
+}
+
+@if (solicitud(); as s) {
+  <app-cabecera-chat
+    [solicitud]="s"
+    [miId]="miId()"
+    (verSolicitud)="verSolicitud.emit(s.id)"
+    (denunciar)="denunciando.set(true)"
+  />
+}
+
+<div class="panel">
+  <app-hilo-mensajes
+    class="hilo"
+    [mensajes]="mensajes()"
+    [miId]="miId()"
+    [noLeidos]="noLeidosAlAbrir()"
+    [hayAnteriores]="cursorAnteriores() !== null"
+    [cargandoAnteriores]="cargandoAnteriores()"
+    (cargarAnteriores)="cargarAnteriores()"
+  />
+  <app-caja-mensaje
+    class="caja"
+    [soloLectura]="solicitud()?.chat_read_only ?? false"
+    [enviando]="enviando()"
+    [error]="errorEnvio()"
+    (enviar)="enviarMensaje($event)"
+  />
+</div>
+
+@if (denunciando() && otraPersona(); as persona) {
+  <app-modal-denuncia [usuario]="persona" [offerId]="offerId()" (cerrar)="denunciando.set(false)" />
+}

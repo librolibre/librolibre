@@ -62,7 +62,7 @@ export class HeaderComponent {
       const { resource, id } = n.link ?? {};
 
       if (resource === 'chat' && id) {
-        this.router.navigate(['/ofertas', id, 'chat']);
+        this.router.navigate(['/mensajes', id]);
       } else if (resource === 'offer') {
         this.router.navigate(['/perfil/ofertas']);
       } else if (resource === 'book' && id) {

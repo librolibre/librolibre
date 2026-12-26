@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+.mensajes {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 24px;
+  max-width: 1200px;
+  height: calc(100vh - 90px); 
+  margin: 0 auto;
+  padding: 20px 24px;
+  box-sizing: border-box;
+}
+
+.principal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.conversacion {
+  flex: 1;
+}
+
+.vacio {
+  margin: auto;
+  color: #6b6d70;
+}

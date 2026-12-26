@@ -1,0 +1,58 @@
+@let s = solicitud();
+
+<header class="cabecera">
+  <div class="persona">
+    @if (otraPersona().photo_url) {
+      <img class="avatar" [src]="otraPersona().photo_url" alt="" />
+    } @else {
+      <span class="avatar iniciales" aria-hidden="true">{{ iniciales() }}</span>
+    }
+    <div>
+      <p class="nombre">{{ otraPersona().username }}</p>
+      @if (perfil(); as p) {
+        <p class="dato">
+           {{ valoracion(p.average_rating) }} · {{ p.exchanges_count }}
+           {{ p.exchanges_count === 1 ? 'intercambio' : 'intercambios' }}
+        </p>
+      }
+    </div>
+  </div>
+
+  <div class="libros">
+    @if (s.offered_book; as ofrecido) {
+      <div class="libro">
+        @if (imagen(ofrecido); as url) {
+          <img class="portada" [src]="url" alt="" />
+        } @else {
+          <span class="portada vacia" aria-hidden="true"></span>
+        }
+        <div>
+          <p class="etiqueta">{{ etiquetaOfrecido() }}</p>
+          <p class="titulo">{{ ofrecido.title }}</p>
+        </div>
+      </div>
+      <svg class="cambio" viewBox="0 0 24 24" aria-label="a cambio de" role="img" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4" /><path d="M3 7h18" /><path d="M7 21l-4-4 4-4" /><path d="M21 17H3" /></svg>
+    } @else {
+      <span class="donacion">Donación</span>
+    }
+
+    <div class="libro">
+      @if (imagen(s.requested_book); as url) {
+        <img class="portada" [src]="url" alt="" />
+      } @else {
+        <span class="portada vacia" aria-hidden="true"></span>
+      }
+      <div>
+        <p class="etiqueta">{{ etiquetaPedido() }}</p>
+        <p class="titulo">{{ s.requested_book.title }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="acciones">
+    <span class="estado" [class]="'estado estado-' + s.status">{{ nombresEstado[s.status] }}</span>
+    <app-selector-fondo />
+    <button type="button" class="boton" (click)="verSolicitud.emit()">Ver solicitud</button>
+    <button type="button" class="boton" (click)="denunciar.emit()">Denunciar</button>
+  </div>
+</header>

@@ -5,7 +5,7 @@ import Pusher from 'pusher-js';
 import { Observable, map, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
-import { ApiData, CursorPaginated, Message, Offer, RealtimeConfig } from './models';
+import { ApiData, CursorPaginated, Message, Offer, Paginated, RealtimeConfig } from './models';
 
 /** The connection to Reverb: Echo's own statuses, plus 'unavailable' when the server has no Reverb at all. */
 export type RealtimeStatus = ConnectionStatus | 'unavailable';
@@ -40,6 +40,11 @@ export class ChatService {
     return this.http
       .get<ApiData<Offer>>(`${this.api}/offers/${offerId}`)
       .pipe(map((response) => response.data));
+  }
+
+  conversaciones(inbox: 'sent' | 'received' | 'history' | 'chats'): Observable<Paginated<Offer>> {
+    const params = new HttpParams().set('inbox', inbox);
+    return this.http.get<Paginated<Offer>>(`${this.api}/offers`, { params });
   }
 
   /** A page of messages, newest first. Without a cursor, the newest page; with `next_cursor`, the older ones. */

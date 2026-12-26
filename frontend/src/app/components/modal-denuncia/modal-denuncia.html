@@ -1,0 +1,58 @@
+<div class="fondo" (click)="cerrar.emit()">
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-denuncia"
+    (click)="$event.stopPropagation()"
+  >
+    @if (enviada()) {
+      <h2 id="titulo-denuncia">Denuncia enviada</h2>
+      <p class="texto">
+        Gracias por avisar. Un administrador la revisará y te notificaremos cuando esté resuelta.
+        {{ usuario().username }} no sabrá quién le ha denunciado.
+      </p>
+      <div class="botones">
+        <button type="button" class="principal" (click)="cerrar.emit()">Cerrar</button>
+      </div>
+    } @else {
+      <h2 id="titulo-denuncia">Denunciar a {{ usuario().username }}</h2>
+      <p class="texto">
+        Un administrador revisará tu denuncia. {{ usuario().username }} no sabrá quién le ha denunciado.
+      </p>
+
+      <fieldset class="motivos">
+        <legend>¿Qué ha pasado?</legend>
+        @for (m of motivos(); track m.code) {
+          <label class="motivo" [class.elegido]="motivo() === m.code">
+            <input type="radio" name="motivo" [value]="m.code" (change)="motivo.set(m.code)" />
+            {{ m.name }}
+          </label>
+        }
+      </fieldset>
+
+      <label class="campo">
+        Descripción {{ pideDescripcion() ? '(obligatoria)' : '(opcional)' }}
+        <textarea
+          rows="3"
+          maxlength="500"
+          placeholder="Cuenta brevemente lo que ha pasado"
+          [value]="descripcion()"
+          (input)="alEscribir($event)"
+        ></textarea>
+        <small class="contador">{{ descripcion().length }}/{{ maximo }}</small>
+      </label>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="botones">
+        <button type="button" class="secundario" (click)="cerrar.emit()">Cancelar</button>
+        <button type="button" class="principal" (click)="enviar()">
+          {{ enviando() ? 'Enviando…' : 'Enviar denuncia' }}
+        </button>
+      </div>
+    }
+  </div>
+</div>

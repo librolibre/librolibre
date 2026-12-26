@@ -1,0 +1,82 @@
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hilo {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.anteriores {
+  display: block;
+  margin: 0 auto 12px;
+  padding: 6px 14px;
+  border: 1px solid #5d8a52;
+  border-radius: 999px;
+  background: #fff;
+  color: #5d8a52;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.dia {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0 10px;
+}
+
+.dia span {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(35, 36, 39, 0.1);
+  color: #4a4b4f;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.nuevos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: #c57a45;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.nuevos::before,
+.nuevos::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #c57a45;
+}
+
+.vacio {
+  margin: auto;
+  padding: 40px 0;
+  color: #6b6d70;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.bajar {
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: #c57a45;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.2);
+  cursor: pointer;
+}

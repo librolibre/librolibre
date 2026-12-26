@@ -1,0 +1,47 @@
+.pestanas {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 12px;
+}
+
+.pestana {
+  padding: 4px 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.pestana.activa {
+  border-bottom-color: #c57a45;
+  color: #c57a45;
+  font-weight: 600;
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  --tam: 26px;
+}
+
+.strikes {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ececec;
+  color: #555;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.strikes.alerta {
+  background: #f8e1d9;
+  color: #8a2b2b;
+}

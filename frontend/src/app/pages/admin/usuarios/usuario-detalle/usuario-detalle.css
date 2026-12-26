@@ -137,3 +137,34 @@
   font-size: 0.75rem;
   line-height: 1.4;
 }
+
+.estadistica.alerta strong {
+  color: #b3261e;
+}
+
+.denuncia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.denuncia-info {
+  min-width: 0;
+}
+
+.denuncia-motivo {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.denuncia-dato {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  opacity: 0.8;
+}

@@ -1,0 +1,58 @@
+<button type="button" class="abrir" [attr.aria-expanded]="abierto()" (click)="alternar()">
+  <span aria-hidden="true">🎨</span> Fondo
+</button>
+
+@if (abierto()) {
+  <div class="panel" role="dialog" aria-label="Elegir fondo del chat">
+    <p class="titulo">Fondo del chat</p>
+
+    @for (grupo of grupos; track grupo.titulo) {
+      <p class="grupo">{{ grupo.titulo }}</p>
+      <div class="muestras">
+        @for (f of grupo.fondos; track f.id) {
+          <button
+            type="button"
+            class="muestra"
+            [style.background]="f.css"
+            [attr.aria-pressed]="fondos.fondoId() === f.id"
+            [attr.aria-label]="f.nombre"
+            [title]="f.nombre"
+            (click)="fondos.elegir(f.id)"
+          >
+            @if (fondos.fondoId() === f.id) {
+              <span class="check" aria-hidden="true">✓</span>
+            }
+          </button>
+        }
+      </div>
+    }
+
+    <p class="grupo">Tu foto</p>
+    <div class="muestras">
+      @if (fondos.fotoPropia(); as foto) {
+        <button
+          type="button"
+          class="muestra"
+          [style.background]="'center / cover url(' + foto + ')'"
+          [attr.aria-pressed]="fondos.fondoId() === idFoto"
+          aria-label="Tu foto"
+          title="Tu foto"
+          (click)="fondos.elegir(idFoto)"
+        >
+          @if (fondos.fondoId() === idFoto) {
+            <span class="check" aria-hidden="true">✓</span>
+          }
+        </button>
+      }
+      <label class="muestra subir" [class.cargando]="subiendo()">
+        <span aria-hidden="true">{{ subiendo() ? '…' : '+' }}</span>
+        <span class="solo-lectores">{{ fondos.fotoPropia() ? 'Cambiar tu foto' : 'Subir una foto' }}</span>
+        <input type="file" accept="image/*" (change)="elegirFoto($event)" />
+      </label>
+    </div>
+
+    @if (aviso(); as texto) {
+      <p class="aviso">{{ texto }}</p>
+    }
+  </div>
+}

@@ -1,0 +1,31 @@
+@if (soloLectura()) {
+  <p class="solo-lectura">
+    🔒 Esta conversación está cerrada: la solicitud se ha rechazado, cancelado o ha caducado. Puedes leerla, pero no escribir.
+  </p>
+} @else {
+  <form class="caja" (submit)="$event.preventDefault(); mandar()">
+    <app-selector-emoji (elegir)="insertarEmoji($event)" />
+    <textarea
+      #campo
+      rows="1"
+      placeholder="Escribe un mensaje…"
+      aria-label="Mensaje"
+      maxlength="1000"
+      [value]="texto()"
+      (input)="alEscribir($event)"
+      (keydown)="alPulsarTecla($event)"
+    ></textarea>
+    <button
+      type="submit"
+      class="enviar"
+      aria-label="Enviar mensaje"
+      [class.inactivo]="!puedeEnviar()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4z" /></svg>
+    </button>
+  </form>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <p class="nota">Si la solicitud se rechaza, se cancela o caduca, el chat queda en solo lectura.</p>
+}

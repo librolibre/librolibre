@@ -1,0 +1,40 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+
+:host(.mia) {
+  align-items: flex-end;
+}
+
+:host(.con-hora) {
+  margin-bottom: 14px;
+}
+
+.burbuja {
+  max-width: min(75%, 520px);
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--chat-suya-fondo, #232427);
+  color: var(--chat-suya-texto, #fff);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:host(.mia) .burbuja {
+  border: 1px solid var(--chat-mia-borde, #5d8a52);
+  background: var(--chat-mia-fondo, #d6e0d2);
+  color: var(--chat-mia-texto, #232427);
+}
+
+.hora {
+  margin-top: 4px;
+  padding: 0 4px;
+  color: #6b6d70;
+  font-size: 0.68rem;
+}

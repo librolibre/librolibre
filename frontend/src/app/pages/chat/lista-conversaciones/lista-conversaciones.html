@@ -1,0 +1,68 @@
+<h1>Mensajes</h1>
+<p class="subtitulo">Un chat por cada solicitud</p>
+
+@if (error()) {
+  <p class="aviso">No se han podido cargar tus conversaciones.</p>
+}
+
+<ul class="lista">
+  @if (cargando()) {
+    @for (f of filasFalsas; track f) {
+      <li class="fila esqueleto" aria-hidden="true">
+        <span class="avatar sk"></span>
+        <div class="datos">
+          <span class="sk sk-texto"></span>
+          <span class="sk sk-texto corto"></span>
+        </div>
+      </li>
+    }
+  } @else {
+    @for (s of solicitudes(); track s.id) {
+      @let persona = otraPersona(s);
+      @let noLeidos = s.unread_messages ?? 0;
+      @let hayNoLeidos = noLeidos > 0 && s.id !== activaId();
+      <li>
+        <a
+          class="fila"
+          [routerLink]="['/mensajes', s.id]"
+          [class.activa]="s.id === activaId()"
+          [class.cerrada]="s.chat_read_only"
+          [attr.aria-current]="s.id === activaId() ? 'page' : null"
+        >
+          @if (persona.photo_url) {
+            <img class="avatar" [src]="persona.photo_url" alt="" />
+          } @else {
+            <span class="avatar iniciales" aria-hidden="true">{{ iniciales(persona.username) }}</span>
+          }
+
+          <div class="datos">
+            <div class="linea">
+              <span class="nombre">{{ persona.username }}</span>
+              <span class="hora">{{ hora(s) }}</span>
+            </div>
+            <p class="detalle">
+              <span class="libro"><span aria-hidden="true">📖</span> {{ s.requested_book.title }}</span>
+              <span class="estado">{{ nombresEstado[s.status] }}</span>
+            </p>
+            <div class="linea">
+              @if (s.chat_read_only) {
+                <span class="vista-previa">🔒 Solo lectura</span>
+              } @else if (s.last_message; as ultimo) {
+                <span class="vista-previa" [class.sin-leer]="hayNoLeidos">{{ vistaPrevia(ultimo) }}</span>
+              } @else {
+                <span class="vista-previa">{{ s.type === 'donation' ? 'Donación' : 'Trueque' }}</span>
+              }
+              @if (hayNoLeidos) {
+                <span class="no-leidos" [attr.aria-label]="noLeidos + ' mensajes sin leer'">{{ noLeidos }}</span>
+              }
+            </div>
+          </div>
+        </a>
+      </li>
+    } @empty {
+      <li class="vacia">
+        Aún no tienes conversaciones. Cuando pidas un libro o te pidan uno de los tuyos, el chat aparecerá aquí.
+      </li>
+    }
+  }
+</ul>

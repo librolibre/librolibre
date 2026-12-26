@@ -126,6 +126,7 @@ export interface AdminUserDetail extends AdminUser {
   books: AdminUserBook[];
   ratings: AdminRating[];
   actions: AdminAction[];
+  reports_received: AdminReport[];
 }
 
 export interface CatalogOption {
@@ -322,6 +323,7 @@ export interface OfferBookSummary {
   title: string;
   cover_url: string | null;
   photos?: { url: string }[];
+  owner?: BookOwner;
 }
 
 export interface OfferItem {
@@ -335,6 +337,7 @@ export interface OfferItem {
   message: string | null;
   can_rate?: boolean;
   created_at: string;
+  updated_at?: string;
 }
 // ---------------------------------------------------------------- chat (#70)
 
@@ -345,6 +348,7 @@ export interface Offer extends OfferItem {
   /** null for an admin who is not a party. */
   unread_messages: number | null;
   expires_at: string | null;
+  last_message?: LastMessage | null;
 }
 
 /** `text` is written by a person; the rest are offer events the front end shows as cards. */
@@ -370,6 +374,14 @@ export interface Message {
   body: string | null;
   created_at: string;
 }
+
+export interface LastMessage {
+   type: MessageType;
+   body: string | null;
+   payload: Record<string, unknown> | null;
+   sent_by_me: boolean;
+   created_at: string;
+ }
 
 /** Cursor pagination (the chat): no page numbers or total, just the cursor for the next (older) page. */
 export interface CursorPaginated<T> {
@@ -400,4 +412,47 @@ export interface AppNotification {
   };
   read_at: string | null;
   created_at: string;
+}
+
+export type ReportStatus = 'open' | 'valid' | 'dismissed';
+export interface ReportResolution {
+  admin: UserSummary;
+  reason: string;
+  strike_added: boolean;
+  resolved_at: string;
+}
+
+export interface ReportHistoryItem {
+  id: number;
+  reason: string;
+  status: ReportStatus;
+  strike_added: boolean;
+  created_at: string;
+}
+
+export interface AdminReport {
+  id: number;
+  reporter: UserSummary;
+  reported_user: AdminUser;
+  reason: string;
+  description: string | null;
+  offer_id: number | null;
+  status: ReportStatus;
+  resolution: ReportResolution | null;
+  created_at: string;
+  reported_user_history?: ReportHistoryItem[];
+}
+
+export interface AdminReportFilter {
+  page?: number;
+  status?: ReportStatus | 'all';
+  reason?: string;
+  reported_user_id?: number;
+  q?: string;
+}
+
+export interface ReportReason {
+  code: string;
+  name: string;
+  requires_description: boolean;
 }

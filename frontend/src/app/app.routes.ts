@@ -4,8 +4,10 @@ import { authGuard } from './core/auth.guard';
 import { AdminLayout } from './pages/admin/layout/admin-layout/admin-layout';
 import { AdminLibros } from './pages/admin/libros/admin-libros/admin-libros';
 import { AdminUsuarios } from './pages/admin/usuarios/admin-usuarios/admin-usuarios';
+import { AdminDenuncias } from './pages/admin/denuncias/admin-denuncias/admin-denuncias';
 import { AuthCallback } from './pages/auth-callback/auth-callback';
 import { CatalogoComponent } from './pages/catalogo/catalogo';
+import { Mensajes } from './pages/chat/mensajes/mensajes';
 import { HomeComponent } from './pages/home-component/home-component';
 import { LibroDetalleComponent } from './pages/libro-detalle-component/libro-detalle-component';
 import { LoginComponent } from './pages/login-component/login-component';
@@ -34,6 +36,7 @@ export const routes: Routes = [
       { path: '', redirectTo: 'usuarios', pathMatch: 'full' },
       { path: 'usuarios', component: AdminUsuarios },
       { path: 'libros', component: AdminLibros },
+      { path: 'denuncias', component: AdminDenuncias },
     ],
   },
   {
@@ -68,11 +71,18 @@ export const routes: Routes = [
   },
   { path: 'catalogo', component: CatalogoComponent },
   { path: 'libros/:id', component: LibroDetalleComponent },
-  // Chat básico (#70). Lazy: Echo y pusher-js solo se descargan al abrir un chat
-  {
-    path: 'solicitudes/:id/chat',
-    loadComponent: () => import('./pages/chat/chat').then((m) => m.Chat),
+
+   {
+    path: 'mensajes',
+    loadComponent: () => import('./pages/chat/mensajes/mensajes').then((m) => m.Mensajes),
     canActivate: [authGuard],
   },
+  {
+    path: 'mensajes/:id',
+    loadComponent: () => import('./pages/chat/mensajes/mensajes').then((m) => m.Mensajes),
+    canActivate: [authGuard],
+  },
+  // Chat básico (#70). Lazy: Echo y pusher-js solo se descargan al abrir un chat
+  {path: 'solicitudes/:id/chat', redirectTo: 'mensajes/:id' },
   { path: '**', redirectTo: '' },
 ];

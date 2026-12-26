@@ -1,0 +1,14 @@
+.denuncia-open {
+  background: #fbeccd;
+  color: #7a5410;
+}
+
+.denuncia-valid {
+  background: #f8e1d9;
+  color: #8a2b2b;
+}
+
+.denuncia-dismissed {
+  background: #ececec;
+  color: #555;
+}

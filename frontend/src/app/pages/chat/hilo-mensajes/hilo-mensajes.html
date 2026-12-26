@@ -1,0 +1,25 @@
+<div class="hilo" #contenedor (scroll)="alHacerScroll()">
+  @if (hayAnteriores()) {
+    <button type="button" class="anteriores" (click)="cargarAnteriores.emit()">
+      {{ cargandoAnteriores() ? 'Cargando…' : 'Ver mensajes anteriores' }}
+    </button>
+  }
+
+  @for (e of entradas(); track e.clave) {
+    @if (e.tipo === 'dia') {
+      <p class="dia"><span>{{ e.texto }}</span></p>
+    } @else if (e.tipo === 'nuevos') {
+      <p class="nuevos"><span>Mensajes nuevos</span></p>
+    } @else if (e.tipo === 'evento') {
+      <app-tarjeta-evento [mensaje]="e.mensaje" />
+    } @else {
+      <app-burbuja-mensaje [mensaje]="e.mensaje" [mia]="e.mia" [mostrarHora]="e.mostrarHora" />
+    }
+  } @empty {
+    <p class="vacio">Todavía no hay mensajes. ¡Rompe el hielo!</p>
+  }
+</div>
+
+@if (hayNuevosAbajo()) {
+  <button type="button" class="bajar" (click)="bajar(true)">↓ Mensajes nuevos</button>
+}
