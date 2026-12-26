@@ -1,21 +1,27 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Message } from '../../../core/models';
 import { TarjetaEvento } from './tarjeta-evento';
 
+const MENSAJE = {
+  id: 1,
+  sender_id: 3,
+  type: 'text',
+  body: null,
+  payload: null,
+  created_at: '2026-12-25T20:52:00Z',
+} as unknown as Message;
+
 describe('TarjetaEvento', () => {
-  let component: TarjetaEvento;
   let fixture: ComponentFixture<TarjetaEvento>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TarjetaEvento],
-    }).compileComponents();
-
+    await TestBed.configureTestingModule({ imports: [TarjetaEvento] }).compileComponents();
     fixture = TestBed.createComponent(TarjetaEvento);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.componentRef.setInput('mensaje', MENSAJE);
+    fixture.detectChanges();
   });
 
   it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });
