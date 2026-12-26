@@ -1,6 +1,7 @@
 <?php
 
 // namespace Feature\Api\ReferenceData;
+
 namespace Tests\Feature\Api\ReferenceData;
 
 use Database\Seeders\LanguageSeeder;
@@ -11,17 +12,18 @@ class LanguagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** GET /languages returns the 9 languages of the seeder. */
-    public function test_languages_returns_the_nine_seeded_languages(): void
+    /** GET /languages returns the languages of the seeder and of the add_more_languages migration. */
+    public function test_languages_returns_all_the_languages(): void
     {
         $this->seed(LanguageSeeder::class);
-        $expected = ['es', 'eu', 'en', 'fr', 'ca', 'gl', 'de', 'pt', 'it'];
-        // $this->assertEqualsCanonicalizing($expected, Language::pluck('code')->all());
+        $expected = [
+            'es', 'eu', 'en', 'fr', 'ca', 'gl', 'de', 'pt', 'it',
+            'ar', 'zh', 'ko', 'ja', 'nl', 'pl', 'ro', 'ru', 'uk', 'zz',
+        ];
 
         $response = $this->getJson('/api/languages');
 
         $response->assertOk();
-        $response->assertJsonCount(9, 'data');
         $this->assertEqualsCanonicalizing($expected, $response->json('data.*.code'));
     }
 
@@ -36,7 +38,7 @@ class LanguagesTest extends TestCase
         $response->assertJsonFragment(['code' => 'eu', 'name' => 'Euskera']);
     }
 
-    /** Sorted by name, so the list is easy to scan in a dropdown. */
+    /** Sorted by name in Spanish (Árabe next to Alemán), so the list is easy to scan, and «Otro idioma» last. */
     public function test_languages_are_sorted_by_name(): void
     {
         $this->seed(LanguageSeeder::class);
@@ -44,7 +46,10 @@ class LanguagesTest extends TestCase
         $response = $this->getJson('/api/languages');
 
         $this->assertSame(
-            ['Alemán', 'Catalán', 'Español', 'Euskera', 'Francés', 'Gallego', 'Inglés', 'Italiano', 'Portugués'],
+            [
+                'Alemán', 'Árabe', 'Catalán', 'Chino', 'Coreano', 'Español', 'Euskera', 'Francés', 'Gallego', 'Inglés',
+                'Italiano', 'Japonés', 'Neerlandés', 'Polaco', 'Portugués', 'Rumano', 'Ruso', 'Ucraniano', 'Otro idioma',
+            ],
             $response->json('data.*.name'),
         );
     }

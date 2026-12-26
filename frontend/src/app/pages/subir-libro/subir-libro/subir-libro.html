@@ -87,10 +87,14 @@
         <label class="campo">
           Idioma *
           <select formControlName="language">
+            <option value="" disabled>Elige el idioma…</option>
             @for (idioma of idiomas(); track idioma.code) {
               <option [value]="idioma.code">{{ idioma.name }}</option>
             }
           </select>
+          @if (c.language.touched && c.language.invalid) {
+            <small class="error">Elige el idioma.</small>
+          }
         </label>
       </div>
     </div>
