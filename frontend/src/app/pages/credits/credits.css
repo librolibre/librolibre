@@ -1,0 +1,85 @@
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 48px 24px 72px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+}
+
+h1 {
+  font-size: clamp(2.2rem, 6vw, 3rem);
+  line-height: 1.1;
+}
+
+.intro {
+  max-width: 60ch;
+  margin: 12px 0 0;
+  line-height: 1.55;
+}
+
+section {
+  margin-top: 40px;
+}
+
+h2 {
+  font-size: 1.7rem;
+}
+
+ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 14px 0;
+  border-top: 1px solid rgb(34 36 42 / 0.2);
+}
+
+li p {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+a {
+  color: inherit;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--oscuro);
+  outline-offset: 2px;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.author {
+  margin-left: 8px;
+  font-size: 0.9rem;
+}
+
+.license {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 32px 16px 56px;
+  }
+
+  li {
+    flex-direction: column;
+  }
+}

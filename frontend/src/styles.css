@@ -14,7 +14,7 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Temporal (/index-beta): Safari en iPhone pinta la zona del reloj con el fondo de body */
+/* Portada: Safari en iPhone pinta la zona del reloj con el fondo de body */
 body:has(app-index-beta) {
   background: #f7f4ec;
 }

@@ -1,0 +1,35 @@
+<app-header />
+<main class="page">
+  <h1>Créditos y licencias</h1>
+  <p class="intro">
+    LibroLibre es posible gracias al trabajo de otras personas. Estos son los datos, las
+    ilustraciones y las librerías que usamos, con su licencia.
+  </p>
+
+  @for (group of groups; track group.title) {
+    <section>
+      <h2>{{ group.title }}</h2>
+      <ul>
+        @for (credit of group.credits; track credit.name) {
+          <li>
+            <div>
+              <a class="name" [href]="credit.url" target="_blank" rel="noopener noreferrer">{{
+                credit.name
+              }}</a>
+              <span class="author">{{ credit.author }}</span>
+              <p>{{ credit.use }}</p>
+            </div>
+            <a
+              class="license"
+              [href]="credit.licenseUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ credit.license }}</a
+            >
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</main>
+<app-footer />

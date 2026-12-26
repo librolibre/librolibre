@@ -7,6 +7,7 @@ import { CatalogService } from '../../core/catalog.service';
 import { CatalogBook } from '../../core/models';
 import { Libro } from '../../interfaces/libro';
 
+/** The previous front page: no route uses it any more (see index-beta). */
 @Component({
   imports: [HeaderComponent, LibroCard, Footer, RouterLink],
   selector: 'app-home-component',

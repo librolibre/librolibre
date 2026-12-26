@@ -241,6 +241,17 @@ class AcceptOfferTest extends TestCase
         $this->assertSame('offer_rejected', $this->notificationsOf($luis)[0]['type']);
     }
 
+    public function test_someone_who_gets_the_book_is_not_told_their_other_request_was_rejected(): void
+    {
+        $duplicate = $this->makeOffer($this->ane, $this->mine);
+
+        $this->postAction($this->offer, 'accept', $this->ane)->assertOk();
+
+        $this->assertSame('rejected', $duplicate->fresh()->status->code);
+        $this->assertDatabaseHas('messages', ['offer_id' => $duplicate->id, 'type' => 'rejected']);
+        $this->assertCount(0, $this->notificationsOf($this->ane));
+    }
+
     /**
      * RN-07, the Ana/Luis/Marta case: Ane had offered her book to Luis for one of his. Mikel's request for it is
      * accepted, so that trade is cancelled and Luis, who didn't act, is notified. The book stays reserved.
