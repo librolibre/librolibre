@@ -48,7 +48,7 @@ export class Privacy {
     this.saving.set(true);
     this.error.set(null);
     this.auth.acceptPrivacy(this.username.value).subscribe({
-      next: () => this.router.navigateByUrl('/'),
+      next: () => this.router.navigateByUrl(this.auth.takeReturnUrl()),
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
         this.showError(

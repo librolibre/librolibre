@@ -5,6 +5,9 @@ import { environment } from '../../environments/environment';
 import { ApiData, OwnUser, TokenResponse } from './models';
 
 const TOKEN_KEY = 'librolibre.token';
+const RETURN_KEY = 'librolibre.returnUrl';
+/** Going back to these after logging in makes no sense: home instead. */
+const NO_RETURN = ['/', '/login', '/privacidad', '/auth/callback'];
 
 /**
  * Login, logout and the logged-in user.
@@ -58,6 +61,22 @@ export class AuthService {
     return this.http
       .post<void>(`${this.api}/auth/logout`, {})
       .pipe(finalize(() => this.clearSession()));
+  }
+
+  /** Saved in sessionStorage: it survives the trip to Google and is gone when the tab is closed. */
+  rememberPage(url: string): void {
+    if (NO_RETURN.includes(url.split(/[?#]/)[0])) {
+      sessionStorage.removeItem(RETURN_KEY);
+    } else {
+      sessionStorage.setItem(RETURN_KEY, url);
+    }
+  }
+
+  /** The page to go back to after logging in, only once; home if there is none. */
+  takeReturnUrl(): string {
+    const url = sessionStorage.getItem(RETURN_KEY) ?? '/';
+    sessionStorage.removeItem(RETURN_KEY);
+    return url;
   }
 
   clearSession(): void {
