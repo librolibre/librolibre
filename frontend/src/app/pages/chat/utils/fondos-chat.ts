@@ -1,16 +1,16 @@
 import * as heroPatterns from 'hero-patterns';
+import { IdTema } from './temas-chat';
 
 export interface FondoChat {
   id: string;
   nombre: string;
   grupo: 'color' | 'degradado' | 'patron';
   css: string;
+  tema: IdTema;
 }
 
 const BASE = '#e8eae5';
 const CREMA = '#f3efe4';
-const VERDE = '#628b4f';
-const NARANJA = '#c97343';
 
 const LIBRO_SVG =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E" +
@@ -19,11 +19,12 @@ const LIBRO_SVG =
   "%3Cpath d='M38 14h-9a3 3 0 0 0-3 3v15a2 2 0 0 1 2-2h10z'/%3E" +
   "%3C/g%3E%3C/svg%3E\")";
 
-const TINTES = [
-  { dibujo: VERDE, opacidad: 0.12, fondo: CREMA },
-  { dibujo: VERDE, opacidad: 0.1, fondo: BASE },
-  { dibujo: NARANJA, opacidad: 0.09, fondo: CREMA },
-  { dibujo: VERDE, opacidad: 0.12, fondo: '#dde6ec' },
+const TINTES: { dibujo: string; opacidad: number; fondo: string; tema: IdTema }[] = [
+  { dibujo: '#628b4f', opacidad: 0.12, fondo: CREMA, tema: 'verde' },
+  { dibujo: '#c97343', opacidad: 0.1, fondo: '#f7ede4', tema: 'naranja' },
+  { dibujo: '#4f7d9c', opacidad: 0.11, fondo: '#e6eef3', tema: 'azul' },
+  { dibujo: '#b0617f', opacidad: 0.1, fondo: '#f6edf0', tema: 'rosa' },
+  { dibujo: '#a3814f', opacidad: 0.12, fondo: CREMA, tema: 'arena' },
 ];
 
 type DibujarPatron = (color: string, opacidad: number) => string;
@@ -41,25 +42,32 @@ const PATRONES_HERO: FondoChat[] = Object.entries(heroPatterns as Record<string,
       nombre: nombreLegible(clave),
       grupo: 'patron' as const,
       css: `${dibujar(tinte.dibujo, tinte.opacidad)}, ${tinte.fondo}`,
+      tema: tinte.tema,
     };
   });
 
 export const FONDOS_CHAT: FondoChat[] = [
   // Colours
-  { id: 'predeterminado', nombre: 'Predeterminado', grupo: 'color', css: BASE },
-  { id: 'crema', nombre: 'Crema', grupo: 'color', css: CREMA },
-  { id: 'salvia', nombre: 'Salvia', grupo: 'color', css: '#dbe5d4' },
-  { id: 'arena', nombre: 'Arena', grupo: 'color', css: '#efe4d6' },
-  { id: 'niebla', nombre: 'Niebla', grupo: 'color', css: '#dde6ec' },
+  { id: 'predeterminado', nombre: 'Predeterminado', grupo: 'color', css: BASE, tema: 'original' },
+  { id: 'crema', nombre: 'Crema', grupo: 'color', css: CREMA, tema: 'arena' },
+  { id: 'salvia', nombre: 'Salvia', grupo: 'color', css: '#dbe5d4', tema: 'verde' },
+  { id: 'melocoton', nombre: 'Melocotón', grupo: 'color', css: '#f7e6d8', tema: 'naranja' },
+  { id: 'niebla', nombre: 'Niebla', grupo: 'color', css: '#dde6ec', tema: 'azul' },
 
   // Gradients
-  { id: 'bosque', nombre: 'Bosque', grupo: 'degradado', css: 'linear-gradient(160deg, #dfe8d8, #f3efe4)' },
-  { id: 'atardecer', nombre: 'Atardecer', grupo: 'degradado', css: 'linear-gradient(160deg, #f6e3d3, #e9d6e4)' },
-  { id: 'mar', nombre: 'Mar', grupo: 'degradado', css: 'linear-gradient(160deg, #d8e6ee, #e6efe4)' },
-  { id: 'papel', nombre: 'Papel viejo', grupo: 'degradado', css: 'radial-gradient(circle at 30% 20%, #f7f1e3, #e6dcc6)' },
+  { id: 'bosque', nombre: 'Bosque', grupo: 'degradado', css: 'linear-gradient(160deg, #dfe8d8, #f3efe4)', tema: 'verde' },
+  { id: 'atardecer', nombre: 'Atardecer', grupo: 'degradado', css: 'linear-gradient(160deg, #f6e3d3, #e9d6e4)', tema: 'rosa' },
+  { id: 'mar', nombre: 'Mar', grupo: 'degradado', css: 'linear-gradient(160deg, #d8e6ee, #e6efe4)', tema: 'azul' },
+  {
+    id: 'papel',
+    nombre: 'Papel viejo',
+    grupo: 'degradado',
+    css: 'radial-gradient(circle at 30% 20%, #f7f1e3, #e6dcc6)',
+    tema: 'arena',
+  },
 
   // Patterns: ours first, then all of Hero Patterns
-  { id: 'libros', nombre: 'Libros', grupo: 'patron', css: `${LIBRO_SVG} 0 0 / 48px 48px, ${BASE}` },
+  { id: 'libros', nombre: 'Libros', grupo: 'patron', css: `${LIBRO_SVG} 0 0 / 48px 48px, ${BASE}`, tema: 'verde' },
   ...PATRONES_HERO,
 ];
 
