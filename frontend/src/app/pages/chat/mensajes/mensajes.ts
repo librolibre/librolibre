@@ -1,13 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HeaderComponent } from '../../../components/header/header';
 import { Conversacion } from '../conversacion/conversacion';
 import { ListaConversaciones } from '../lista-conversaciones/lista-conversaciones';
 
 @Component({
   selector: 'app-mensajes',
-  imports: [HeaderComponent, Conversacion, ListaConversaciones],
+  imports: [HeaderComponent, Conversacion, ListaConversaciones, RouterLink],
   templateUrl: './mensajes.html',
   styleUrl: './mensajes.css',
 })

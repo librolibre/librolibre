@@ -57,3 +57,24 @@
   font-weight: 600;
   border-bottom-color: var(--gris);
 }
+
+@media (max-width: 600px) {
+  .subnav {
+    padding: 12px 14px;
+  }
+
+  .subnav-contenedor {
+    justify-content: space-between;
+    gap: 8px;
+    overflow-x: auto;
+  }
+
+  .subnav-link {
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  .subnav-avatar {
+    margin-right: 0;
+  }
+}

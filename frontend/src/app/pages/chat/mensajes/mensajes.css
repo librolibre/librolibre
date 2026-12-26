@@ -27,3 +27,56 @@
   margin: auto;
   color: #6b6d70;
 }
+
+.volver {
+  display: none;
+}
+
+/* Two columns don't fit: the list or the conversation, one at a time */
+@media (max-width: 900px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .mensajes {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 8px 12px 12px;
+  }
+
+  .mensajes:not(.con-chat) .principal,
+  .con-chat .lateral {
+    display: none;
+  }
+
+  .lateral {
+    border-radius: 14px;
+  }
+
+  .volver {
+    display: block;
+    padding: 8px 4px 12px;
+    color: #232427;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+/* Short screens (a phone on its side): the site header scrolls away to leave room for the chat */
+@media (max-width: 900px) and (max-height: 600px) {
+  :host {
+    height: auto;
+  }
+
+  .mensajes {
+    flex: none;
+    height: 100dvh;
+  }
+}
