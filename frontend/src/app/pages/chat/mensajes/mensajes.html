@@ -1,10 +1,11 @@
 <app-header />
 
-<main class="mensajes">
+<main class="mensajes" [class.con-chat]="offerId()">
   <app-lista-conversaciones #lista class="lateral" [activaId]="offerId()" />
 
   <section class="principal">
     @if (offerId(); as id) {
+      <a routerLink="/mensajes" class="volver"><span aria-hidden="true">←</span> Todos los mensajes</a>
       <app-conversacion class="conversacion" [offerId]="id" (leida)="lista.marcarLeida($event)" />
     } @else {
       <p class="vacio">Elige una conversación de la lista.</p>

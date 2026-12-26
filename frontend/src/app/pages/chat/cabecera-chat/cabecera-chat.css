@@ -137,3 +137,38 @@
   outline: 2px solid #c57a45;
   outline-offset: 2px;
 }
+
+@media (max-width: 900px) {
+  .cabecera {
+    position: relative;
+  }
+}
+
+@media (max-width: 600px) {
+  .cabecera {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .libros {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .libro {
+    flex: 1;
+  }
+
+  .libro > div {
+    min-width: 0;
+  }
+
+  .acciones {
+    gap: 6px;
+  }
+
+  .estado,
+  .boton {
+    padding-inline: 9px;
+  }
+}

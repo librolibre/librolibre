@@ -32,3 +32,25 @@
   background: #f8e1d9;
   color: #8a2b2b;
 }
+
+/* On short screens the emoji panel is taller than the thread: it must not be cut off */
+@media (max-width: 900px) {
+  .panel {
+    overflow: visible;
+  }
+
+  .hilo {
+    overflow: hidden;
+    border-radius: 13px 13px 0 0;
+  }
+}
+
+@media (max-width: 600px) {
+  :host {
+    gap: 10px;
+  }
+
+  .caja {
+    padding: 10px 12px;
+  }
+}

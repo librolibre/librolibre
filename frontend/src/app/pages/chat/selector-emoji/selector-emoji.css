@@ -38,3 +38,10 @@
   --button-active-background: rgb(0 0 0 / 0.08);
   --button-hover-background: rgb(0 0 0 / 0.05);
 }
+
+@media (max-width: 900px) {
+  .panel {
+    width: min(340px, calc(100vw - 58px));
+    height: min(380px, 45dvh);
+  }
+}

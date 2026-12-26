@@ -73,3 +73,10 @@ textarea:focus {
   font-size: 0.82rem;
   text-align: center;
 }
+
+/* With less than 16px, iPhone zooms in when typing */
+@media (max-width: 900px) {
+  textarea {
+    font-size: 1rem;
+  }
+}

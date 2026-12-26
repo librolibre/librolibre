@@ -115,3 +115,21 @@
   margin: 10px 0 0;
   font-size: 0.75rem;
 }
+
+/* Placed from the chat header, so that it doesn't leave the screen */
+@media (max-width: 900px) {
+  :host {
+    position: static;
+  }
+
+  .panel {
+    right: 12px;
+    max-height: 40dvh;
+  }
+}
+
+@media (max-width: 600px) {
+  .abrir {
+    padding-inline: 9px;
+  }
+}
