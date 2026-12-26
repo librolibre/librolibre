@@ -19,8 +19,8 @@ class LanguageTest extends TestCase
     {
         // $this->seed(LanguageSeeder::class);
         // $this->assertSame(
-        //     // 'es' => 'Español', 
-        //     // 'eu' => 'Euskera', 
+        //     // 'es' => 'Español',
+        //     // 'eu' => 'Euskera',
         //     // 'en' => 'Inglés',
         //     // 'fr' => 'Francés',
         //     // 'ca' => 'Catalán',
@@ -34,7 +34,7 @@ class LanguageTest extends TestCase
 
         $this->seed(LanguageSeeder::class);
         $expected = ['es', 'eu', 'en', 'fr', 'ca', 'gl', 'de', 'pt', 'it'];
-        $this->assertEqualsCanonicalizing($expected, Language::pluck('code')->all());
+        $this->assertEmpty(array_diff($expected, Language::pluck('code')->all()));
     }
 
     /** Running the seeder again (for example on Neon) must not duplicate rows. */

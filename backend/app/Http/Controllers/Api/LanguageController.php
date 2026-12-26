@@ -15,12 +15,15 @@ class LanguageController extends Controller
      * Mostrar lista de los idiomas
      *
      * Para el idioma del libro y los idiomas de lectura del perfil, no para la localización de la app.
-     * Ordenados por nombre.
+     * Ordenados por nombre, con «Otro idioma» (`zz`) al final.
      *
      * @unauthenticated
      */
     public function index(): AnonymousResourceCollection
     {
-        return LanguageResource::collection(Language::orderBy('name')->get());
+        // Without the Spanish collation, production sorts «Árabe» after the Z
+        return LanguageResource::collection(
+            Language::orderByRaw("code = 'zz'")->orderByRaw('name collate "es-x-icu"')->get(),
+        );
     }
 }
