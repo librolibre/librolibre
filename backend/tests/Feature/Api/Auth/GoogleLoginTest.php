@@ -31,7 +31,7 @@ class GoogleLoginTest extends TestCase
             'id' => '123456789',
             'email' => 'ane@example.com',
             'name' => 'Ane Igartiburu',
-            'avatar' => 'https://photo_path'
+            'avatar' => 'https://photo_path',
         ])->setRaw(['given_name' => 'Ane']));
 
         $response = $this->get('/api/auth/google/callback');
@@ -40,10 +40,11 @@ class GoogleLoginTest extends TestCase
         $this->assertDatabaseHas('users', [
             'google_id' => '123456789',
             'email' => 'ane@example.com',
-            'username' => 'Ane',
             'status' => 'active',
-            'privacy_accepted_at' => null
+            'privacy_accepted_at' => null,
         ]);
+        // The Google name is never used: usernames are public
+        $this->assertMatchesRegularExpression('/^usuario-[a-z0-9]{12}$/', User::sole()->username);
     }
 
     public function test_callback_finds_existing_user_by_google_id(): void
@@ -55,7 +56,7 @@ class GoogleLoginTest extends TestCase
             'id' => '123456789',
             'email' => 'ane@example.com',
             'name' => 'Ane Igartiburu',
-            'avatar' => 'https://photo_path'
+            'avatar' => 'https://photo_path',
         ])->setRaw(['given_name' => 'Ane']));
 
         $response = $this->get('/api/auth/google/callback');
@@ -76,7 +77,7 @@ class GoogleLoginTest extends TestCase
             'id' => '123456789',
             'email' => 'ane@example.com',
             'name' => 'Ane Igartiburu',
-            'avatar' => 'https://photo_path'
+            'avatar' => 'https://photo_path',
         ])->setRaw(['given_name' => 'Ane']));
 
         $response = $this->get('/api/auth/google/callback?error=access_denied');
@@ -94,7 +95,7 @@ class GoogleLoginTest extends TestCase
             'id' => '123456789',
             'email' => 'ane@example.com',
             'name' => 'Ane Igartiburu',
-            'avatar' => 'https://photo_path'
+            'avatar' => 'https://photo_path',
         ])->setRaw(['given_name' => 'Ane']));
 
         $response = $this->get('/api/auth/google/callback');
@@ -121,7 +122,7 @@ class GoogleLoginTest extends TestCase
         $response->assertJsonPath('user.id', $user->id);
         $this->assertDatabaseHas('personal_access_tokens', [
             'tokenable_id' => $user->id,
-            'tokenable_type' => User::class
+            'tokenable_type' => User::class,
         ]);
     }
 

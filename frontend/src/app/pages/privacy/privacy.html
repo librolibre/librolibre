@@ -39,11 +39,38 @@
       <h3>5. Tus derechos</h3>
       <p>
         Puedes ejercer tus derechos de acceso, rectificación, supresión y oposición escribiendo a
-        <strong>privacidad@librolibre.es</strong> o desde los ajustes de tu perfil.
+        <strong>help@librolibre.net</strong> o desde los ajustes de tu perfil.
       </p>
     </div>
-    <div class="privacidad-acciones">
-      <button type="button" class="btn-aceptar" (click)="accept()">Aceptar</button>
-    </div>
+    <form (submit)="accept(); $event.preventDefault()">
+      @if (!alreadyAccepted) {
+        <div class="usuario">
+          <label for="username">Elige tu nombre de usuario</label>
+          <input
+            #usernameInput
+            id="username"
+            type="text"
+            [formControl]="username"
+            maxlength="20"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="username-hint username-error"
+            [attr.aria-invalid]="error() ? true : null"
+          />
+          <p id="username-hint" class="usuario-ayuda">
+            <strong>Es público y permanente.</strong> No hace falta que uses tu nombre real. Si más
+            adelante quieres cambiarlo, tendrás que escribir a
+            <a href="mailto:help@librolibre.net">help&#64;librolibre.net</a>.
+          </p>
+          <p id="username-error" class="usuario-error" role="alert">{{ error() }}</p>
+        </div>
+      }
+      <div class="privacidad-acciones">
+        <button type="submit" class="btn-aceptar" [disabled]="saving()">
+          {{ alreadyAccepted ? 'Volver' : 'Aceptar y continuar' }}
+        </button>
+      </div>
+    </form>
   </section>
 </main>

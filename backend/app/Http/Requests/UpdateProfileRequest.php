@@ -24,7 +24,6 @@ class UpdateProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => ['sometimes', 'string', 'min:2', 'max:60'],
             'description' => ['nullable', 'string', 'max:300'],
             /** Sustituye la lista anterior de idiomas de lectura. */
             'languages' => ['sometimes', 'array'],

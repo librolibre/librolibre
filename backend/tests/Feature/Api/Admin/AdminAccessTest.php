@@ -51,7 +51,7 @@ class AdminAccessTest extends TestCase
         $adminProfile = Profile::firstOrCreate(['code' => 'admin'], ['name' => 'Administrador']);
 
         $response = $this->withToken($user->createToken('test')->plainTextToken)->patchJson('/api/me', [
-            'username' => 'Ane',
+            'description' => 'Lectora',
             'role' => 'admin',
             'profile_id' => $adminProfile->id,
         ]);
@@ -60,7 +60,7 @@ class AdminAccessTest extends TestCase
         $response->assertJsonPath('data.role', 'user');
         $user->refresh();
 
-        $this->assertSame('Ane', $user->username);
+        $this->assertSame('Lectora', $user->description);
         $this->assertSame('user', $user->profile->code);
     }
 }

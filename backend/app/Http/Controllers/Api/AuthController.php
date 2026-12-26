@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Socialite;
+use Laravel\Socialite\Two\GoogleProvider;
 
 /**
  * Access with Google (Socialite) and Sanctum tokens.
@@ -30,7 +31,7 @@ class AuthController extends Controller
      */
     public function redirect(): RedirectResponse
     {
-        /** @var \Laravel\Socialite\Two\GoogleProvider $google */
+        /** @var GoogleProvider $google */
         $google = Socialite::driver('google');
 
         return $google->stateless()->redirect();
@@ -57,7 +58,7 @@ class AuthController extends Controller
             return redirect()->away(config('app.frontend_url').'/?error=cancelled');
         }
 
-        /** @var \Laravel\Socialite\Two\GoogleProvider $google */
+        /** @var GoogleProvider $google */
         $google = Socialite::driver('google');
         /** @var \Laravel\Socialite\Two\User $googleUser */
         $googleUser = $google->stateless()->user();
@@ -66,7 +67,8 @@ class AuthController extends Controller
             ['google_id' => $googleUser->getId()],
             [
                 'email' => $googleUser->getEmail(),
-                'username' => $googleUser->getRaw()['given_name'] ?? $googleUser->getName(),
+                // Not the Google name, which would be public: they choose theirs in MeController::acceptPrivacyConsent
+                'username' => 'usuario-'.Str::lower(Str::random(12)),
             ]
         );
 
@@ -96,10 +98,10 @@ class AuthController extends Controller
     public function token(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'code' => ['required', 'string']
+            'code' => ['required', 'string'],
         ]);
 
-        $userId = Cache::pull('login-code:' . $validated['code']);
+        $userId = Cache::pull('login-code:'.$validated['code']);
 
         if ($userId === null) {
             throw ValidationException::withMessages(['code' => 'El código no es válido o ha caducado.']);
@@ -124,6 +126,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
+
         return response()->noContent();
     }
 }

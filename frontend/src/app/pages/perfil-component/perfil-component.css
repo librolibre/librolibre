@@ -101,6 +101,21 @@
   align-items: center;
 }
 
+.campo-usuario {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.campo-usuario small {
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.campo-usuario a {
+  color: inherit;
+}
+
 /* --- INPUTS --- */
 .campo-control input {
   width: 100%;

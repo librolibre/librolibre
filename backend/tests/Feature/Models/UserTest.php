@@ -53,13 +53,14 @@ class UserTest extends TestCase
         User::factory()->create(['email' => 'ane@example.com']);
     }
 
-    /** username is a display name, not an identifier: two neighbours can both be "Ane". */
-    public function test_username_is_not_unique(): void
+    /** The username identifies each user, and "Ane" and "ane" would be confused. */
+    public function test_username_is_unique_ignoring_case(): void
     {
-        User::factory()->create(['username' => 'ane']);
-        User::factory()->create(['username' => 'ane']);
+        User::factory()->create(['username' => 'Ane']);
 
-        $this->assertSame(2, User::where('username', 'ane')->count());
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        User::factory()->create(['username' => 'ane']);
     }
 
     /** Every user must have a profile (user or admin). */

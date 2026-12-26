@@ -42,12 +42,15 @@ export class AuthService {
     );
   }
 
-  // Marca la política como aceptada en el usuario cargado - Laurence
-  acceptPrivacy(): Observable<void> {
-    // return this.http.post<void>(`${this.api}/me/privacy-consent`, {});
+  /** First login: accepts the policy and saves the username, which can't be changed later. */
+  acceptPrivacy(username: string): Observable<void> {
     return this.http
-      .post<void>(`${this.api}/me/privacy-consent`, {})
-      .pipe(tap(() => this.user.update((user) => (user ? { ...user, privacy_accepted: true } : user))));
+      .post<void>(`${this.api}/me/privacy-consent`, { username })
+      .pipe(
+        tap(() =>
+          this.user.update((user) => (user ? { ...user, username, privacy_accepted: true } : user)),
+        ),
+      );
   }
 
   /** Revokes the token in Laravel; the local session is cleared even if that call fails. */

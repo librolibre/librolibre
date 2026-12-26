@@ -47,7 +47,7 @@ export class PerfilComponent implements OnInit {
   );
 
   protected readonly form = this.fb.nonNullable.group({
-    username: [''],
+    username: [{ value: '', disabled: true }],
     description: [''],
     email: [{ value: '', disabled: true }],
     postal_code: [''],
@@ -62,6 +62,7 @@ export class PerfilComponent implements OnInit {
       if (this.esPropio()) {
         this.form.enable();
         this.form.controls.email.disable(); // el email sigue bloqueado
+        this.form.controls.username.disable(); // permanente: se elige en /privacidad
 
         const actual = this.auth.user();
         if (actual) this.rellenarFormulario(actual);
@@ -153,7 +154,7 @@ export class PerfilComponent implements OnInit {
     // Si borró el código postal, limpiamos también location
     if (!cp) {
       this.ubicacion.set(null);
-      this.enviarActualizacion(raw.username, raw.description || null, null, null);
+      this.enviarActualizacion(raw.description || null, null, null);
       return;
     }
 
@@ -166,7 +167,7 @@ export class PerfilComponent implements OnInit {
         }
 
         this.ubicacion.set(location);
-        this.enviarActualizacion(raw.username, raw.description || null, cp, location);
+        this.enviarActualizacion(raw.description || null, cp, location);
       },
       error: () => {
         this.guardando.set(false);
@@ -176,12 +177,11 @@ export class PerfilComponent implements OnInit {
   }
 
   private enviarActualizacion(
-    username: string,
     description: string | null,
     postal_code: string | null,
     location: { latitude: number; longitude: number } | null,
   ): void {
-    this.perfilService.updateMe({ username, description, postal_code, location }).subscribe({
+    this.perfilService.updateMe({ description, postal_code, location }).subscribe({
       next: () => {
         this.guardando.set(false);
         this.mostrarMensaje('Perfil actualizado correctamente');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PrivacyConsentRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\OwnUserResource;
 use App\Models\Language;
@@ -10,6 +11,7 @@ use App\Services\AccountService;
 use App\Services\GeocodingService;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 // Aliased: "Response" is already Scramble's attribute above
 use Illuminate\Http\Response as HttpResponse;
@@ -37,7 +39,7 @@ class MeController extends Controller
     /**
      * Editar mi perfil
      *
-     * RF-04. Solo se cambian los campos enviados. Las coordenadas se redondean antes de guardarse.
+     * RF-04. Solo se cambian los campos enviados; el nombre de usuario no se puede cambiar. Las coordenadas se redondean antes de guardarse.
      * Con `postal_code` y sin `location`, las coordenadas se calculan con Google Maps; si no encuentra
      * el código postal, devuelve `422` y no se guarda nada.
      */
@@ -62,7 +64,7 @@ class MeController extends Controller
         }
 
         // 2. Simple fields, only the keys that were sent (status, strikes and role are never here)
-        $user->fill(Arr::only($data, ['username', 'description', 'postal_code']));
+        $user->fill(Arr::only($data, ['description', 'postal_code']));
 
         // 3. Save
         $user->save();
@@ -91,19 +93,26 @@ class MeController extends Controller
     }
 
     /**
-     * Aceptar la política de privacidad
+     * Aceptar la política de privacidad y elegir el nombre de usuario
      *
-     * Primer acceso (Si es la primera vez que accede con Google). Guarda la fecha y hora de la aceptación;
-     * si ya la había aceptado, se mantiene la primera fecha.
+     * Primer acceso (Si es la primera vez que accede con Google). Guarda la fecha y hora de la aceptación
+     * y el nombre de usuario, que es público y permanente. Si ya la había aceptado, no cambia nada.
      */
-    public function acceptPrivacyConsent(Request $request): HttpResponse
+    public function acceptPrivacyConsent(PrivacyConsentRequest $request): HttpResponse
     {
         $user = $request->user();
 
         // The first date is kept: it proves when consent was given
         if ($user->privacy_accepted_at === null) {
+            $user->username = $request->validated('username');
             $user->privacy_accepted_at = now();
-            $user->save();
+
+            try {
+                $user->save();
+            } catch (UniqueConstraintViolationException) {
+                // Someone else chose it between the validation and now
+                throw ValidationException::withMessages(['username' => PrivacyConsentRequest::USERNAME_TAKEN]);
+            }
         }
 
         return response()->noContent();
