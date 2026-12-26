@@ -1,7 +1,6 @@
 /* Same palette as the rest of the app, adjusted so that text can be read (contrast of 4.5 or more).
    Changed here, it also reaches the header, and no other page. */
 :host {
-  --gris: #f7f4ec;
   --verde: #4f7550;
   --naranja: #b05424;
   --suave: #5b5e66;
