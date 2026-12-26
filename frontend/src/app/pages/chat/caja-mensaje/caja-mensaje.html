@@ -4,6 +4,7 @@
   </p>
 } @else {
   <form class="caja" (submit)="$event.preventDefault(); mandar()">
+    <app-selector-emoji (elegir)="insertarEmoji($event)" />
     <textarea
       #campo
       rows="1"

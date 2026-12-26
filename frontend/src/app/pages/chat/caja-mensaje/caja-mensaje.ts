@@ -1,7 +1,11 @@
 import { Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
+import { SelectorEmoji } from '../selector-emoji/selector-emoji';
+
+const MAXIMO = 1000;
 
 @Component({
   selector: 'app-caja-mensaje',
+  imports: [SelectorEmoji],
   templateUrl: './caja-mensaje.html',
   styleUrl: './caja-mensaje.css',
 })
@@ -30,6 +34,27 @@ export class CajaMensaje {
       evento.preventDefault();
       this.mandar();
     }
+  }
+
+  protected insertarEmoji(emoji: string): void {
+    const area = this.campo()?.nativeElement;
+    if (!area) {
+      return;
+    }
+    const inicio = area.selectionStart ?? area.value.length;
+    const fin = area.selectionEnd ?? area.value.length;
+    const nuevo = area.value.slice(0, inicio) + emoji + area.value.slice(fin);
+    if (nuevo.length > MAXIMO) {
+      return;
+    }
+
+    area.value = nuevo;
+    this.texto.set(nuevo);
+    this.ajustarAltura(area);
+
+    const cursor = inicio + emoji.length;
+    area.focus();
+    area.setSelectionRange(cursor, cursor);
   }
 
   protected mandar(): void {

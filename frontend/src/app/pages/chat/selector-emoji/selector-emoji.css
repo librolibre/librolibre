@@ -1,0 +1,40 @@
+:host {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.abrir {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--chat-acento, #c57a45);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.abrir:focus-visible {
+  outline: 3px solid var(--chat-acento, #c57a45);
+  outline-offset: 2px;
+}
+
+.panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 50;
+  width: 340px;
+  height: 380px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.3);
+  --background: #f4f4f0;
+  --border-color: rgb(0 0 0 / 0.08);
+  --indicator-color: var(--chat-acento, #c57a45);
+  --outline-color: var(--chat-acento, #c57a45);
+  --input-border-color: var(--chat-acento, #c57a45);
+  --button-active-background: rgb(0 0 0 / 0.08);
+  --button-hover-background: rgb(0 0 0 / 0.05);
+}
