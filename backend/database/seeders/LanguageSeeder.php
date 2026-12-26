@@ -3,13 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\Language;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class LanguageSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * The first languages; the others are in the add_more_languages migration.
      */
     public function run(): void
     {

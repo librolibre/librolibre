@@ -22,4 +22,15 @@ describe('SubirLibro', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('starts without a language and asks for one when publishing', async () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const select = element.querySelector<HTMLSelectElement>('select[formControlName="language"]')!;
+    expect(select.value).toBe('');
+
+    element.querySelector('.subir form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    expect(select.closest('label')!.textContent).toContain('Elige el idioma.');
+  });
 });

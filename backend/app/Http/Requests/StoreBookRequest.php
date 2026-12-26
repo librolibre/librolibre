@@ -61,7 +61,7 @@ class StoreBookRequest extends FormRequest
             /** Códigos de las categorías (los de `GET /categories`). */
             'categories' => ['required', 'array', 'min:1'],
             'categories.*' => ['string', 'distinct', Rule::exists('categories', 'code')],
-            /** Código ISO 639-1 (los de `GET /languages`). */
+            /** Código ISO 639-1 (los de `GET /languages`), o `zz` para otro idioma. */
             'language' => ['required', 'string', Rule::exists('languages', 'code')],
             'binding_type' => ['required', 'string', Rule::exists('binding_types', 'code')],
             'condition' => ['required', 'string', Rule::exists('book_conditions', 'code')],

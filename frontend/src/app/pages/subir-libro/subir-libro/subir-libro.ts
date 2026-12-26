@@ -57,7 +57,7 @@ export class SubirLibro {
     edition_name: ['', Validators.maxLength(255)],
     page_count: [null as number | null, Validators.min(1)],
     categories: [[] as string[], Validators.required],
-    language: ['es', Validators.required],
+    language: ['', Validators.required],
     binding_type: ['', Validators.required],
     condition: ['', Validators.required],
     is_donation: [false],
