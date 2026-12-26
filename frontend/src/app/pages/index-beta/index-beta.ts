@@ -18,7 +18,7 @@ const FEATURED = 8;
 const HERO_COVERS = 3;
 
 /**
- * Temporary page (/index-beta): proposal for the new front page. The current one (home-component) is untouched.
+ * The front page (/). It replaced home-component, which is kept without a route.
  * It has its own colours (index-beta.css, :host) and its own cards, so the other pages don't change.
  */
 @Component({

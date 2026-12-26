@@ -8,7 +8,7 @@ import { AdminDenuncias } from './pages/admin/denuncias/admin-denuncias/admin-de
 import { AuthCallback } from './pages/auth-callback/auth-callback';
 import { CatalogoComponent } from './pages/catalogo/catalogo';
 import { Mensajes } from './pages/chat/mensajes/mensajes';
-import { HomeComponent } from './pages/home-component/home-component';
+import { IndexBeta } from './pages/index-beta/index-beta';
 import { LibroDetalleComponent } from './pages/libro-detalle-component/libro-detalle-component';
 import { LoginComponent } from './pages/login-component/login-component';
 import { MisLibros } from './pages/mis-libros/mis-libros/mis-libros';
@@ -19,12 +19,7 @@ import { SubirLibro } from './pages/subir-libro/subir-libro/subir-libro';
 import { ValoracionesComponent } from './pages/valoraciones-component/valoraciones-component';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
-  // Temporal: propuesta para la nueva portada
-  {
-    path: 'index-beta',
-    loadComponent: () => import('./pages/index-beta/index-beta').then((m) => m.IndexBeta),
-  },
+  { path: '', component: IndexBeta },
   { path: 'login', component: LoginComponent },
   { path: 'privacidad', component: Privacy, canActivate: [authGuard] },
   {
