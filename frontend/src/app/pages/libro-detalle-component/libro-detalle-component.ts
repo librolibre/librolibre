@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -5,6 +6,7 @@ import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
+import { largeCover, originalCover } from '../../core/cover';
 import { BookDetail } from '../../core/models';
 
 import { AvisoService } from '../../core/aviso.service';
@@ -17,7 +19,7 @@ import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 @Component({
   selector: 'app-libro-detalle',
   standalone: true,
-  imports: [HeaderComponent, Footer, RouterLink, FormsModule, ModalDenuncia],
+  imports: [HeaderComponent, Footer, RouterLink, FormsModule, ModalDenuncia, NgTemplateOutlet],
   templateUrl: './libro-detalle-component.html',
   styleUrl: './libro-detalle-component.css',
 })
@@ -57,7 +59,7 @@ export class LibroDetalleComponent implements OnInit {
 
     const portada = b.cover_url || b.cover_image_url;
     if (portada) {
-      urls.push(portada);
+      urls.push(largeCover(portada));
     }
 
     for (const foto of b.photos ?? []) {
@@ -75,6 +77,23 @@ export class LibroDetalleComponent implements OnInit {
     return lista[this.indiceImagen()] ?? lista[0];
   });
 
+  protected readonly imagenOriginal = computed(() => originalCover(this.imagenActual() ?? ''));
+
+  /** Ancho entre alto de la foto que se ve; 2/3 es lo normal en una portada. */
+  protected readonly proporcion = signal(2 / 3);
+
+  protected medirImagen(evento: Event): void {
+    const { naturalWidth, naturalHeight } = evento.target as HTMLImageElement;
+    if (naturalHeight) this.proporcion.set(naturalWidth / naturalHeight);
+  }
+
+  /** Si no hay original, la ampliación se queda con la imagen de la ficha. */
+  protected sinOriginal(evento: Event): void {
+    const imagen = evento.target as HTMLImageElement;
+    const actual = this.imagenActual();
+    if (actual && imagen.src !== actual) imagen.src = actual;
+  }
+
   protected readonly tieneDisponibles = computed(() =>
     this.misLibros().some((l) => l.status === 'available'),
   );
@@ -83,6 +102,30 @@ export class LibroDetalleComponent implements OnInit {
     return libro.status !== 'available';
   }
 
+  protected readonly etiquetas = computed(() => {
+    const b = this.libro();
+    if (!b) return [];
+    return [b.condition, ...(b.categories ?? []), b.language, b.binding_type].flatMap((dato) =>
+      dato ? [dato.name] : [],
+    );
+  });
+
+  /** Solo los datos que ha rellenado el propietario. */
+  protected readonly caracteristicas = computed(() => {
+    const b = this.libro();
+    if (!b) return [];
+    return [
+      { nombre: 'ISBN', valor: b.isbn },
+      { nombre: 'Fecha de publicación', valor: b.publication_year },
+      { nombre: 'Editorial', valor: b.publisher },
+      { nombre: 'Lugar de publicación', valor: b.publication_place },
+      { nombre: 'Edición', valor: b.edition_name },
+      { nombre: 'Número de páginas', valor: b.page_count },
+      { nombre: 'Idioma', valor: b.language?.name },
+      { nombre: 'Encuadernación', valor: b.binding_type?.name },
+    ].filter((dato) => dato.valor);
+  });
+
   protected readonly defectosTexto = computed(() => {
     const lista = this.libro()?.defects ?? [];
     return lista.length ? lista.map((d) => d.name).join(', ') : 'Sin defectos';
@@ -90,7 +133,11 @@ export class LibroDetalleComponent implements OnInit {
 
   protected readonly ubicacionTexto = computed(() => {
     const km = this.libro()?.distance_km;
-    if (km === null || km === undefined) return 'Ubicación no disponible';
+    if (km === null || km === undefined) {
+      return this.auth.isLoggedIn()
+        ? 'Ubicación no disponible'
+        : 'Inicia sesión para ver la distancia';
+    }
     return km < 1 ? 'A menos de 1 km' : `A ${km.toFixed(1).replace('.', ',')} km`;
   });
 
@@ -114,6 +161,7 @@ export class LibroDetalleComponent implements OnInit {
       this.cargando.set(true);
       this.noEncontrado.set(false);
       this.indiceImagen.set(0);
+      this.proporcion.set(2 / 3);
       this.avatarRoto.set(false);
       this.ofertaActivaId.set(null);
 
@@ -124,7 +172,7 @@ export class LibroDetalleComponent implements OnInit {
 
           // Comprobar si el usuario ya tiene una oferta activa para este libro
           if (this.auth.user() && !data.is_mine) {
-                this.comprobarOfertaActiva(data.id);
+            this.comprobarOfertaActiva(data.id);
           }
         },
         error: () => {
@@ -145,6 +193,26 @@ export class LibroDetalleComponent implements OnInit {
     const total = this.imagenes().length;
     if (total <= 1) return;
     this.indiceImagen.update((i) => (i + 1) % total);
+  }
+
+  /** Deslizar para ver más fotos si las hay (subidas por usuario) */
+  private inicioGesto: Touch | null = null;
+
+  protected empezarGesto(evento: TouchEvent): void {
+    const ampliando = evento.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01;
+    this.inicioGesto = ampliando ? null : evento.touches[0];
+  }
+
+  protected terminarGesto(evento: TouchEvent): void {
+    if (!this.inicioGesto) return;
+    const fin = evento.changedTouches[0];
+    const x = fin.clientX - this.inicioGesto.clientX;
+    const y = fin.clientY - this.inicioGesto.clientY;
+    this.inicioGesto = null;
+
+    if (Math.abs(x) < 50 || Math.abs(x) < Math.abs(y)) return;
+    if (x < 0) this.siguienteImagen();
+    else this.anteriorImagen();
   }
 
   protected seleccionarImagen(index: number): void {

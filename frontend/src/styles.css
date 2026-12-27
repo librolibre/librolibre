@@ -3,6 +3,7 @@
   --gris: #d9d9d9;
   --oscuro: #22242a;
   --naranja: #c9784a;
+  --claro: #f4f4f0;
   --font-serif: 'Instrument Serif', serif;
   --font-sans: 'Inter', sans-serif;
 }
@@ -29,4 +30,9 @@ app-root > *:not(router-outlet) > main {
   flex: 1;
   width: 100%;
   box-sizing: border-box;
+}
+
+/* Con una ventana abierta, la página de detrás no se desplaza */
+html:has(dialog[open]) {
+  overflow: hidden;
 }

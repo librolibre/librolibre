@@ -73,21 +73,33 @@
 /* --- Bloque superior --- */
 .bloque-superior {
   display: grid;
-  grid-template-columns: 1.65fr 1fr;
-  gap: 1.25rem;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 2.25rem;
   align-items: start;
 }
 
-.galeria-card {
-  position: relative;
-  background: #ececec;
-  border: 1px solid #7f7f7f;
-  border-radius: 18px;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
+.galeria {
+  --alto: 480px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Mide justo lo que la foto, para que las flechas vayan centradas en ella */
+.galeria-foto {
+  position: relative;
+  width: min(100%, calc(var(--alto) * var(--proporcion)));
+  aspect-ratio: var(--proporcion);
+}
+
+.btn-ampliar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
 }
 
 .imagen-principal {
@@ -95,11 +107,66 @@
   height: 100%;
   object-fit: contain;
   display: block;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
 }
 
-.sin-imagen {
-  color: #6b6b6b;
-  font-size: 0.95rem;
+.ampliada {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: none;
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.ampliada[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ampliada img {
+  width: min(94vw, calc(min(86dvh, 800px) * var(--proporcion)));
+  aspect-ratio: var(--proporcion);
+  object-fit: contain;
+  background-size: 100% 100%;
+}
+
+.btn-cerrar-ampliada {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  background: rgba(38, 38, 38, 0.72);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.portada-dibujada {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: center;
+  overflow: hidden;
+  background: var(--verde, #588157);
+  color: #fff;
+  border-left: 10px solid rgba(0, 0, 0, 0.18);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.portada-titulo {
+  font-family: var(--font-serif);
+  font-size: 2.2rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .galeria-flecha {
@@ -109,7 +176,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.45);
   background: rgba(38, 38, 38, 0.72);
   color: #fff;
   font-size: 1.5rem;
@@ -134,20 +201,13 @@
 }
 
 .galeria-miniaturas {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   gap: 8px;
-  background: rgba(38, 38, 38, 0.65);
-  padding: 6px 10px;
-  border-radius: 12px;
 }
 
 .miniatura-btn {
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 6px;
@@ -167,43 +227,72 @@
   display: block;
 }
 
-/* --- Columna derecha (3 tarjetas oscuras) --- */
+/* --- Columna derecha --- */
 .columna-lateral {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 0.9rem;
+}
+
+.card-principal,
+.denunciar-externa,
+.ficha-detalles {
+  grid-column: 1 / -1;
+}
+
+.card-oscura,
+.card-clara {
+  border-radius: 18px;
+  box-sizing: border-box;
 }
 
 .card-oscura {
   background: var(--oscuro, #262626);
-  color: #f4f4f0;
-  border-radius: 18px;
-  padding: 1.35rem 1.5rem;
-  box-sizing: border-box;
+  color: var(--claro);
+}
+
+.card-clara {
+  background: var(--claro);
+  color: var(--oscuro, #262626);
+}
+
+.card-principal {
+  padding: 1.9rem 2rem;
 }
 
 .card-principal h1 {
   margin: 0 0 0.35rem;
-  font-size: 1.65rem;
+  font-size: 2.1rem;
   font-weight: 500;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-.estado-subtitulo {
-  margin: 0 0 1.35rem;
-  font-size: 1.05rem;
+.autor {
+  margin: 0 0 1.1rem;
+  font-size: 1.1rem;
   color: #d9d9d9;
 }
 
-.badge-donacion {
-  display: inline-block;
-  margin-bottom: 1rem;
-  font-size: 0.78rem;
-  padding: 0.25rem 0.65rem;
+.etiquetas {
+  list-style: none;
+  margin: 0 0 1.6rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.etiquetas li {
+  font-size: 0.82rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid #5a5d63;
   border-radius: 999px;
-  background: rgba(91, 127, 85, 0.35);
-  border: 1px solid #7ca375;
-  color: #e4f0e1;
+}
+
+.etiquetas .etiqueta-donacion {
+  background: rgba(91, 127, 85, 0.45);
+  border-color: #7ca375;
 }
 
 .btn-ofertar {
@@ -228,7 +317,8 @@
 }
 
 .btn-ofertar:disabled {
-  opacity: 0.55;
+  background: #3a3d42;
+  color: var(--claro);
   cursor: not-allowed;
 }
 
@@ -260,7 +350,7 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #ececec;
+  background: var(--gris, #d9d9d9);
   color: var(--oscuro, #262626);
   font-weight: 700;
   font-size: 1.05rem;
@@ -298,7 +388,7 @@
   align-items: center;
   gap: 0.3rem;
   font-size: 0.85rem;
-  color: #d6d9de;
+  color: #4f4f4f;
 }
 
 .icono-estrella {
@@ -319,7 +409,7 @@
 .btn-contorno-naranja {
   background: transparent;
   border: 1.5px solid var(--naranja, #c97343);
-  color: #f4f4f0;
+  color: inherit;
   border-radius: 999px;
   padding: 0.42rem 1.25rem;
   font-family: var(--font-sans);
@@ -338,6 +428,8 @@
 }
 
 .card-ubicacion {
+  display: flex;
+  align-items: center;
   padding: 0.95rem 1.25rem;
 }
 
@@ -372,7 +464,7 @@
 
 .ubicacion-etiqueta {
   font-size: 0.72rem;
-  color: #a8adb5;
+  color: #4f4f4f;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-weight: 600;
@@ -381,7 +473,6 @@
 .ubicacion-valor {
   font-size: 0.95rem;
   font-weight: 600;
-  color: #ffffff;
 }
 
 .denunciar-externa {
@@ -406,12 +497,10 @@
   color: var(--naranja, #c97343);
 }
 
-/* --- Bloque inferior (ficha verde) --- */
+/* --- Ficha del libro --- */
 .ficha-detalles {
-  border: 1.5px solid var(--verde, #5b7f55);
-  border-radius: 18px;
-  padding: 2rem 2.25rem;
-  background: transparent;
+  margin-top: 0.4rem;
+  padding: 1.6rem 1.9rem;
 }
 
 .detalle-bloque h2 {
@@ -430,25 +519,29 @@
 
 .ficha-detalles hr {
   border: none;
-  border-top: 1px solid var(--verde, #5b7f55);
+  border-top: 1px solid var(--gris, #d9d9d9);
   margin: 1.4rem 0;
-  max-width: 56%;
 }
 
 .lista-datos {
-  list-style: none;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem 2rem;
   font-size: 0.92rem;
   line-height: 1.45;
   color: #262626;
 }
 
-.lista-datos strong {
+.lista-datos dt {
+  font-size: 0.8rem;
   font-weight: 600;
+  color: #4f4f4f;
+}
+
+.lista-datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .modal-overlay {
@@ -464,7 +557,7 @@
 
 .modal-oferta {
   background: #232528;
-  color: #f4f4f0;
+  color: var(--claro);
   border-radius: 14px;
   width: 100%;
   max-width: 520px;
@@ -531,7 +624,7 @@
   border: 2px solid transparent;
   border-radius: 10px;
   padding: 0.45rem 0.75rem 0.45rem 0.45rem;
-  color: #f4f4f0;
+  color: var(--claro);
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -605,7 +698,7 @@
   border-radius: 8px;
   border: 1px solid #444;
   background: #1b1d20;
-  color: #f4f4f0;
+  color: var(--claro);
   padding: 0.65rem 0.75rem;
   font-family: inherit;
   font-size: 0.9rem;
@@ -631,7 +724,7 @@
 
 .btn-modal-cancelar {
   background: #3a3d42;
-  color: #f4f4f0;
+  color: var(--claro);
 }
 
 .btn-modal-enviar {
@@ -757,14 +850,43 @@
 
 @media (max-width: 820px) {
   .bloque-superior {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  /* Altura fija: al cambiar de foto no se mueve el botón de ofertar, que va justo debajo */
+  .galeria {
+    --alto: 300px;
+    align-items: center;
+    height: var(--alto);
+  }
+
+  .galeria:has(.galeria-miniaturas) {
+    height: calc(var(--alto) + 62px);
+  }
+
+  .portada-dibujada {
+    padding: 1.5rem 1rem;
+  }
+
+  .portada-titulo {
+    font-size: 1.5rem;
+  }
+
+  .card-principal {
+    padding: 1.5rem;
+  }
+
+  .card-principal h1 {
+    font-size: 1.65rem;
   }
 
   .ficha-detalles {
     padding: 1.5rem 1.25rem;
   }
 
-  .ficha-detalles hr {
-    max-width: 100%;
+  .lista-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
   }
 }
