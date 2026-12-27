@@ -20,35 +20,41 @@
         <span class="actual" aria-current="page">{{ b.title }}</span>
       </nav>
 
-      <!-- Bloque superior: Galería izquierda + 3 tarjetas oscuras derecha -->
       <section class="bloque-superior">
-        <div class="galeria-card">
-          @if (imagenActual(); as src) {
-            <img [src]="src" [alt]="b.title" class="imagen-principal" />
-          } @else {
-            <div class="sin-imagen">
-              <span>Sin imagen disponible</span>
-            </div>
-          }
+        <div class="galeria">
+          <div
+            class="galeria-foto"
+            [style.--proporcion]="proporcion()"
+            (touchstart)="empezarGesto($event)"
+            (touchend)="terminarGesto($event)"
+          >
+            @if (imagenActual(); as src) {
+              <button
+                type="button"
+                class="btn-ampliar"
+                aria-label="Ampliar imagen"
+                (click)="ampliada.showModal()"
+              >
+                <img
+                  [src]="src"
+                  [alt]="b.title"
+                  class="imagen-principal"
+                  (load)="medirImagen($event)"
+                />
+              </button>
+            } @else {
+              <div class="portada-dibujada" role="img" aria-label="Sin imagen disponible">
+                <span class="portada-titulo">{{ b.title }}</span>
+                <span>{{ b.author }}</span>
+              </div>
+            }
+
+            @if (imagenes().length > 1) {
+              <ng-container [ngTemplateOutlet]="flechas" />
+            }
+          </div>
 
           @if (imagenes().length > 1) {
-            <button
-              type="button"
-              class="galeria-flecha izq"
-              (click)="anteriorImagen()"
-              aria-label="Imagen anterior"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              class="galeria-flecha der"
-              (click)="siguienteImagen()"
-              aria-label="Imagen siguiente"
-            >
-              ›
-            </button>
-
             <div class="galeria-miniaturas">
               @for (img of imagenes(); track img; let i = $index) {
                 <button
@@ -58,22 +64,26 @@
                   (click)="seleccionarImagen(i)"
                   [attr.aria-label]="'Ver imagen ' + (i + 1)"
                 >
-                  <img [src]="img" [alt]="b.title + ' - foto ' + (i + 1)" />
+                  <img [src]="img" alt="" />
                 </button>
               }
             </div>
           }
         </div>
 
-        <aside class="columna-lateral">
-          <!-- Tarjeta 1: Título, estado y botón Ofertar -->
+        <div class="columna-lateral">
           <div class="card-oscura card-principal">
             <h1>{{ b.title }}</h1>
-            <p class="estado-subtitulo">{{ b.condition?.name || 'Estado no especificado' }}</p>
+            <p class="autor">{{ b.author }}</p>
 
-            @if (b.is_donation) {
-              <span class="badge-donacion">En donación</span>
-            }
+            <ul class="etiquetas">
+              @if (b.is_donation) {
+                <li class="etiqueta-donacion">En donación</li>
+              }
+              @for (etiqueta of etiquetas(); track etiqueta) {
+                <li>{{ etiqueta }}</li>
+              }
+            </ul>
 
             @if (!b.is_mine) {
               <button
@@ -82,7 +92,11 @@
                 [disabled]="ofertaActiva()"
                 (click)="ofertar()"
               >
-                {{ ofertaActiva() ? 'Ya tienes una oferta activa' : 'Ofertar' }}
+                @if (ofertaActiva()) {
+                  Ya tienes una oferta activa
+                } @else {
+                  {{ b.is_donation ? 'Solicitar donación' : 'Ofertar' }}
+                }
               </button>
             } @else {
               <span class="badge-propio">Es tu libro</span>
@@ -90,7 +104,7 @@
           </div>
 
           <!-- Tarjeta 2: Propietario y botón Chat -->
-          <div class="card-oscura card-usuario">
+          <div class="card-clara card-usuario">
             <a
               class="usuario-info usuario-enlace"
               [routerLink]="b.is_mine ? '/perfil' : ['/usuarios', b.owner.id]"
@@ -111,30 +125,34 @@
               <div class="usuario-datos">
                 <span class="usuario-nombre">{{ b.owner.username }}</span>
                 <span class="usuario-nota">
-                  <svg
-                    class="icono-estrella"
-                    viewBox="0 0 24 24"
-                    width="14"
-                    height="14"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-                    />
-                  </svg>
+                  @if (b.owner.average_rating != null) {
+                    <svg
+                      class="icono-estrella"
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                      />
+                    </svg>
+                  }
                   <span>{{ valoracionTexto() }}</span>
                 </span>
               </div>
             </a>
 
             @if (!b.is_mine && ofertaActiva()) {
-              <button type="button" class="btn-contorno-naranja" (click)="abrirChat()">Ir al chat</button>
+              <button type="button" class="btn-contorno-naranja" (click)="abrirChat()">
+                Ir al chat
+              </button>
             }
           </div>
 
           <!-- Tarjeta 3: Ubicación y Denunciar -->
-          <div class="card-oscura card-ubicacion">
+          <div class="card-clara card-ubicacion">
             <div class="ubicacion-fila">
               <span class="ubicacion-icono" aria-hidden="true">
                 <svg
@@ -164,57 +182,101 @@
               </button>
             </div>
           }
-        </aside>
-      </section>
 
-      <!-- Bloque inferior: Ficha detallada con borde verde -->
-      <section class="ficha-detalles">
-        <div class="detalle-bloque">
-          <h2>Descripción</h2>
-          <p>{{ b.notes || 'El propietario no ha añadido notas adicionales sobre este libro.' }}</p>
-        </div>
+          <section class="card-clara ficha-detalles">
+            @if (b.notes) {
+              <div class="detalle-bloque">
+                <h2>Descripción</h2>
+                <p>{{ b.notes }}</p>
+              </div>
 
-        <hr />
-
-        <div class="detalle-bloque">
-          <h2>Características</h2>
-          <ul class="lista-datos">
-            <li><strong>ISBN:</strong> {{ b.isbn || 'No especificado' }}</li>
-            <li><strong>Autor:</strong> {{ b.author }}</li>
-            <li>
-              <strong>Fecha de publicación:</strong>
-              {{ b.publication_year || 'No especificada' }}
-            </li>
-            <li><strong>Editorial:</strong> {{ b.publisher || 'No especificada' }}</li>
-            <li>
-              <strong>Lugar de publicación:</strong>
-              {{ b.publication_place || 'No especificado' }}
-            </li>
-            <li><strong>Edición:</strong> {{ b.edition_name || 'No especificada' }}</li>
-            <li>
-              <strong>Número de páginas:</strong>
-              {{ b.page_count || 'No especificado' }}
-            </li>
-            <li><strong>Idioma:</strong> {{ b.language?.name || 'No especificado' }}</li>
-            @if (b.binding_type) {
-              <li><strong>Encuadernación:</strong> {{ b.binding_type.name }}</li>
+              <hr />
             }
-          </ul>
-        </div>
 
-        <hr />
+            @if (caracteristicas().length) {
+              <div class="detalle-bloque">
+                <h2>Características</h2>
+                <dl class="lista-datos">
+                  @for (dato of caracteristicas(); track dato.nombre) {
+                    <div>
+                      <dt>{{ dato.nombre }}</dt>
+                      <dd>{{ dato.valor }}</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
 
-        <div class="detalle-bloque">
-          <h2>Estado</h2>
-          <ul class="lista-datos">
-            <li>
-              <strong>Estado del libro:</strong>
-              {{ b.condition?.name || 'No especificado' }}
-            </li>
-            <li><strong>Defectos del libro:</strong> {{ defectosTexto() }}</li>
-          </ul>
+              <hr />
+            }
+
+            <div class="detalle-bloque">
+              <h2>Estado</h2>
+              <dl class="lista-datos">
+                <div>
+                  <dt>Estado del libro</dt>
+                  <dd>{{ b.condition?.name || 'No especificado' }}</dd>
+                </div>
+                <div>
+                  <dt>Defectos del libro</dt>
+                  <dd>{{ defectosTexto() }}</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
         </div>
       </section>
+
+      <!-- popup para ver la foto mas grande, negro alrededor -->
+      <dialog
+        #ampliada
+        class="ampliada"
+        aria-label="Imagen ampliada"
+        [style.--proporcion]="proporcion()"
+        (click)="$event.target === ampliada && ampliada.close()"
+        (touchstart)="empezarGesto($event)"
+        (touchend)="terminarGesto($event)"
+        (keydown.arrowleft)="anteriorImagen()"
+        (keydown.arrowright)="siguienteImagen()"
+      >
+        @if (imagenActual(); as src) {
+          <img
+            [src]="imagenOriginal()"
+            [alt]="b.title"
+            [style.background-image]="'url(&quot;' + src + '&quot;)'"
+            (error)="sinOriginal($event)"
+          />
+        }
+        @if (imagenes().length > 1) {
+          <ng-container [ngTemplateOutlet]="flechas" />
+        }
+        <button
+          type="button"
+          class="btn-cerrar-ampliada"
+          aria-label="Cerrar"
+          (click)="ampliada.close()"
+        >
+          ✕
+        </button>
+      </dialog>
+
+      <ng-template #flechas>
+        <button
+          type="button"
+          class="galeria-flecha izq"
+          (click)="anteriorImagen()"
+          aria-label="Imagen anterior"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          class="galeria-flecha der"
+          (click)="siguienteImagen()"
+          aria-label="Imagen siguiente"
+        >
+          ›
+        </button>
+      </ng-template>
     </div>
   }
 </main>

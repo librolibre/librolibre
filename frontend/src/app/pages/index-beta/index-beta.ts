@@ -4,6 +4,7 @@ import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
+import { largeCover } from '../../core/cover';
 import { CatalogBook } from '../../core/models';
 
 interface FeaturedBook {
@@ -109,8 +110,7 @@ export class IndexBeta implements OnInit {
         id: book.id,
         title: book.title,
         author: book.author,
-        // The medium size (180 px wide) looks blurred on phone screens
-        cover: cover.replace(/(covers\.openlibrary\.org\/.+)-M\.jpg$/, '$1-L.jpg'),
+        cover: largeCover(cover),
         isDonation: !!book.is_donation,
       },
     ];
