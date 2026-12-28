@@ -472,6 +472,33 @@ paths:
                       total: { type: integer, description: Todos los libros encontrados (los mismos que en `/catalog`)., example: 9 }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /catalog/popular:
+    get:
+      tags: [Catalog]
+      summary: Obtener los libros más populares
+      description: |
+        Los 7 títulos que más personas distintas han pedido, contando todas las solicitudes de cualquier ejemplar.
+        Solo salen los que alguien tiene ahora en el catálogo y se pueden pedir (los reservados no). Con sesión
+        iniciada no incluye mis ejemplares ni los de usuarios bloqueados.
+
+        Los ejemplares del mismo libro salen en una sola línea, como en `/catalog/autocomplete`. También acepta los
+        filtros de `/catalog`. Disponible para visitantes.
+      security:
+        - {}
+        - sanctum: []
+      responses:
+        '200':
+          description: Del más pedido al menos pedido. Vacío si nadie ha pedido nada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    maxItems: 7
+                    items: { $ref: '#/components/schemas/BookSuggestion' }
+
   # ------------------------------------------------------------------ Offers
   /offers:
     get:

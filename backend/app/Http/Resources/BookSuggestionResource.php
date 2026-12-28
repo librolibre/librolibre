@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A line of the search box's drop-down (BookSuggestion in the API contract): a title, however many people have it.
- * The columns come grouped from CatalogController::autocomplete.
+ * A title, however many people have it (BookSuggestion in the API contract): a line of the search box's drop-down or a
+ * popular book. The columns come grouped from CatalogController::autocomplete and popular.
  *
  * @mixin Book
  *

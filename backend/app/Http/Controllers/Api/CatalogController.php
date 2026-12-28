@@ -9,14 +9,17 @@ use App\Http\Resources\BookSuggestionResource;
 use App\Http\Resources\CatalogBookResource;
 use App\Http\Resources\MapMarkerResource;
 use App\Models\Book;
+use App\Models\Offer;
 use App\Models\User;
 use App\Rules\Isbn;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
- * The catalogue, as a list, as a map and as the search box's suggestions. All of them find the same books (filteredBooks).
+ * The catalogue, as a list, as a map, as the search box's suggestions and as the most requested titles. All of them find the same books (filteredBooks).
  */
 #[Group('Catalog')]
 class CatalogController extends Controller
@@ -29,6 +32,9 @@ class CatalogController extends Controller
 
     /** The lines of the search box's drop-down. */
     private const MAX_SUGGESTIONS = 6;
+
+    /** The book page shows 6 and leaves out its own title. */
+    private const MAX_POPULAR = 7;
 
     // Vocales con tilde y su versión sin tilde, para buscar sin distinguir tildes (la ñ no cambia) - Laurence
     private const ACCENTED = 'áàäâéèëêíìïîóòöôúùüûÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛ';
@@ -98,6 +104,43 @@ class CatalogController extends Controller
 
         return BookSuggestionResource::collection($suggestions)
             ->additional(['meta' => ['total' => (int) ($suggestions->first()?->getAttribute('total') ?? 0)]]);
+    }
+
+    /**
+     * Obtener los libros más populares
+     *
+     * Los 7 títulos que más personas distintas han pedido, contando todas las solicitudes de cualquier ejemplar. Solo
+     * salen los que alguien tiene ahora en el catálogo y se pueden pedir (los reservados no). Los ejemplares del mismo
+     * libro salen en una sola línea, como en `/catalog/autocomplete`. Acepta los filtros de `/catalog`. Disponible para
+     * visitantes.
+     */
+    public function popular(CatalogFilterRequest $request): AnonymousResourceCollection
+    {
+        $titleKey = fn (string $table): string => "lower({$this->unaccentedSql("{$table}.title")})";
+        $authorKey = fn (string $table): string => "lower({$this->unaccentedSql("{$table}.author")})";
+
+        // Requests for copies already delivered count too: the title is still in demand
+        $requests = Offer::query()
+            ->join('books as requested', 'requested.id', '=', 'offers.book_requested_id')
+            ->selectRaw("{$titleKey('requested')} as title_key, {$authorKey('requested')} as author_key")
+            ->selectRaw('count(distinct offers.requester_id) as people')
+            ->groupBy('title_key', 'author_key');
+
+        $books = $this->filteredBooks($request)
+            ->select([])
+            ->selectRaw('min(books.title) as title, min(books.author) as author, min(books.cover_url) as cover_url')
+            ->selectRaw('count(*) as copies, min(books.id) as first_id')
+            ->joinSub($requests, 'requests', fn (JoinClause $join) => $join
+                ->on('requests.title_key', '=', DB::raw($titleKey('books')))
+                ->on('requests.author_key', '=', DB::raw($authorKey('books'))))
+            ->where('books.status', '!=', 'reserved')
+            ->groupBy('requests.title_key', 'requests.author_key', 'requests.people')
+            ->orderByDesc('requests.people')
+            ->orderByRaw('min(books.title), min(books.id)')
+            ->limit(self::MAX_POPULAR)
+            ->get();
+
+        return BookSuggestionResource::collection($books);
     }
 
     /** The SQL that removes a column's accents, as withoutAccents() does with the text. Only for our own columns. */

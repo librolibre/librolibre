@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
+import { PopularBooks } from '../../components/popular-books/popular-books';
 import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
 import { largeCover, originalCover } from '../../core/cover';
@@ -19,7 +20,15 @@ import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 @Component({
   selector: 'app-libro-detalle',
   standalone: true,
-  imports: [HeaderComponent, Footer, RouterLink, FormsModule, ModalDenuncia, NgTemplateOutlet],
+  imports: [
+    HeaderComponent,
+    Footer,
+    RouterLink,
+    FormsModule,
+    ModalDenuncia,
+    NgTemplateOutlet,
+    PopularBooks,
+  ],
   templateUrl: './libro-detalle-component.html',
   styleUrl: './libro-detalle-component.css',
 })

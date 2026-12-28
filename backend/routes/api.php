@@ -154,4 +154,5 @@ Route::middleware('auth.optional')->group(function () {
     Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('/catalog/map', [CatalogController::class, 'map'])->name('catalog.map');
     Route::get('/catalog/autocomplete', [CatalogController::class, 'autocomplete'])->name('catalog.autocomplete');
+    Route::get('/catalog/popular', [CatalogController::class, 'popular'])->name('catalog.popular');
 });
