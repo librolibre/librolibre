@@ -160,8 +160,9 @@
   color: #3a3a3a;
 }
 
+/* Solo en móvil/tablet, donde los libros quedan debajo de los filtros */
 .btn-ver-resultados {
-  display: block;
+  display: none;
   width: 100%;
   min-height: 48px;
   margin-top: 1.5rem;
@@ -375,7 +376,8 @@
     padding: 1.25rem 1.25rem 1.75rem;
   }
 
-  .sidebar-filtros.abierta {
+  .sidebar-filtros.abierta,
+  .btn-ver-resultados {
     display: block;
   }
 

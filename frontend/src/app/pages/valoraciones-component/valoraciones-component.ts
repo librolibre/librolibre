@@ -47,10 +47,8 @@ export class ValoracionesComponent implements OnInit {
   protected readonly ofertaSeleccionadaId = signal<number | null>(null);
   protected readonly cargandoTrueques = signal(false);
 
-  protected readonly media = computed(() => {
-    const avg = this.auth.user()?.average_rating;
-    return avg !== null && avg !== undefined ? avg.toFixed(1).replace('.', ',') : null;
-  });
+  /** La media del usuario del perfil, no la de quien lo mira. */
+  protected readonly media = signal<string | null>(null);
 
   protected readonly paginasDisponibles = computed(() =>
     Array.from({ length: this.totalPaginas() }, (_, i) => i + 1),
@@ -81,11 +79,15 @@ export class ValoracionesComponent implements OnInit {
     this.error.set(null);
     this.paginaActual.set(pagina);
 
-    this.perfilService.getValoraciones(userId, pagina).subscribe({
-      next: (res) => {
-        this.valoraciones.set(res.data);
-        this.totalValoraciones.set(res.meta.total);
-        this.totalPaginas.set(Math.max(1, res.meta.last_page));
+    forkJoin({
+      usuario: this.perfilService.getUser(userId),
+      lista: this.perfilService.getValoraciones(userId, pagina),
+    }).subscribe({
+      next: ({ usuario, lista }) => {
+        this.media.set(usuario.average_rating?.toFixed(1).replace('.', ',') ?? null);
+        this.valoraciones.set(lista.data);
+        this.totalValoraciones.set(lista.meta.total);
+        this.totalPaginas.set(Math.max(1, lista.meta.last_page));
         this.cargando.set(false);
       },
       error: () => {
