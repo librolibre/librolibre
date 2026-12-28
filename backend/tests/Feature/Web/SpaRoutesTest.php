@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 /**
  * Angular served by Laravel (routes/web.php, SpaController): in production (Laravel Cloud) the build
- * command copies `ng build` into public/, and every page that is not the API gets Angular's index.html.
+ * command copies `ng build` into public/, and every page that is not the API gets Angular's page.
  *
  * The tests use a temporary public folder, so they never touch a real build.
  */
@@ -37,7 +37,7 @@ class SpaRoutesTest extends TestCase
     /** Puts a fake Angular build in the temporary public folder. */
     private function build(): void
     {
-        File::put($this->publicPath.'/index.html', '<!doctype html><html><body>'.self::MARKER.'</body></html>');
+        File::put($this->publicPath.'/app.html', '<!doctype html><html><body>'.self::MARKER.'</body></html>');
     }
 
     // ------------------------------------------------------------------
@@ -56,9 +56,9 @@ class SpaRoutesTest extends TestCase
         ];
     }
 
-    /** Every Angular page gets index.html (Angular's router shows the right screen), never cached. */
+    /** Every Angular page gets the same file (Angular's router shows the right screen), never cached. */
     #[DataProvider('angularPages')]
-    public function test_angular_pages_get_index_html(string $uri): void
+    public function test_angular_pages_get_the_build(string $uri): void
     {
         $this->build();
 
@@ -66,6 +66,23 @@ class SpaRoutesTest extends TestCase
 
         $this->assertStringContainsString(self::MARKER, $response->streamedContent());
         $this->assertStringContainsString('no-cache', (string) $response->headers->get('Cache-Control'));
+    }
+
+    /** The server sends public/index.html without asking Laravel, so the build must not be called that. */
+    public function test_the_build_is_not_called_index_html(): void
+    {
+        $config = File::json(base_path('../frontend/angular.json'));
+        $output = data_get($config, 'projects.frontend.architect.build.configurations.production.index.output');
+
+        $this->assertSame('app.html', $output);
+    }
+
+    /** A visitor who kept the old home page (dated 1980) gets the new one when reloading. */
+    public function test_a_browser_with_the_old_home_page_gets_the_new_one(): void
+    {
+        $this->build();
+
+        $this->get('/', ['If-Modified-Since' => 'Tue, 01 Jan 1980 00:00:01 GMT'])->assertOk();
     }
 
     /** A wrong API URL is still a JSON 404, not Angular's page. */

@@ -29,6 +29,10 @@
           },
           "configurations": {
             "production": {
+              "index": {
+                "input": "src/index.html",
+                "output": "app.html"
+              },
               "budgets": [
                 {
                   "type": "initial",

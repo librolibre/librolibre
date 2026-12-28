@@ -16,7 +16,7 @@
 /node_modules
 /public/build
 # Angular build that Laravel Cloud's build command copies into public/ (never committed)
-/public/index.html
+/public/app.html
 /public/main-*.js
 /public/chunk-*.js
 /public/polyfills-*.js
