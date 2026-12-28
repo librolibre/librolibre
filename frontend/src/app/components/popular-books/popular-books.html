@@ -1,0 +1,26 @@
+@if (books().length) {
+  <section class="popular" aria-labelledby="popular-title">
+    <h2 id="popular-title">Populares en LibroLibre</h2>
+    <ul>
+      @for (book of books(); track book.title + book.author) {
+        <li>
+          <a [routerLink]="book.link" [queryParams]="book.queryParams">
+            @if (book.cover; as cover) {
+              <img
+                [src]="cover"
+                alt=""
+                loading="lazy"
+                (load)="checkCover(cover, $event)"
+                (error)="discardCover(cover)"
+              />
+            } @else {
+              <span class="drawn-cover" aria-hidden="true">{{ book.title }}</span>
+            }
+            <span class="title">{{ book.title }}</span>
+            <span class="author">{{ book.author }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}

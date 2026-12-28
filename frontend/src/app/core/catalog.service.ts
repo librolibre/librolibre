@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 import {
   ApiData,
   BookDetail,
+  BookSuggestion,
   BookSuggestions,
   CatalogBook,
   CatalogFilters,
@@ -27,6 +28,13 @@ export class CatalogService {
     return this.http.get<BookSuggestions>(`${this.api}/catalog/autocomplete`, {
       params: this.params({ ...filters, q, page: undefined, sort: undefined }),
     });
+  }
+
+  /** The 7 titles most people have requested, among those that can be requested now. */
+  popular(): Observable<BookSuggestion[]> {
+    return this.http
+      .get<ApiData<BookSuggestion[]>>(`${this.api}/catalog/popular`)
+      .pipe(map((res) => res.data));
   }
 
   private params(filters: CatalogFilters): HttpParams {

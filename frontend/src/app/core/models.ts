@@ -150,7 +150,7 @@ export interface CatalogBook {
   status?: string;
 }
 
-/** A line of the search box's suggestions (GET /catalog/autocomplete). */
+/** A title, however many people have it (GET /catalog/autocomplete and /catalog/popular). */
 export interface BookSuggestion {
   title: string;
   author: string;
