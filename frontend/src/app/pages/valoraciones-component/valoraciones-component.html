@@ -15,14 +15,19 @@
     </div>
 
     <div class="cabecera-derecha">
-      <div class="resumen-media">
-        @if (media(); as m) {
+      @if (media(); as m) {
+        <div class="resumen-media">
           <span class="nota-grande">{{ m }}</span>
-          <span class="nota-detalle">de 5 · {{ totalValoraciones() }} valoraciones</span>
-        } @else {
+          <span class="nota-detalle">
+            de 5 · {{ totalValoraciones() }}
+            {{ totalValoraciones() === 1 ? 'valoración' : 'valoraciones' }}
+          </span>
+        </div>
+      } @else if (!cargando() && !error()) {
+        <div class="resumen-media">
           <span class="nota-detalle">Sin valoraciones aún</span>
-        }
-      </div>
+        </div>
+      }
 
       @if (!esPropio()) {
         <button type="button" class="btn-valorar" (click)="abrirModalValoracion()">

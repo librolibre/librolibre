@@ -163,13 +163,13 @@
       }
     </div>
 
-    <button type="button" class="btn-ver-resultados" (click)="filtrosAbiertos.set(false)">
+    <button type="button" class="btn-ver-resultados" (click)="verResultados()">
       Ver {{ totalResultados() }} resultados
     </button>
   </aside>
 
   <!-- Zona principal de resultados -->
-  <main class="resultados">
+  <main #resultados class="resultados">
     <header class="resultados-cabecera">
       <h1>
         @if (busqueda()) {

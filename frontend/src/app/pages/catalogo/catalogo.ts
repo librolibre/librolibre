@@ -1,4 +1,16 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnDestroy,
+  OnInit,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
@@ -22,6 +34,8 @@ export class CatalogoComponent implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly resultados = viewChild.required<ElementRef<HTMLElement>>('resultados');
 
   // Listas dinámicas del backend
   protected readonly categorias = signal<Category[]>([]);
@@ -228,6 +242,14 @@ export class CatalogoComponent implements OnInit, OnDestroy {
     this.cargando.set(true);
     this.distanciaMaxima.update((actual) => (actual === km ? null : km));
     this.paginaActual.set(1);
+  }
+
+  /** Solo en móvil: cierra los filtros y, ya sin ellos en la página, sube al principio de los libros. */
+  protected verResultados(): void {
+    this.filtrosAbiertos.set(false);
+    afterNextRender(() => this.resultados().nativeElement.scrollIntoView(), {
+      injector: this.injector,
+    });
   }
 
   protected limpiarFiltros(): void {
