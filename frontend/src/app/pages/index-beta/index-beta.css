@@ -4,13 +4,15 @@
   --verde: #4f7550;
   --naranja: #b05424;
   --suave: #5b5e66;
+  --page-width: clamp(1200px, 100vw - 110px, 1680px); /* 1600 px of content at most */
+  --bar-width: calc(var(--page-width) - 100px); /* header and footer */
   background: var(--gris);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 .page {
-  max-width: 1200px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 16px clamp(16px, 4vw, 40px) clamp(48px, 8vw, 88px);
 }
@@ -475,6 +477,43 @@ summary:focus-visible {
   .book:hover,
   .genre:hover {
     transform: translateY(-3px);
+  }
+}
+
+/* Large screens: the 8 books and the 8 genres in one row */
+@media (min-width: 1500px) {
+  .banner {
+    min-height: 520px;
+  }
+
+  .banner h1 {
+    font-size: 6rem;
+  }
+
+  .banner-covers img {
+    width: 210px;
+  }
+
+  .books {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 20px;
+    max-width: none;
+  }
+
+  .genres {
+    grid-template-columns: repeat(8, 1fr);
+  }
+
+  .genre {
+    font-size: 1.125rem;
+  }
+
+  .genre:nth-child(odd) {
+    background: #588157;
+  }
+
+  .genre:nth-child(even) {
+    background: #c9784a;
   }
 }
 
