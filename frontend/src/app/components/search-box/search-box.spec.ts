@@ -123,13 +123,13 @@ describe('SearchBox', () => {
   });
 
   it('counts with the active filters of the catalogue', () => {
-    TestBed.inject(BusquedaService).filtros.set({ category: 'novel', is_donation: true });
+    TestBed.inject(BusquedaService).filtros.set({ category: ['novel'], is_donation: true });
 
     type('harry');
     vi.advanceTimersByTime(300);
 
     const { params } = http.expectOne((r) => isSuggestion(r.url)).request;
-    expect([params.get('category'), params.get('is_donation')]).toEqual(['novel', '1']);
+    expect([params.get('category[]'), params.get('is_donation')]).toEqual(['novel', '1']);
   });
 
   it('still searches when the suggestions fail', () => {
