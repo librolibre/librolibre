@@ -132,7 +132,7 @@ class CatalogMapTest extends TestCase
 
     public function test_invalid_filters_get_422(): void
     {
-        $this->map('?category=no-existe&max_distance=-1')->assertUnprocessable()->assertJsonValidationErrors(['category', 'max_distance']);
+        $this->map('?category=no-existe&max_distance=-1')->assertUnprocessable()->assertJsonValidationErrors(['category.0', 'max_distance']);
     }
 
     // ------------------------------------------------------------------ at most 200
