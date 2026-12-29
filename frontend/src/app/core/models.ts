@@ -170,10 +170,10 @@ export interface BookSuggestions {
 export interface CatalogFilters {
   page?: number;
   q?: string;
-  category?: string;
-  language?: string;
+  category?: string[];
+  language?: string[];
   min_condition?: string;
-  binding_type?: string;
+  binding_type?: string[];
   has_defects?: boolean;
   exclude_defects?: string[];
   is_donation?: boolean;

@@ -42,10 +42,7 @@ export class CatalogService {
 
     if (filters.page && filters.page > 1) params = params.set('page', filters.page);
     if (filters.q) params = params.set('q', filters.q);
-    if (filters.category) params = params.set('category', filters.category);
-    if (filters.language) params = params.set('language', filters.language);
     if (filters.min_condition) params = params.set('min_condition', filters.min_condition);
-    if (filters.binding_type) params = params.set('binding_type', filters.binding_type);
     if (filters.is_donation) params = params.set('is_donation', '1');
     if (filters.max_distance) params = params.set('max_distance', filters.max_distance);
     if (filters.sort) params = params.set('sort', filters.sort);
@@ -53,10 +50,8 @@ export class CatalogService {
       params = params.set('has_defects', filters.has_defects ? '1' : '0');
     }
 
-    if (filters.exclude_defects?.length) {
-      filters.exclude_defects.forEach((code) => {
-        params = params.append('exclude_defects[]', code);
-      });
+    for (const name of ['category', 'language', 'binding_type', 'exclude_defects'] as const) {
+      for (const code of filters[name] ?? []) params = params.append(`${name}[]`, code);
     }
 
     return params;

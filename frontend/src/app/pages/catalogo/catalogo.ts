@@ -4,6 +4,7 @@ import {
   Injector,
   OnDestroy,
   OnInit,
+  WritableSignal,
   afterNextRender,
   computed,
   effect,
@@ -12,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { distinctUntilChanged, map } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { LibroCard } from '../../components/libro-card/libro-card';
@@ -48,10 +50,10 @@ export class CatalogoComponent implements OnInit, OnDestroy {
 
   // Filtros y búsqueda (sincronizados con CatalogController.php)
   protected readonly busqueda = signal<string>('');
-  protected readonly categoriaActiva = signal<string>('');
+  protected readonly categoriasActivas = signal<Set<string>>(new Set());
   protected readonly estadoMinimoActivo = signal<string>('');
-  protected readonly idiomaActivo = signal<string>('');
-  protected readonly formatoActivo = signal<string>('');
+  protected readonly idiomasActivos = signal<Set<string>>(new Set());
+  protected readonly formatosActivos = signal<Set<string>>(new Set());
   protected readonly defectosExcluidos = signal<Set<string>>(new Set());
   protected readonly soloDonacion = signal<boolean>(false);
   protected readonly paginaActual = signal<number>(1);
@@ -97,10 +99,10 @@ export class CatalogoComponent implements OnInit, OnDestroy {
   constructor() {
     effect((onCleanup) => {
       const filtros: CatalogFilters = {
-        category: this.categoriaActiva() || undefined,
-        language: this.idiomaActivo() || undefined,
+        category: Array.from(this.categoriasActivas()),
+        language: Array.from(this.idiomasActivos()),
         min_condition: this.estadoMinimoActivo() || undefined,
-        binding_type: this.formatoActivo() || undefined,
+        binding_type: Array.from(this.formatosActivos()),
         exclude_defects: Array.from(this.defectosExcluidos()),
         is_donation: this.soloDonacion() || undefined,
         has_defects:
@@ -153,10 +155,18 @@ export class CatalogoComponent implements OnInit, OnDestroy {
     this.route.queryParamMap.subscribe((params) => {
       this.cargando.set(true);
       this.busqueda.set(params.get('q') ?? '');
-      const cat = params.get('category');
-      if (cat !== null) this.categoriaActiva.set(cat);
       this.paginaActual.set(1);
     });
+
+    // Solo cuando cambia en la URL: una búsqueda nueva no debe quitar las categorías marcadas
+    this.route.queryParamMap
+      .pipe(
+        map((params) => params.get('category')),
+        distinctUntilChanged(),
+      )
+      .subscribe((cat) => {
+        if (cat) this.categoriasActivas.set(new Set([cat]));
+      });
   }
 
   ngOnDestroy(): void {
@@ -198,15 +208,15 @@ export class CatalogoComponent implements OnInit, OnDestroy {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  protected seleccionarCategoria(code: string): void {
+  protected quitarCategorias(): void {
     this.cargando.set(true);
-    this.categoriaActiva.set(code);
+    this.categoriasActivas.set(new Set());
     this.paginaActual.set(1);
   }
 
-  protected toggleDefectoExcluido(code: string): void {
+  protected toggleOpcion(opciones: WritableSignal<Set<string>>, code: string): void {
     this.cargando.set(true);
-    this.defectosExcluidos.update((prev) => {
+    opciones.update((prev) => {
       const next = new Set(prev);
       next.has(code) ? next.delete(code) : next.add(code);
       return next;
@@ -254,10 +264,10 @@ export class CatalogoComponent implements OnInit, OnDestroy {
 
   protected limpiarFiltros(): void {
     this.cargando.set(true);
-    this.categoriaActiva.set('');
+    this.categoriasActivas.set(new Set());
     this.estadoMinimoActivo.set('');
-    this.idiomaActivo.set('');
-    this.formatoActivo.set('');
+    this.idiomasActivos.set(new Set());
+    this.formatosActivos.set(new Set());
     this.filtroConDefectos.set(false);
     this.filtroSinDefectos.set(false);
     this.defectosExcluidos.set(new Set());

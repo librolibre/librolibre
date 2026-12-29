@@ -176,6 +176,7 @@
 }
 .resultados {
   flex: 1;
+  min-width: 0;
   padding: 2.5rem 4rem 4rem;
 }
 
@@ -372,6 +373,7 @@
   .sidebar-filtros {
     display: none;
     width: 100%;
+    box-sizing: border-box;
     border-radius: 0 0 20px 20px;
     padding: 1.25rem 1.25rem 1.75rem;
   }

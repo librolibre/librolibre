@@ -15,10 +15,10 @@
       <h2>Filtros</h2>
       @if (
         busqueda() ||
-        categoriaActiva() ||
+        categoriasActivas().size ||
         estadoMinimoActivo() ||
-        idiomaActivo() ||
-        formatoActivo() ||
+        idiomasActivos().size ||
+        formatosActivos().size ||
         defectosExcluidos().size ||
         soloDonacion() ||
         distanciaMaxima()
@@ -31,21 +31,21 @@
       <button
         type="button"
         class="cat-btn"
-        [class.activa]="categoriaActiva() === ''"
-        (click)="seleccionarCategoria('')"
+        [class.activa]="!categoriasActivas().size"
+        (click)="quitarCategorias()"
       >
         Todas las categorías
       </button>
 
       @for (cat of categorias(); track cat.code) {
-        <button
-          type="button"
-          class="cat-btn"
-          [class.activa]="categoriaActiva() === cat.code"
-          (click)="seleccionarCategoria(cat.code)"
-        >
-          {{ cat.name }}
-        </button>
+        <label class="opcion-check">
+          <input
+            type="checkbox"
+            [checked]="categoriasActivas().has(cat.code)"
+            (change)="toggleOpcion(categoriasActivas, cat.code)"
+          />
+          <span>{{ cat.name }}</span>
+        </label>
       }
     </div>
 
@@ -81,12 +81,11 @@
       <div class="grupo-filtro">
         <h3>Idioma</h3>
         @for (idi of idiomas(); track idi.code) {
-          <label class="opcion-radio">
+          <label class="opcion-check">
             <input
-              type="radio"
-              name="idioma"
-              [checked]="idiomaActivo() === idi.code"
-              (click)="toggleRadio(idiomaActivo, idi.code)"
+              type="checkbox"
+              [checked]="idiomasActivos().has(idi.code)"
+              (change)="toggleOpcion(idiomasActivos, idi.code)"
             />
             <span>{{ idi.name }}</span>
           </label>
@@ -99,12 +98,11 @@
       <div class="grupo-filtro">
         <h3>Formato</h3>
         @for (fmt of formatosDisponibles(); track fmt.code) {
-          <label class="opcion-radio">
+          <label class="opcion-check">
             <input
-              type="radio"
-              name="formato"
-              [checked]="formatoActivo() === fmt.code"
-              (click)="toggleRadio(formatoActivo, fmt.code)"
+              type="checkbox"
+              [checked]="formatosActivos().has(fmt.code)"
+              (change)="toggleOpcion(formatosActivos, fmt.code)"
             />
             <span>{{ fmt.name }}</span>
           </label>

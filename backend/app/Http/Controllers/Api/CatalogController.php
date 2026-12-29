@@ -238,10 +238,10 @@ class CatalogController extends Controller
                     ->orWhereRaw(sprintf($translate, 'books.author'), $bindings)
                     ->orWhere('books.isbn', Isbn::normalize($q)));
             })
-            ->when($filters['category'] ?? null, fn (Builder $query, string $code) => $query
-                ->whereHas('categories', fn ($c) => $c->where('code', $code)))
-            ->when($filters['language'] ?? null, fn (Builder $query, string $code) => $query
-                ->whereHas('language', fn ($l) => $l->where('code', $code)))
+            ->when($filters['category'] ?? null, fn (Builder $query, array $codes) => $query
+                ->whereHas('categories', fn ($c) => $c->whereIn('code', $codes)))
+            ->when($filters['language'] ?? null, fn (Builder $query, array $codes) => $query
+                ->whereHas('language', fn ($l) => $l->whereIn('code', $codes)))
             ->when($filters['min_condition'] ?? null, fn (Builder $query, string $code) => $query
                 ->whereHas('condition', fn ($c) => $c->whereIn('code', array_slice(
                     self::CONDITIONS_BEST_FIRST,
@@ -250,8 +250,8 @@ class CatalogController extends Controller
                 ))))
             ->when($filters['exclude_defects'] ?? null, fn (Builder $query, array $codes) => $query
                 ->whereDoesntHave('defects', fn ($d) => $d->whereIn('code', $codes)))
-            ->when($filters['binding_type'] ?? null, fn (Builder $query, string $code) => $query
-                ->whereHas('bindingType', fn ($b) => $b->where('code', $code)))
+            ->when($filters['binding_type'] ?? null, fn (Builder $query, array $codes) => $query
+                ->whereHas('bindingType', fn ($b) => $b->whereIn('code', $codes)))
             ->when($request->has('has_defects'), fn (Builder $query) => $request->boolean('has_defects')
                 ? $query->whereHas('defects')
                 : $query->whereDoesntHave('defects'))

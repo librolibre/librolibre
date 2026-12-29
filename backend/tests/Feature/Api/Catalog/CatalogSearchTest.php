@@ -111,7 +111,7 @@ class CatalogSearchTest extends TestCase
 
         $this->getJson("/api/catalog?{$filter}=not_a_code")
             ->assertUnprocessable()
-            ->assertJsonValidationErrors([$filter]);
+            ->assertJsonValidationErrors(["{$filter}.0"]);
         // A code that exists is still fine
         $this->getJson('/api/catalog?'.($filter === 'category' ? 'category=novel' : 'language=es'))->assertOk();
     }
@@ -211,6 +211,41 @@ class CatalogSearchTest extends TestCase
         $ids = $this->ids($this->getJson('/api/catalog?category=novel&language=eu&binding_type=hardcover'));
 
         $this->assertSame([$match->id], $ids);
+    }
+
+    public function test_several_values_of_a_filter_find_the_books_with_any_of_them(): void
+    {
+        $books = [];
+        foreach (['fantasy' => 'es', 'horror' => 'eu', 'essay' => 'en'] as $category => $language) {
+            $books[$category] = Book::factory()->create([
+                'language_id' => Language::firstOrCreate(['code' => $language], ['name' => $language])->id,
+                'binding_type_id' => BindingType::firstOrCreate(
+                    ['code' => ['fantasy' => 'pocket', 'horror' => 'hardcover', 'essay' => 'paperback'][$category]],
+                    ['name' => $category],
+                )->id,
+            ]);
+            $books[$category]->categories()->attach(Category::firstOrCreate(['code' => $category], ['name' => $category]));
+        }
+        // In both categories, but listed once
+        $books['horror']->categories()->attach(Category::firstWhere('code', 'fantasy'));
+        $fantasyAndHorror = [$books['fantasy']->id, $books['horror']->id];
+        $ids = fn (string $query) => $this->ids($this->getJson('/api/catalog?'.$query));
+
+        $this->assertEqualsCanonicalizing($fantasyAndHorror, $ids('category[]=fantasy&category[]=horror'));
+        $this->assertEqualsCanonicalizing($fantasyAndHorror, $ids('language[]=es&language[]=eu'));
+        $this->assertEqualsCanonicalizing($fantasyAndHorror, $ids('binding_type[]=pocket&binding_type[]=hardcover'));
+        // Different filters still have to match at the same time
+        $this->assertSame([$books['horror']->id], $ids('category[]=fantasy&category[]=horror&language[]=eu&language[]=en'));
+    }
+
+    public function test_one_wrong_value_among_several_is_422(): void
+    {
+        Category::firstOrCreate(['code' => 'novel'], ['name' => 'Novela']);
+
+        $this->getJson('/api/catalog?category[]=novel&category[]=nope&language[][]=es&binding_type[]=scroll')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['category.1', 'language.0', 'binding_type.0'])
+            ->assertJsonMissingValidationErrors(['category.0']);
     }
 
     public function test_min_condition_returns_that_condition_or_better(): void

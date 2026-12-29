@@ -354,8 +354,22 @@ paths:
         - { name: q, in: query, description: 'Título, autor o ISBN.', schema: { type: string } }
         # - { name: category, in: query, description: 'Código de la categoría.', schema: { type: string, example: novel } }
         # - { name: language, in: query, description: 'Código ISO 639-1.', schema: { type: string, example: es } }
-        - { name: category, in: query, description: 'Código de la categoría (los de `GET /categories`); uno que no existe da 422.', schema: { type: string, example: novel } }
-        - { name: language, in: query, description: 'Código ISO 639-1 (los de `GET /languages`); uno que no existe da 422.', schema: { type: string, example: es } }
+        - name: category[]
+          in: query
+          description: |
+            Uno o varios códigos (los de `GET /categories`): libros de cualquiera de esas categorías. Uno que no existe
+            da 422. Para uno solo también vale `category=novel`.
+          style: form
+          explode: true
+          schema: { type: array, items: { type: string }, example: [fantasy, horror] }
+        - name: language[]
+          in: query
+          description: |
+            Uno o varios códigos ISO 639-1 (los de `GET /languages`): libros en cualquiera de esos idiomas. Uno que no
+            existe da 422. Para uno solo también vale `language=es`.
+          style: form
+          explode: true
+          schema: { type: array, items: { type: string }, example: [es, eu] }
         - name: min_condition
           in: query
           description: Estado mínimo; devuelve ese estado o mejores.
@@ -369,7 +383,12 @@ paths:
             type: array
             items: { $ref: '#/components/schemas/Defect' }
         - { name: has_defects, in: query, description: '`1`: solo libros con algún defecto; `0`: solo libros sin defectos. Sin el parámetro no se filtra.', schema: { type: boolean } }
-        - { name: binding_type, in: query, schema: { $ref: '#/components/schemas/BindingType' } }
+        - name: binding_type[]
+          in: query
+          description: 'Uno o varios formatos: libros en cualquiera de ellos. Para uno solo también vale `binding_type=pocket`.'
+          style: form
+          explode: true
+          schema: { type: array, items: { $ref: '#/components/schemas/BindingType' } }
         - { name: is_donation, in: query, description: '`true`: solo libros que se pueden pedir en donación.', schema: { type: boolean } }
         - { name: year_min, in: query, schema: { type: integer, example: 1990 } }
         - { name: year_max, in: query, schema: { type: integer, example: 2026 } }
@@ -401,8 +420,22 @@ paths:
         - sanctum: []
       parameters:
         - { name: q, in: query, description: 'Título, autor o ISBN.', schema: { type: string } }
-        - { name: category, in: query, description: 'Código de la categoría (los de `GET /categories`); uno que no existe da 422.', schema: { type: string, example: novel } }
-        - { name: language, in: query, description: 'Código ISO 639-1 (los de `GET /languages`); uno que no existe da 422.', schema: { type: string, example: es } }
+        - name: category[]
+          in: query
+          description: |
+            Uno o varios códigos (los de `GET /categories`): libros de cualquiera de esas categorías. Uno que no existe
+            da 422. Para uno solo también vale `category=novel`.
+          style: form
+          explode: true
+          schema: { type: array, items: { type: string }, example: [fantasy, horror] }
+        - name: language[]
+          in: query
+          description: |
+            Uno o varios códigos ISO 639-1 (los de `GET /languages`): libros en cualquiera de esos idiomas. Uno que no
+            existe da 422. Para uno solo también vale `language=es`.
+          style: form
+          explode: true
+          schema: { type: array, items: { type: string }, example: [es, eu] }
         - name: min_condition
           in: query
           description: Estado mínimo; devuelve ese estado o mejores.
@@ -416,7 +449,12 @@ paths:
             type: array
             items: { $ref: '#/components/schemas/Defect' }
         - { name: has_defects, in: query, description: '`1`: solo libros con algún defecto; `0`: solo libros sin defectos. Sin el parámetro no se filtra.', schema: { type: boolean } }
-        - { name: binding_type, in: query, schema: { $ref: '#/components/schemas/BindingType' } }
+        - name: binding_type[]
+          in: query
+          description: 'Uno o varios formatos: libros en cualquiera de ellos. Para uno solo también vale `binding_type=pocket`.'
+          style: form
+          explode: true
+          schema: { type: array, items: { $ref: '#/components/schemas/BindingType' } }
         - { name: is_donation, in: query, description: '`true`: solo libros que se pueden pedir en donación.', schema: { type: boolean } }
         - { name: year_min, in: query, schema: { type: integer, example: 1990 } }
         - { name: year_max, in: query, schema: { type: integer, example: 2026 } }
