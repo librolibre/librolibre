@@ -176,6 +176,7 @@
 }
 .resultados {
   flex: 1;
+  min-width: 0;
   padding: 2.5rem 4rem 4rem;
 }
 
