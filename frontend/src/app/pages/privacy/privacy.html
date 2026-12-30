@@ -43,7 +43,7 @@
       </p>
     </div>
     <form (submit)="accept(); $event.preventDefault()">
-      @if (!alreadyAccepted) {
+      @if (!onlyReading) {
         <div class="usuario">
           <label for="username">Elige tu nombre de usuario</label>
           <input
@@ -68,7 +68,7 @@
       }
       <div class="privacidad-acciones">
         <button type="submit" class="btn-aceptar" [disabled]="saving()">
-          {{ alreadyAccepted ? 'Volver' : 'Aceptar y continuar' }}
+          {{ onlyReading ? 'Volver' : 'Aceptar y continuar' }}
         </button>
       </div>
     </form>
