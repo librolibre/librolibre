@@ -167,6 +167,15 @@ export interface BookSuggestions {
   meta: { total: number };
 }
 
+/** GET /catalog/map: a book on the map, at its owner's approximate location. */
+export interface MapMarker {
+  book_id: number;
+  title: string;
+  cover_url: string | null;
+  status: BookStatus;
+  location: { latitude: number; longitude: number };
+}
+
 export interface CatalogFilters {
   page?: number;
   q?: string;

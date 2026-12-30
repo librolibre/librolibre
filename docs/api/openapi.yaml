@@ -813,6 +813,30 @@ paths:
                           scheme: { type: string, enum: [http, https] }
                       - type: 'null'
 
+  /maps/config:
+    get:
+      tags: [Catalog]
+      summary: Obtener la clave del mapa
+      description: |
+        La clave pública de Google Maps, limitada a nuestros dominios. `data: null` si el servidor no la tiene
+        configurada: entonces no se puede mostrar el mapa. Público, sin token.
+      security:
+        - {}
+      responses:
+        '200':
+          description: Clave del mapa, o null.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    oneOf:
+                      - type: object
+                        properties:
+                          key: { type: string }
+                      - type: 'null'
+
   # ------------------------------------------------------------------ Ratings
   /offers/{offer}/rating:
     post:

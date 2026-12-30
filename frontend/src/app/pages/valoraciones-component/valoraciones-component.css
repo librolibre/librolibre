@@ -385,6 +385,10 @@
 }
 
 @media (max-width: 600px) {
+  .valoraciones {
+    padding: 1.5rem 0.75rem 3rem;
+  }
+
   .fila {
     grid-template-columns: 44px 1fr;
   }

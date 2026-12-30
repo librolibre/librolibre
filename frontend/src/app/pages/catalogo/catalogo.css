@@ -193,6 +193,36 @@
   color: #3a3a3a;
 }
 
+.vistas {
+  float: right;
+  display: flex;
+  overflow: hidden;
+  border: 1.5px solid var(--verde);
+  border-radius: 999px;
+}
+
+.vistas button {
+  min-height: 40px;
+  padding: 0 1.1rem;
+  border: 0;
+  background: transparent;
+  color: var(--oscuro);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vistas button[aria-pressed='true'] {
+  background: var(--oscuro);
+  color: #fff;
+}
+
+.vistas button:focus-visible {
+  outline: 3px solid var(--naranja);
+  outline-offset: -3px;
+}
+
 /* Zona de resultados + capa con spinner al buscar desde la cabecera */
 .zona-resultados {
   position: relative;
