@@ -87,9 +87,15 @@
   min-height: 96px;
 }
 
-/* En el detalle (ofertas de un libro), sí damos padding izquierdo al avatar */
+/* En el detalle (ofertas de un libro), sí damos padding izquierdo al avatar; los botones van debajo */
 .fila-oferta {
-  padding-left: 1.25rem;
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding: 0 1.35rem 1rem 1.25rem;
+}
+
+.fila-oferta .acciones {
+  flex-basis: 100%;
 }
 
 .fila.ocupada {
@@ -190,6 +196,12 @@
   white-space: nowrap;
 }
 
+.sin-ofertas {
+  font-size: 0.85rem;
+  color: #c8cbd0;
+  white-space: nowrap;
+}
+
 .badge {
   padding: 0.28rem 0.85rem;
   border-radius: 999px;
@@ -242,8 +254,13 @@
 .btn-accion {
   border: none;
   border-radius: 999px;
-  padding: 0.35rem 0.72rem;
-  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 34px;
+  padding: 0 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
   font-family: var(--font-sans);
   cursor: pointer;
@@ -309,16 +326,6 @@
 
 .btn-accion.contraofertar {
   background: #4a6b8a; /* diferenciado del naranja de Rechazar */
-}
-
-.btn-icono {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 .btn-accion.rechazar {
@@ -648,13 +655,6 @@
     justify-content: flex-start;
   }
 
-  .btn-accion.btn-icono {
-    flex: 0 0 42px;
-    width: 42px;
-    height: 42px;
-    min-height: 42px;
-  }
-
   /* Primera línea: imagen + texto */
   .miniatura {
     width: 64px;
@@ -683,11 +683,13 @@
     min-width: 0;
   }
 
-  .btn-ver-ofertas {
-    display: inline-flex;
+  .fila-clicable {
+    flex-wrap: nowrap;
     align-items: center;
-    min-height: 44px;
-    margin-left: auto;
+  }
+
+  .fila-clicable .datos {
+    min-width: 0;
   }
 
   /* Botones de acción a todo el ancho y con zona táctil cómoda */

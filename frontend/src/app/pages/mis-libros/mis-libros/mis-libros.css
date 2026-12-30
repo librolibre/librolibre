@@ -243,21 +243,6 @@ h1 {
   color: #8a2b2b;
 }
 
-@media (max-width: 600px) {
-  .cabecera {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .fila {
-    grid-template-columns: 64px 1fr auto auto;
-  }
-
-  .fecha {
-    display: none;
-  }
-}
-
 .acciones {
   display: flex;
   gap: 8px;
@@ -265,8 +250,64 @@ h1 {
   justify-content: flex-end;
 }
 
+@media (max-width: 600px) {
+  .catalogo {
+    padding: 24px 16px;
+  }
+
+  .cabecera {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Dos líneas junto a la portada: título y detalles; estado y botones */
+  .fila {
+    grid-template-columns: 64px 1fr auto;
+    gap: 10px;
+    padding-right: 12px;
+  }
+
+  .miniatura-enlace {
+    position: relative;
+    grid-row: span 2;
+    align-self: stretch;
+  }
+
+  .miniatura-enlace .miniatura {
+    position: absolute;
+    height: 100%;
+  }
+
+  .datos {
+    grid-column: 2 / -1;
+    padding-top: 12px;
+  }
+
+  .titulo {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .badge {
+    grid-column: 2;
+    justify-self: start;
+    margin-bottom: 12px;
+  }
+
+  .acciones {
+    gap: 6px;
+    min-width: 0;
+    margin-bottom: 12px;
+  }
+
+  .fecha {
+    display: none;
+  }
+}
+
 .accion {
   display: grid;
+  flex: none;
   place-items: center;
   width: 34px;
   height: 34px;

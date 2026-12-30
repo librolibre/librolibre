@@ -125,16 +125,8 @@ export class MisLibros {
   }
 
   private cargarConteoOfertas(): void {
-    this.ofertasService.getOfertasRecibidas().subscribe({
-      next: (res) => {
-        const mapa: Record<number, number> = {};
-        for (const oferta of res.data) {
-          const bookId = oferta.requested_book?.id;
-          if (!bookId) continue;
-          mapa[bookId] = (mapa[bookId] ?? 0) + 1;
-        }
-        this.conteoOfertas.set(mapa);
-      },
+    this.ofertasService.contarRecibidasPorLibro().subscribe({
+      next: (conteo) => this.conteoOfertas.set(conteo),
     });
   }
 
