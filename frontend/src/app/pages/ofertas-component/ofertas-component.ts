@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
@@ -61,6 +62,18 @@ export class OfertasComponent implements OnInit {
 
   protected readonly contraofertasPorResponder = signal<OfferItem[]>([]);
 
+  private readonly recibidasPorLibro = signal<Record<number, number>>({});
+
+  /** Los libros con ofertas, primero. */
+  protected readonly librosConOfertas = computed(() =>
+    this.misLibros()
+      .map((libro) => ({
+        libro,
+        ofertas: (this.recibidasPorLibro()[libro.id] ?? 0) + this.contraofertasDe(libro).length,
+      }))
+      .sort((a, b) => Number(b.ofertas > 0) - Number(a.ofertas > 0)),
+  );
+
   private readonly auth = inject(AuthService);
 
   ngOnInit(): void {
@@ -72,9 +85,13 @@ export class OfertasComponent implements OnInit {
     this.cargando.set(true);
     this.error.set(null);
 
-    this.librosService.misLibros(1, '', 100).subscribe({
-      next: (res) => {
-        this.misLibros.set(res.data);
+    forkJoin({
+      libros: this.librosService.misLibros(1, '', 100),
+      recibidas: this.ofertasService.contarRecibidasPorLibro(),
+    }).subscribe({
+      next: ({ libros, recibidas }) => {
+        this.recibidasPorLibro.set(recibidas);
+        this.misLibros.set(libros.data);
         this.cargando.set(false);
       },
       error: () => {
@@ -92,10 +109,7 @@ export class OfertasComponent implements OnInit {
     this.ofertasService.getOfertasPorLibro(libro.id).subscribe({
       next: (res) => {
         const recibidas = res.data;
-        // Añadimos las contraofertas donde el libro propuesto por el otro es ESTE libro nuestro
-        const contraofertasDeEsteLibro = this.contraofertasPorResponder().filter(
-          (o) => o.offered_book?.id === libro.id,
-        );
+        const contraofertasDeEsteLibro = this.contraofertasDe(libro);
 
         // Evitamos duplicados por si acaso
         const ids = new Set(recibidas.map((o) => o.id));
@@ -109,6 +123,11 @@ export class OfertasComponent implements OnInit {
         this.cargandoDetalle.set(false);
       },
     });
+  }
+
+  /** Las contraofertas donde el libro propuesto por el otro es ESTE libro nuestro. */
+  private contraofertasDe(libro: AdminBook): OfferItem[] {
+    return this.contraofertasPorResponder().filter((o) => o.offered_book?.id === libro.id);
   }
 
   protected puedoResponder(oferta: OfferItem): boolean {
@@ -153,6 +172,9 @@ export class OfertasComponent implements OnInit {
 
   private refrescarDetalle(): void {
     this.cargarContraofertas();
+    this.ofertasService.contarRecibidasPorLibro().subscribe({
+      next: (recibidas) => this.recibidasPorLibro.set(recibidas),
+    });
     const libro = this.libroSeleccionado();
     if (libro) {
       this.abrirLibro(libro, false);

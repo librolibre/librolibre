@@ -84,12 +84,7 @@
             </div>
 
             <div class="acciones">
-              <a
-                [routerLink]="['/ofertas', oferta.id, 'chat']"
-                class="btn-accion btn-icono chat"
-                title="Abrir chat"
-                aria-label="Abrir chat"
-              >
+              <a [routerLink]="['/mensajes', oferta.id]" class="btn-accion chat">
                 <svg
                   viewBox="0 0 24 24"
                   width="16"
@@ -103,16 +98,11 @@
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
+                Chat
               </a>
 
               @if (puedoResponder(oferta)) {
-                <button
-                  type="button"
-                  class="btn-accion btn-icono aceptar"
-                  title="Aceptar oferta"
-                  aria-label="Aceptar oferta"
-                  (click)="aceptar(oferta)"
-                >
+                <button type="button" class="btn-accion aceptar" (click)="aceptar(oferta)">
                   <svg
                     viewBox="0 0 24 24"
                     width="16"
@@ -126,15 +116,14 @@
                   >
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
+                  Aceptar
                 </button>
 
                 <!-- Solo se permite contraofertar si es la oferta inicial (pending) -->
                 @if (oferta.status === 'pending') {
                   <button
                     type="button"
-                    class="btn-accion btn-icono contraofertar"
-                    title="Contraofertar"
-                    aria-label="Contraofertar"
+                    class="btn-accion contraofertar"
                     (click)="abrirContraoferta(oferta)"
                   >
                     <svg
@@ -153,16 +142,11 @@
                       <polyline points="7 23 3 19 7 15" />
                       <path d="M21 13v2a4 4 0 0 1-4 4H3" />
                     </svg>
+                    Contraofertar
                   </button>
                 }
 
-                <button
-                  type="button"
-                  class="btn-accion btn-icono rechazar"
-                  title="Rechazar oferta"
-                  aria-label="Rechazar oferta"
-                  (click)="rechazar(oferta)"
-                >
+                <button type="button" class="btn-accion rechazar" (click)="rechazar(oferta)">
                   <svg
                     viewBox="0 0 24 24"
                     width="16"
@@ -177,6 +161,7 @@
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
+                  Rechazar
                 </button>
               }
             </div>
@@ -200,7 +185,8 @@
           </div>
         }
       } @else {
-        @for (libro of misLibros(); track libro.id) {
+        @for (fila of librosConOfertas(); track fila.libro.id) {
+          @let libro = fila.libro;
           <article class="fila fila-clicable" (click)="abrirLibro(libro)">
             @if (imagenLibro(libro); as url) {
               <img class="miniatura" [src]="url" [alt]="libro.title" />
@@ -213,7 +199,13 @@
               <p class="detalle">{{ libro.is_donation ? 'Donación' : 'Trueque' }}</p>
             </div>
 
-            <span class="btn-ver-ofertas">Ver ofertas →</span>
+            @if (fila.ofertas) {
+              <span class="btn-ver-ofertas">
+                Ver {{ fila.ofertas }} {{ fila.ofertas === 1 ? 'oferta' : 'ofertas' }} →
+              </span>
+            } @else {
+              <span class="sin-ofertas">Sin ofertas</span>
+            }
           </article>
         } @empty {
           <div class="vacio">

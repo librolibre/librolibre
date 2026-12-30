@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { OfferItem, Paginated } from './models';
 
@@ -47,6 +47,24 @@ export class OfertasService {
   getOfertasRecibidas(page = 1): Observable<Paginated<OfferItem>> {
     const params = new HttpParams().set('inbox', 'received').set('page', page);
     return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
+  }
+
+  /** Cuántas ofertas en curso ha recibido cada libro (id del libro → número), de todas las páginas. */
+  contarRecibidasPorLibro(): Observable<Record<number, number>> {
+    return this.getOfertasRecibidas().pipe(
+      expand(({ meta }) =>
+        meta.current_page < meta.last_page
+          ? this.getOfertasRecibidas(meta.current_page + 1)
+          : EMPTY,
+      ),
+      map((res) => res.data),
+      reduce<OfferItem[], Record<number, number>>((conteo, ofertas) => {
+        for (const { requested_book } of ofertas) {
+          conteo[requested_book.id] = (conteo[requested_book.id] ?? 0) + 1;
+        }
+        return conteo;
+      }, {}),
+    );
   }
 
   contraofertar(
