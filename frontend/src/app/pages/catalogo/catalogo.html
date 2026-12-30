@@ -169,6 +169,18 @@
   <!-- Zona principal de resultados -->
   <main #resultados class="resultados">
     <header class="resultados-cabecera">
+      <div class="vistas" role="group" aria-label="Cómo ver los libros">
+        <button
+          type="button"
+          [attr.aria-pressed]="vista() === 'lista'"
+          (click)="vista.set('lista')"
+        >
+          Lista
+        </button>
+        <button type="button" [attr.aria-pressed]="vista() === 'mapa'" (click)="vista.set('mapa')">
+          Mapa
+        </button>
+      </div>
       <h1>
         @if (busqueda()) {
           Resultados para «{{ busqueda() }}»
@@ -192,7 +204,13 @@
         <app-spinner [size]="44" color="#5b7f55" label="Buscando libros" />
       </div>
 
-      @if (cargando() && !busquedaService.buscando()) {
+      @if (vista() === 'mapa') {
+        @if (errorMapa()) {
+          <p class="sin-resultados">No se han podido cargar los libros del mapa.</p>
+        } @else {
+          <app-catalog-map [markers]="marcadores() ?? []" [loading]="!marcadores()" />
+        }
+      } @else if (cargando() && !busquedaService.buscando()) {
         <div class="grid-libros" aria-hidden="true">
           @for (item of skeletons; track item) {
             <div class="skeleton-tarjeta">

@@ -21,11 +21,19 @@ import { Spinner } from '../../components/spinner/spinner';
 import { AuthService } from '../../core/auth.service';
 import { BusquedaService } from '../../core/busqueda.service';
 import { CatalogService } from '../../core/catalog.service';
-import { CatalogBook, CatalogFilters, CatalogOption, Category, Language } from '../../core/models';
+import {
+  CatalogBook,
+  CatalogFilters,
+  CatalogOption,
+  Category,
+  Language,
+  MapMarker,
+} from '../../core/models';
 import { Libro } from '../../interfaces/libro';
+import { CatalogMap } from './catalog-map/catalog-map';
 
 @Component({
-  imports: [HeaderComponent, LibroCard, Footer, Spinner, RouterLink],
+  imports: [HeaderComponent, LibroCard, Footer, Spinner, RouterLink, CatalogMap],
   selector: 'app-catalogo',
   styleUrl: './catalogo.css',
   templateUrl: './catalogo.html',
@@ -68,6 +76,23 @@ export class CatalogoComponent implements OnInit, OnDestroy {
   protected readonly totalPaginas = signal<number>(1);
   protected readonly cargando = signal<boolean>(true);
 
+  protected readonly vista = signal<'lista' | 'mapa'>('lista');
+  /** null mientras se cargan. */
+  protected readonly marcadores = signal<MapMarker[] | null>(null);
+  protected readonly errorMapa = signal<boolean>(false);
+
+  private readonly filtros = computed<CatalogFilters>(() => ({
+    category: Array.from(this.categoriasActivas()),
+    language: Array.from(this.idiomasActivos()),
+    min_condition: this.estadoMinimoActivo() || undefined,
+    binding_type: Array.from(this.formatosActivos()),
+    exclude_defects: Array.from(this.defectosExcluidos()),
+    is_donation: this.soloDonacion() || undefined,
+    has_defects:
+      this.filtroConDefectos() === this.filtroSinDefectos() ? undefined : this.filtroConDefectos(),
+    max_distance: this.distanciaMaxima() ?? undefined,
+  }));
+
   protected readonly paginasDisponibles = computed(() =>
     Array.from({ length: this.totalPaginas() }, (_, i) => i + 1),
   );
@@ -98,19 +123,7 @@ export class CatalogoComponent implements OnInit, OnDestroy {
 
   constructor() {
     effect((onCleanup) => {
-      const filtros: CatalogFilters = {
-        category: Array.from(this.categoriasActivas()),
-        language: Array.from(this.idiomasActivos()),
-        min_condition: this.estadoMinimoActivo() || undefined,
-        binding_type: Array.from(this.formatosActivos()),
-        exclude_defects: Array.from(this.defectosExcluidos()),
-        is_donation: this.soloDonacion() || undefined,
-        has_defects:
-          this.filtroConDefectos() === this.filtroSinDefectos()
-            ? undefined
-            : this.filtroConDefectos(),
-        max_distance: this.distanciaMaxima() ?? undefined,
-      };
+      const filtros = this.filtros();
       // Las sugerencias del buscador cuentan con los mismos filtros que la lista
       this.busquedaService.filtros.set(filtros);
 
@@ -136,6 +149,21 @@ export class CatalogoComponent implements OnInit, OnDestroy {
             this.cargando.set(false);
             this.busquedaService.buscando.set(false);
           },
+        });
+
+      onCleanup(() => peticion.unsubscribe());
+    });
+
+    effect((onCleanup) => {
+      if (this.vista() !== 'mapa') return;
+
+      this.marcadores.set(null);
+      this.errorMapa.set(false);
+      const peticion = this.catalogService
+        .getMarkers({ ...this.filtros(), q: this.busqueda() || undefined })
+        .subscribe({
+          next: (marcadores) => this.marcadores.set(marcadores),
+          error: () => this.errorMapa.set(true),
         });
 
       onCleanup(() => peticion.unsubscribe());

@@ -1,0 +1,27 @@
+<app-google-map [points]="places()" (pointSelected)="select($event)" />
+
+<div class="place" aria-live="polite">
+  @if (loading()) {
+    <p>Buscando libros...</p>
+  } @else if (selected(); as place) {
+    <h2>{{ place.count === 1 ? '1 libro' : place.count + ' libros' }} en esta zona</h2>
+    <ul>
+      @for (book of place.books; track book.book_id) {
+        <li>
+          <a [routerLink]="['/libros', book.book_id]">
+            @if (book.cover_url) {
+              <img [src]="book.cover_url" alt="" loading="lazy" />
+            } @else {
+              <span class="no-cover" aria-hidden="true">{{ book.title.charAt(0) }}</span>
+            }
+            <span class="title">{{ book.title }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  } @else if (places().length) {
+    <p>Pulsa un círculo para ver los libros de esa zona. Las ubicaciones son aproximadas.</p>
+  } @else {
+    <p>Ninguno de estos libros tiene ubicación.</p>
+  }
+</div>

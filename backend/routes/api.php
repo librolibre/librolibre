@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\IsbnController;
 use App\Http\Controllers\Api\LanguageController;
+use App\Http\Controllers\Api\MapsConfigController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\MyBookController;
@@ -40,6 +41,7 @@ Route::get('/languages', [LanguageController::class, 'index'])->name('languages.
 Route::get('/report-reasons', [ReportReasonController::class, 'index'])->name('report-reasons.index');
 // Echo's settings for the chat in real time (POST /broadcasting/auth comes from withBroadcasting in bootstrap/app.php)
 Route::get('/broadcasting/config', BroadcastingConfigController::class)->name('broadcasting.config');
+Route::get('/maps/config', MapsConfigController::class)->name('maps.config');
 
 Route::get('/auth/google/redirect', [AuthController::class, 'redirect']);
 Route::get('/auth/google/callback', [AuthController::class, 'callback']);

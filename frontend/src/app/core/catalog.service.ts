@@ -11,6 +11,7 @@ import {
   CatalogFilters,
   Category,
   Language,
+  MapMarker,
   Paginated,
 } from './models';
 
@@ -28,6 +29,13 @@ export class CatalogService {
     return this.http.get<BookSuggestions>(`${this.api}/catalog/autocomplete`, {
       params: this.params({ ...filters, q, page: undefined, sort: undefined }),
     });
+  }
+
+  /** The books getBooks() would find whose owner has a location: 200 at most, the nearest first. */
+  getMarkers(filters: CatalogFilters = {}): Observable<MapMarker[]> {
+    return this.http
+      .get<ApiData<MapMarker[]>>(`${this.api}/catalog/map`, { params: this.params(filters) })
+      .pipe(map((res) => res.data));
   }
 
   /** The 7 titles most people have requested, among those that can be requested now. */

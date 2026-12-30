@@ -37,6 +37,8 @@ return [
     // Google Maps Geocoding key (used by GeocodingService)
     'google_maps' => [
         'key' => env('GOOGLE_MAPS_API_KEY'),
+        // Public: draws the maps in the browser (MapsConfigController)
+        'browser_key' => env('GOOGLE_MAPS_BROWSER_KEY'),
     ],
 
     // Open Library books API for GET /isbn/{isbn} (#39). Free, no key: it only asks apps to identify themselves

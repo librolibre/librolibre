@@ -6,7 +6,7 @@
   <div class="perfil-header">
     <div>
       <h1>
-        {{ esPropio() ? 'Tu perfil' : 'Perfil de ' + (form.controls.username.value || 'usuario') }}
+        {{ esPropio() ? 'Tu perfil' : 'Perfil de ' + (otro()?.username ?? 'usuario') }}
       </h1>
       <p>
         {{
@@ -25,17 +25,17 @@
   <section class="perfil-caja">
     <h2>Información pública</h2>
 
-    <form class="perfil-form" [formGroup]="form" (ngSubmit)="guardar()">
-      <div class="campo-fila">
-        <label class="campo-label">Imagen de perfil</label>
-        <div class="campo-control avatar-control">
-          <div class="avatar-preview">
-            @if (avatarPreview()) {
-              <img [src]="avatarPreview()!" [alt]="form.controls.username.value" />
-            }
-          </div>
+    @if (esPropio()) {
+      <form class="perfil-form" [formGroup]="form" (ngSubmit)="guardar()">
+        <div class="campo-fila">
+          <label class="campo-label">Imagen de perfil</label>
+          <div class="campo-control avatar-control">
+            <div class="avatar-preview">
+              @if (avatarPreview()) {
+                <img [src]="avatarPreview()!" [alt]="form.controls.username.value" />
+              }
+            </div>
 
-          @if (esPropio()) {
             <input
               #fileInput
               type="file"
@@ -46,72 +46,88 @@
             <button type="button" class="btn-cambiar-foto" (click)="fileInput.click()">
               Cambiar foto
             </button>
-          }
+          </div>
         </div>
-      </div>
 
-      <div class="campo-fila">
-        <label for="username" class="campo-label">Nombre de usuario</label>
-        <div class="campo-control campo-usuario">
-          <input
-            type="text"
-            id="username"
-            formControlName="username"
-            [attr.aria-describedby]="esPropio() ? 'username-ayuda' : null"
-          />
-          @if (esPropio()) {
+        <div class="campo-fila">
+          <label for="username" class="campo-label">Nombre de usuario</label>
+          <div class="campo-control campo-usuario">
+            <input
+              type="text"
+              id="username"
+              formControlName="username"
+              aria-describedby="username-ayuda"
+            />
             <small id="username-ayuda">
               Es público y permanente. Para cambiarlo, escribe a
               <a href="mailto:help@librolibre.net">help&#64;librolibre.net</a>.
             </small>
-          }
+          </div>
         </div>
-      </div>
 
-      <div class="campo-fila">
-        <label for="description" class="campo-label">Descripción</label>
-        <div class="campo-control">
-          <input
-            type="text"
-            id="description"
-            formControlName="description"
-            [placeholder]="esPropio() ? 'Cuéntanos algo sobre ti' : 'Sin descripción'"
-          />
+        <div class="campo-fila">
+          <label for="description" class="campo-label">Descripción</label>
+          <div class="campo-control">
+            <input
+              type="text"
+              id="description"
+              formControlName="description"
+              placeholder="Cuéntanos algo sobre ti"
+            />
+          </div>
         </div>
-      </div>
 
-      @if (esPropio()) {
         <div class="campo-fila">
           <label for="email" class="campo-label">Email</label>
           <div class="campo-control">
             <input type="email" id="email" formControlName="email" placeholder="Email" />
           </div>
         </div>
-      }
 
-      <div class="campo-fila fila-ubicacion">
-        <label for="cp" class="campo-label">Ubicación</label>
-        <div class="campo-control ubicacion-control">
-          <input type="text" id="cp" formControlName="postal_code" placeholder="Código postal" />
+        <div class="campo-fila fila-ubicacion">
+          <label for="cp" class="campo-label">Ubicación</label>
+          <div class="campo-control ubicacion-control">
+            <input type="text" id="cp" formControlName="postal_code" placeholder="Código postal" />
 
-          <div class="mapa-contenedor">
-            <iframe title="Mapa de ubicación" [src]="mapaUrl()" loading="lazy"></iframe>
+            @if (zona(); as area) {
+              <app-google-map class="mapa" [area]="area" />
+              <small>Los demás solo ven tu zona aproximada, nunca tu dirección.</small>
+            }
           </div>
         </div>
-      </div>
 
-      @if (mensaje()) {
-        <p class="mensaje-estado">{{ mensaje() }}</p>
-      }
+        @if (mensaje()) {
+          <p class="mensaje-estado">{{ mensaje() }}</p>
+        }
 
-      @if (esPropio()) {
         <div class="guardar-contenedor">
           <button type="submit" class="btn-guardar" [disabled]="guardando()">
             {{ guardando() ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>
-      }
-    </form>
+      </form>
+    } @else if (otro(); as usuario) {
+      <dl class="perfil-form">
+        <div class="campo-fila">
+          <dt class="campo-label">Imagen de perfil</dt>
+          <dd class="campo-control">
+            <div class="avatar-preview">
+              @if (usuario.photo_url) {
+                <img [src]="usuario.photo_url" [alt]="usuario.username" />
+              }
+            </div>
+          </dd>
+        </div>
+        <div class="campo-fila">
+          <dt class="campo-label">Nombre de usuario</dt>
+          <dd class="campo-control">{{ usuario.username }}</dd>
+        </div>
+        <div class="campo-fila">
+          <dt class="campo-label">Descripción</dt>
+          <dd class="campo-control">{{ usuario.description || 'Sin descripción' }}</dd>
+        </div>
+      </dl>
+    }
   </section>
 
   @if (esPropio()) {
