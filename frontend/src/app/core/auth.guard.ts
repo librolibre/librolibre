@@ -21,7 +21,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
   });
 
   if (!auth.isLoggedIn()) {
-    return toLogin;
+    return state.url === '/privacidad' ? true : toLogin;
   }
 
   const check = (user: OwnUser) => {

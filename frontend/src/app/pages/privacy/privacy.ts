@@ -16,8 +16,8 @@ export class Privacy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  /** Whoever opens the page again after accepting only reads the policy. */
-  protected readonly alreadyAccepted = this.auth.user()?.privacy_accepted ?? false;
+  /** Visitors, and whoever opens the page again after accepting, only read the policy. */
+  protected readonly onlyReading = this.auth.user()?.privacy_accepted ?? true;
 
   protected readonly username = new FormControl('', {
     nonNullable: true,
@@ -33,7 +33,7 @@ export class Privacy {
   protected readonly error = signal<string | null>(null);
 
   accept(): void {
-    if (this.alreadyAccepted) {
+    if (this.onlyReading) {
       this.router.navigateByUrl('/');
       return;
     }
