@@ -569,7 +569,7 @@ paths:
       description: |
         RF-20, RF-22. Crea una solicitud en status de `pending`, abre su chat y notifica al propietario.
         Reglas: RN-02 (no se piden libros propios), RN-03 (un libro ofrecido y uno pedido),
-        RN-04 (donación solo si `is_donation`), RN-05 y RN-07 (el ofrecido queda bloqueado).
+        RN-04 (con `is_donation`, solo donación; sin él, solo trueque), RN-05 y RN-07 (el ofrecido queda bloqueado).
       requestBody:
         required: true
         content:
@@ -646,7 +646,7 @@ paths:
         y el solicitante, `counteroffer_received`. Después, el solicitante solo acepta o rechaza.
 
         `422` si el libro no es del solicitante o es el mismo que ofrecía. `409` con `BOOK_LOCKED` si ya está ofrecido
-        en otro trueque, `BOOK_NOT_AVAILABLE` si no está disponible, `COUNTEROFFER_ALREADY_MADE` en una segunda
+        en otro trueque, `BOOK_NOT_AVAILABLE` si no está disponible, `DONATION_ONLY` si es solo para donación, `COUNTEROFFER_ALREADY_MADE` en una segunda
         contraoferta, e `INVALID_STATUS` en una donación o en una solicitud que ya no está pendiente.
         El solicitante y los administradores reciben `403`; quien no es parte de la solicitud, `404`.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
@@ -1382,6 +1382,7 @@ components:
             - OWN_BOOK                  # RN-02
             - BOOK_NOT_AVAILABLE        # CU-07 4a
             - TRADE_ONLY                # RN-04
+            - DONATION_ONLY             # RN-04
             - BOOK_LOCKED               # RN-07
             - OFFER_ALREADY_PENDING     # una sola solicitud abierta por libro y solicitante
             - BOOK_RESERVED             # RN-08 / CU-19 4b
@@ -1619,7 +1620,7 @@ components:
           items: { $ref: '#/components/schemas/Defect' }
         is_donation:
           type: boolean
-          description: '`false` = «Solo trueque»; `true` = «Trueque y donación» (RN-04).'
+          description: '`false` = «Solo trueque»; `true` = «Solo donación» (RN-04).'
         notes: { type: [string, 'null'], maxLength: 500 }
     Book:
       type: object

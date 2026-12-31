@@ -219,13 +219,17 @@ class StoreTradeOfferTest extends TestCase
         $this->assertBookStatus($this->wanted, 'locked');
     }
 
-    /** RN-05: a trade works with books of either modality (trade only, or trade and donation). */
-    public function test_any_modality_can_be_traded(): void
+    /** RN-04: a donation book can only be donated, so it can't be requested in a trade or offered in one. */
+    public function test_a_donation_book_cannot_be_traded(): void
     {
         $this->wanted->forceFill(['is_donation' => true])->save();
-        $this->mine->forceFill(['is_donation' => true])->save();
+        $this->propose($this->trade())->assertConflict()->assertJsonPath('code', 'DONATION_ONLY');
 
-        $this->propose($this->trade())->assertCreated();
+        $this->wanted->forceFill(['is_donation' => false])->save();
+        $this->mine->forceFill(['is_donation' => true])->save();
+        $this->propose($this->trade())->assertConflict()->assertJsonPath('code', 'DONATION_ONLY');
+
+        $this->assertDatabaseCount('offers', 0);
     }
 
     // ------------------------------------------------------------------

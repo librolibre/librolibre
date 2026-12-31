@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * POST /offers with type: donation (#59, RF-22, RN-04, CU-08): I ask for a book for free.
  *
- * Only for books marked «Trueque y donación» (is_donation: true). No book is offered, so no book is locked.
+ * Only for books marked «Donación» (is_donation: true). No book is offered, so no book is locked.
  * Several people can ask for the same book at once (the owner chooses later, #61), but the same person only once.
  * Like a trade: pending, a notification for the owner and the offer_created card in the chat.
  */
