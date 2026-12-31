@@ -347,19 +347,11 @@
         } @else {
           <div class="modal-vacio">
             <p>No tienes ejemplares disponibles para ofrecer en trueque.</p>
-            <p>Puedes publicar un libro o pedir este ejemplar en donación.</p>
+            <p>Publica un libro para poder ofrecerlo a cambio.</p>
             <div class="modal-vacio-acciones">
               <a routerLink="/subir-libro" class="btn-modal-enviar" (click)="cerrarModalOferta()">
                 Publicar un ejemplar
               </a>
-              <button
-                type="button"
-                class="btn-modal-donacion"
-                [disabled]="enviandoOferta()"
-                (click)="enviarOferta(true)"
-              >
-                Pedir en donación
-              </button>
             </div>
           </div>
         }
@@ -389,7 +381,7 @@
             type="button"
             class="btn-modal-enviar"
             [disabled]="enviandoOferta() || (!b.is_donation && !libroOfrecidoId())"
-            (click)="enviarOferta(false)"
+            (click)="enviarOferta()"
           >
             {{ enviandoOferta() ? 'Enviando...' : 'Enviar oferta' }}
           </button>

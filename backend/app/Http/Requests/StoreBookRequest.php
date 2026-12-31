@@ -67,7 +67,7 @@ class StoreBookRequest extends FormRequest
             'condition' => ['required', 'string', Rule::exists('book_conditions', 'code')],
             'defects' => ['sometimes', 'array'],
             'defects.*' => ['string', 'distinct', Rule::exists('defects', 'code')],
-            /** `false` = «Solo trueque»; `true` = «Trueque y donación» (RN-04). */
+            /** `false` = «Solo trueque»; `true` = «Solo donación» (RN-04). */
             'is_donation' => ['required', 'boolean'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
