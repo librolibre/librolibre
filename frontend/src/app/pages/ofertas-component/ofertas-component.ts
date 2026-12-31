@@ -13,6 +13,7 @@ import { LibrosService } from '../../core/libros.service';
 import { AdminBook, OfferItem, OfferStatus } from '../../core/models';
 import { OfertasService } from '../../core/ofertas.service';
 import { PerfilService } from '../../core/perfil.service';
+import { AdminAviso } from '../admin/shared/admin-aviso/admin-aviso';
 
 const ETIQUETA_ESTADO: Record<OfferStatus, string> = {
   pending: 'Pendiente',
@@ -25,7 +26,7 @@ const ETIQUETA_ESTADO: Record<OfferStatus, string> = {
 
 @Component({
   selector: 'app-ofertas',
-  imports: [DatePipe, RouterLink, HeaderComponent, Footer, PerfilNav, FormsModule],
+  imports: [DatePipe, RouterLink, HeaderComponent, Footer, PerfilNav, FormsModule, AdminAviso],
   templateUrl: './ofertas-component.html',
   styleUrl: './ofertas-component.css',
 })
@@ -99,7 +100,7 @@ export class OfertasComponent implements OnInit {
       .sort((a, b) => Number(b.ofertas > 0) - Number(a.ofertas > 0)),
   );
 
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 

@@ -64,40 +64,41 @@
       } @else {
         @for (oferta of ofertasVisibles(); track oferta.id) {
           <article class="fila fila-oferta" [class.ocupada]="ocupado() === oferta.id">
+            @let enviada = oferta.requester.id === auth.user()?.id;
+            @let otra = enviada ? oferta.owner : oferta.requester;
             <a
-              [routerLink]="['/usuarios', oferta.requester?.id]"
+              [routerLink]="otra.id ? ['/usuarios', otra.id] : null"
               class="avatar-usuario"
-              [title]="'Ver perfil de ' + (oferta.requester?.username || 'usuario')"
+              [title]="'Ver perfil de ' + otra.username"
             >
-              @if (oferta.requester?.photo_url) {
-                <img
-                  [src]="oferta.requester?.photo_url"
-                  [alt]="oferta.requester?.username"
-                  referrerpolicy="no-referrer"
-                />
+              @if (otra.photo_url) {
+                <img [src]="otra.photo_url" [alt]="otra.username" referrerpolicy="no-referrer" />
               } @else {
-                <span>{{ (oferta.requester?.username || '?').charAt(0).toUpperCase() }}</span>
+                <span>{{ otra.username.charAt(0).toUpperCase() }}</span>
               }
             </a>
 
             <div class="datos">
               <h2 class="titulo">
-                <a [routerLink]="['/usuarios', oferta.requester?.id]">
-                  {{ oferta.requester?.username }}
-                </a>
+                <a [routerLink]="otra.id ? ['/usuarios', otra.id] : null">{{ otra.username }}</a>
               </h2>
-              @if (oferta.offered_book) {
+              @let libro = enviada ? oferta.requested_book : oferta.offered_book;
+              @if (libro) {
                 <p class="detalle">
-                  Ofrece a cambio:
-                  <a [routerLink]="['/libros', oferta.offered_book.id]">
-                    {{ oferta.offered_book.title }}
-                  </a>
+                  @if (!enviada) {
+                    Ofrece a cambio:
+                  } @else if (oferta.status === 'counteroffer') {
+                    Te ofrece a cambio:
+                  } @else {
+                    Le has pedido:
+                  }
+                  <a [routerLink]="libro.id ? ['/libros', libro.id] : null">{{ libro.title }}</a>
                 </p>
               } @else {
                 <p class="detalle">Solicitud de donación</p>
               }
               @if (oferta.message) {
-                <p class="mensaje">«{{ oferta.message }}»</p>
+                <p class="mensaje">{{ enviada ? 'Tu mensaje: ' : '' }}«{{ oferta.message }}»</p>
               }
             </div>
 
@@ -347,4 +348,5 @@
   </div>
 }
 
+<app-admin-aviso />
 <app-footer />
