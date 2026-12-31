@@ -16,6 +16,7 @@ import { ChatService } from '../../core/chat.service';
 import { LibrosService } from '../../core/libros.service';
 import { AdminBook } from '../../core/models';
 import { OfertasService } from '../../core/ofertas.service';
+import { AdminAviso } from '../admin/shared/admin-aviso/admin-aviso';
 
 @Component({
   selector: 'app-libro-detalle',
@@ -28,6 +29,7 @@ import { OfertasService } from '../../core/ofertas.service';
     ModalDenuncia,
     NgTemplateOutlet,
     PopularBooks,
+    AdminAviso,
   ],
   templateUrl: './libro-detalle-component.html',
   styleUrl: './libro-detalle-component.css',

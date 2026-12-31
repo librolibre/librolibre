@@ -2,7 +2,9 @@
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 110;
+  margin-left: 24px;
+  /* Por encima de las ventanas (hasta 1500): un error se ve con la ventana abierta */
+  z-index: 1600;
   padding: 12px 18px;
   border-radius: 8px;
   background: #2f5d2a;
