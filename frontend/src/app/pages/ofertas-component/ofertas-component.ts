@@ -1,8 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, forkJoin } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
@@ -35,7 +36,13 @@ export class OfertasComponent implements OnInit {
 
   protected readonly misLibros = signal<AdminBook[]>([]);
   protected readonly libroSeleccionado = signal<AdminBook | null>(null);
-  protected readonly ofertasDelLibro = signal<OfferItem[]>([]);
+  private readonly recibidasDelLibro = signal<OfferItem[]>([]);
+
+  /** Las contraofertas por responder y las ofertas recibidas del libro abierto. */
+  protected readonly ofertasDelLibro = computed(() => {
+    const libro = this.libroSeleccionado();
+    return libro ? [...this.contraofertasDe(libro), ...this.recibidasDelLibro()] : [];
+  });
 
   protected readonly cargando = signal(true);
   protected readonly cargandoDetalle = signal(false);
@@ -75,6 +82,20 @@ export class OfertasComponent implements OnInit {
   );
 
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  constructor() {
+    // Una notificación puede traernos aquí estando ya en la página
+    this.router.events
+      .pipe(
+        filter((evento) => evento instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        if (this.libroDeLaUrl() && !this.cargando()) this.ngOnInit();
+      });
+  }
 
   ngOnInit(): void {
     this.cargarLibros();
@@ -93,6 +114,9 @@ export class OfertasComponent implements OnInit {
         this.recibidasPorLibro.set(recibidas);
         this.misLibros.set(libros.data);
         this.cargando.set(false);
+
+        const libro = libros.data.find(({ id }) => id === this.libroDeLaUrl());
+        if (libro) this.abrirLibro(libro);
       },
       error: () => {
         this.error.set('No se han podido cargar tus libros.');
@@ -101,21 +125,20 @@ export class OfertasComponent implements OnInit {
     });
   }
 
+  /** El libro de `?book_id=`, que llega desde «Tu catálogo» y desde las notificaciones. */
+  private libroDeLaUrl(): number {
+    return Number(this.route.snapshot.queryParamMap.get('book_id'));
+  }
+
   protected abrirLibro(libro: AdminBook, conEsqueleto = true): void {
+    if (this.libroSeleccionado()?.id !== libro.id) this.recibidasDelLibro.set([]);
     this.libroSeleccionado.set(libro);
     if (conEsqueleto) this.cargandoDetalle.set(true);
     this.error.set(null);
 
     this.ofertasService.getOfertasPorLibro(libro.id).subscribe({
       next: (res) => {
-        const recibidas = res.data;
-        const contraofertasDeEsteLibro = this.contraofertasDe(libro);
-
-        // Evitamos duplicados por si acaso
-        const ids = new Set(recibidas.map((o) => o.id));
-        const todas = [...contraofertasDeEsteLibro.filter((o) => !ids.has(o.id)), ...recibidas];
-
-        this.ofertasDelLibro.set(todas);
+        this.recibidasDelLibro.set(res.data);
         this.cargandoDetalle.set(false);
       },
       error: () => {
@@ -162,8 +185,8 @@ export class OfertasComponent implements OnInit {
 
   protected volverALibros(): void {
     this.libroSeleccionado.set(null);
-    this.ofertasDelLibro.set([]);
     this.error.set(null);
+    if (this.libroDeLaUrl()) this.router.navigate(['/perfil/ofertas']);
   }
 
   protected imagenLibro(libro: AdminBook): string | null {

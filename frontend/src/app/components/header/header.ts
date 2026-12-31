@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, HostListener, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Params, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { ChatService } from '../../core/chat.service';
 import { AppNotification } from '../../core/models';
 import { NotificacionesService } from '../../core/notificaciones.service';
 import { SearchBox } from '../search-box/search-box';
@@ -18,6 +19,7 @@ export class HeaderComponent {
 
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly chat = inject(ChatService);
 
   protected readonly menuAbierto = signal(false);
   protected readonly fotoRota = signal(false);
@@ -57,28 +59,48 @@ export class HeaderComponent {
   }
 
   protected alPulsarNotificacion(n: AppNotification): void {
-    const navegar = () => {
-      this.menuNotifAbierto.set(false);
-      const { resource, id } = n.link ?? {};
+    if (!n.read_at) this.notifService.marcarLeida(n.id).subscribe({ error: () => undefined });
 
-      if (resource === 'chat' && id) {
-        this.router.navigate(['/mensajes', id]);
-      } else if (resource === 'offer') {
-        this.router.navigate(['/perfil/ofertas']);
-      } else if (resource === 'book' && id) {
-        this.router.navigate(['/libros', id]);
-      } else if (resource === 'profile') {
-        this.router.navigate(id ? ['/perfil', id] : ['/perfil']);
-      } else {
-        this.router.navigate(['/perfil/ofertas']);
-      }
-    };
+    const { resource, id } = n.link;
+    if (resource === 'chat') this.ir(['/mensajes', id]);
+    else if (resource === 'book') this.ir(['/libros', id]);
+    else if (resource === 'offer' && id) this.abrirSolicitud(n.type, id);
+    else if (n.type === 'rating_published') this.ir(['/perfil/valoraciones']);
+    else if (n.type === 'report_resolved') this.ir(['/usuarios', id]);
+    // Un strike (strike_received) no abre nada: el aviso ya lo explica todo
+  }
 
-    if (!n.read_at) {
-      this.notifService.marcarLeida(n.id).subscribe({ next: navegar, error: navegar });
-    } else {
-      navegar();
+  /** Lleva adonde se puede responder o valorar; si ya no se puede, a la conversación. */
+  private abrirSolicitud(tipo: string, id: number): void {
+    const abrirChat = () => this.ir(['/mensajes', id]);
+
+    if (!['offer_received', 'counteroffer_received', 'exchange_completed'].includes(tipo)) {
+      abrirChat();
+      return;
     }
+
+    this.chat.offer(id).subscribe({
+      next: (s) => {
+        const otra = s.requester.id === this.auth.user()?.id ? s.owner : s.requester;
+
+        if (tipo === 'offer_received' && s.status === 'pending') {
+          this.ir(['/perfil/ofertas'], { book_id: s.requested_book.id });
+        } else if (tipo === 'counteroffer_received' && s.status === 'counteroffer') {
+          this.ir(['/perfil/ofertas'], { book_id: s.offered_book?.id });
+        } else if (tipo === 'exchange_completed' && s.can_rate && otra.id) {
+          this.ir(['/usuarios', otra.id, 'valoraciones'], { valorar: id });
+        } else {
+          abrirChat();
+        }
+      },
+      error: abrirChat,
+    });
+  }
+
+  /** 'reload': si ya estamos en esa página, se vuelve a cargar en vez de no hacer nada. */
+  private ir(ruta: unknown[], queryParams: Params = {}): void {
+    this.menuNotifAbierto.set(false);
+    this.router.navigate(ruta, { queryParams, onSameUrlNavigation: 'reload' });
   }
 
   protected marcarTodas(): void {
