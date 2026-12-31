@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
-import { ApiData, OwnUser, Paginated, PublicRating, UpdatePerfilDto } from './models';
+import { ApiData, OwnRating, OwnUser, Paginated, PublicRating, UpdatePerfilDto } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PerfilService {
@@ -56,7 +56,9 @@ export class PerfilService {
   crearValoracion(
     offerId: number,
     payload: { score: number; comment: string | null },
-  ): Observable<unknown> {
-    return this.http.post(`${environment.apiUrl}/offers/${offerId}/rating`, payload);
+  ): Observable<OwnRating> {
+    return this.http
+      .post<ApiData<OwnRating>>(`${environment.apiUrl}/offers/${offerId}/rating`, payload)
+      .pipe(map((res) => res.data));
   }
 }

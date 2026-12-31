@@ -326,6 +326,12 @@ export interface PublicRating {
   created_at: string;
 }
 
+/** POST /offers/{offer}/rating. */
+export interface OwnRating extends PublicRating {
+  /** RN-13: false until the other person rates too. */
+  is_published: boolean;
+}
+
 export interface OfferBookSummary {
   id: number;
   title: string;
