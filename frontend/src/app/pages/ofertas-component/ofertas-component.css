@@ -371,6 +371,71 @@
   border: none;
 }
 
+.btn-completar {
+  background: var(--verde, #5b7f55);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 0.42rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.15s ease;
+}
+
+.btn-completar:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-completar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tabs-ofertas {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: none;
+  background: transparent;
+  color: #c5c9d0;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.tab-btn:hover {
+  color: var(--verde, #5b7f55);
+}
+
+.tab-btn.activa {
+  background: var(--verde, #5b7f55);
+  color: #ffffff;
+}
+
+.tab-badge {
+  background: rgba(0, 0, 0, 0.25);
+  color: #ffffff;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+}
+
 /* Modal de contraoferta */
 .modal-overlay {
   position: fixed;

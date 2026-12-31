@@ -10,12 +10,12 @@ import { CatalogService } from '../../core/catalog.service';
 import { largeCover, originalCover } from '../../core/cover';
 import { BookDetail } from '../../core/models';
 
+import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 import { AvisoService } from '../../core/aviso.service';
 import { ChatService } from '../../core/chat.service';
 import { LibrosService } from '../../core/libros.service';
 import { AdminBook } from '../../core/models';
 import { OfertasService } from '../../core/ofertas.service';
-import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 
 @Component({
   selector: 'app-libro-detalle',
@@ -252,7 +252,7 @@ export class LibroDetalleComponent implements OnInit {
     this.librosService.misLibros(1, '', 100).subscribe({
       next: (res) => {
         const activos = res.data.filter(
-          (l) => l.status !== 'delivered' && l.status !== 'withdrawn',
+          (l) => l.status !== 'delivered' && l.status !== 'withdrawn' && !l.is_donation,
         );
         this.misLibros.set(activos);
         this.cargandoMisLibros.set(false);
@@ -273,13 +273,11 @@ export class LibroDetalleComponent implements OnInit {
     return libro.cover_url ?? libro.photos?.[0]?.url ?? null;
   }
 
-  protected enviarOferta(forzarDonacion = false): void {
+  protected enviarOferta(): void {
     const b = this.libro();
     if (!b || this.enviandoOferta()) return;
 
-    const esDonacion = b.is_donation || forzarDonacion;
-
-    if (!esDonacion && !this.libroOfrecidoId()) {
+    if (!b.is_donation && !this.libroOfrecidoId()) {
       this.avisos.error('Selecciona uno de tus libros para ofrecer a cambio.');
       return;
     }
@@ -289,8 +287,8 @@ export class LibroDetalleComponent implements OnInit {
     this.ofertasService
       .crearOferta({
         requested_book_id: b.id,
-        offered_book_id: esDonacion ? null : this.libroOfrecidoId(),
-        type: esDonacion ? 'donation' : 'trade',
+        offered_book_id: b.is_donation ? null : this.libroOfrecidoId(),
+        type: b.is_donation ? 'donation' : 'trade',
         message: this.mensajeOferta().trim() || null,
       })
       .subscribe({
@@ -299,7 +297,7 @@ export class LibroDetalleComponent implements OnInit {
           this.modalOfertaAbierto.set(false);
           this.comprobarOfertaActiva(b.id);
           this.avisos.exito(
-            esDonacion ? '¡Solicitud de donación enviada!' : '¡Oferta enviada correctamente!',
+            b.is_donation ? '¡Solicitud de donación enviada!' : '¡Oferta enviada correctamente!',
           );
         },
         error: (err) => {

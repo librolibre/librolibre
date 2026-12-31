@@ -3,9 +3,17 @@ import { Component, ElementRef, HostListener, inject, input, signal } from '@ang
 import { Params, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { ChatService } from '../../core/chat.service';
-import { AppNotification } from '../../core/models';
+import { AppNotification, OfferStatus } from '../../core/models';
 import { NotificacionesService } from '../../core/notificaciones.service';
 import { SearchBox } from '../search-box/search-box';
+
+/** Las notificaciones que piden hacer algo, y el estado en el que aún se puede. */
+const ESTADO_POR_ATENDER: Record<string, OfferStatus | undefined> = {
+  offer_received: 'pending',
+  counteroffer_received: 'counteroffer',
+  delivery_pending: 'accepted',
+  exchange_completed: 'completed',
+};
 
 @Component({
   imports: [RouterLink, DatePipe, SearchBox],
@@ -70,25 +78,29 @@ export class HeaderComponent {
     // Un strike (strike_received) no abre nada: el aviso ya lo explica todo
   }
 
-  /** Lleva adonde se puede responder o valorar; si ya no se puede, a la conversación. */
+  /** Lleva adonde se puede responder, confirmar o valorar; si ya no se puede, a la conversación. */
   private abrirSolicitud(tipo: string, id: number): void {
     const abrirChat = () => this.ir(['/mensajes', id]);
+    const estadoPorAtender = ESTADO_POR_ATENDER[tipo];
 
-    if (!['offer_received', 'counteroffer_received', 'exchange_completed'].includes(tipo)) {
+    if (!estadoPorAtender) {
       abrirChat();
       return;
     }
 
     this.chat.offer(id).subscribe({
       next: (s) => {
-        const otra = s.requester.id === this.auth.user()?.id ? s.owner : s.requester;
+        const soySolicitante = s.requester.id === this.auth.user()?.id;
+        const miLibro = soySolicitante ? s.offered_book : s.requested_book;
+        const otra = soySolicitante ? s.owner : s.requester;
 
-        if (tipo === 'offer_received' && s.status === 'pending') {
-          this.ir(['/perfil/ofertas'], { book_id: s.requested_book.id });
-        } else if (tipo === 'counteroffer_received' && s.status === 'counteroffer') {
-          this.ir(['/perfil/ofertas'], { book_id: s.offered_book?.id });
-        } else if (tipo === 'exchange_completed' && s.can_rate && otra.id) {
+        if (s.status !== estadoPorAtender) {
+          abrirChat();
+        } else if (s.can_rate && otra.id) {
           this.ir(['/usuarios', otra.id, 'valoraciones'], { valorar: id });
+        } else if (s.status !== 'completed' && miLibro) {
+          const tab = soySolicitante ? 'enviadas' : 'recibidas';
+          this.ir(['/perfil/ofertas'], { book_id: miLibro.id, tab });
         } else {
           abrirChat();
         }

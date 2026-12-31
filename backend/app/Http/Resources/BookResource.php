@@ -42,7 +42,7 @@ class BookResource extends JsonResource
             'weight' => $this->weight === null ? null : (float) $this->weight,
             /** Portada de Open Library, o `null` si no hay. */
             'cover_url' => $this->cover_url,
-            /** `true`: trueque y donación; `false`: solo trueque. */
+            /** `true`: solo donación; `false`: solo trueque. */
             'is_donation' => $this->is_donation,
             'notes' => $this->notes,
             /** @var 'available'|'locked'|'reserved'|'delivered'|'paused'|'hidden'|'withdrawn' */

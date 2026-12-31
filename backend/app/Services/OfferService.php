@@ -55,6 +55,8 @@ class OfferService
             $this->ensureRequestable($requested);
             if ($data['type'] === 'donation') {
                 $this->ensureDonationAllowed($requested);
+            } else {
+                $this->ensureTradeAllowed($requested);
             }
             $this->ensureNoOpenOffer($requester, $requested);
             if ($offered !== null) {
@@ -245,7 +247,7 @@ class OfferService
      * That the new book is the requester's and a different one was checked by the controller (422).
      *
      * @throws BusinessRuleException INVALID_STATUS (not pending, or a donation), COUNTEROFFER_ALREADY_MADE,
-     *                               BOOK_LOCKED or BOOK_NOT_AVAILABLE (the new book)
+     *                               BOOK_LOCKED, BOOK_NOT_AVAILABLE or DONATION_ONLY (the new book)
      */
     public function counteroffer(Offer $offer, int $newBookId): Offer
     {
@@ -624,7 +626,7 @@ class OfferService
     }
 
     /**
-     * RN-04: a donation only for books marked «Trueque y donación» (is_donation).
+     * RN-04: a donation only for books marked «Donación» (is_donation).
      * Only called for a donation, so the offer's type doesn't need checking here.
      *
      * @throws BusinessRuleException TRADE_ONLY
@@ -633,6 +635,18 @@ class OfferService
     {
         if (! $requested->is_donation) {
             throw new BusinessRuleException('TRADE_ONLY', 'Este libro es solo para intercambios.');
+        }
+    }
+
+    /**
+     * RN-04: a donation book can only be donated, never traded.
+     *
+     * @throws BusinessRuleException DONATION_ONLY
+     */
+    private function ensureTradeAllowed(Book $requested): void
+    {
+        if ($requested->is_donation) {
+            throw new BusinessRuleException('DONATION_ONLY', 'Este libro es solo para donación.');
         }
     }
 
@@ -654,10 +668,10 @@ class OfferService
     }
 
     /**
-     * The book I offer is available: locked means it is already in another trade (RN-07).
+     * The book I offer is available, and not a donation: locked means it is already in another trade (RN-07).
      * (That it is mine was already checked by StoreOfferRequest.)
      *
-     * @throws BusinessRuleException BOOK_LOCKED or BOOK_NOT_AVAILABLE
+     * @throws BusinessRuleException BOOK_LOCKED, BOOK_NOT_AVAILABLE or DONATION_ONLY
      */
     private function ensureOfferable(Book $offered): void
     {
@@ -667,6 +681,10 @@ class OfferService
 
         if ($offered->status !== 'available') {
             throw new BusinessRuleException('BOOK_NOT_AVAILABLE', 'Ese libro no está disponible para ofrecerlo.');
+        }
+
+        if ($offered->is_donation) {
+            throw new BusinessRuleException('DONATION_ONLY', 'Ese libro es solo para donación: no se puede ofrecer a cambio de otro.');
         }
     }
 }

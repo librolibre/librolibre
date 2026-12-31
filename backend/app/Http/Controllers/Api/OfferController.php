@@ -77,7 +77,7 @@ class OfferController extends Controller
      *
      * RF-20, RF-22. Crea una solicitud en status de `pending`, abre su chat y notifica al propietario.
      * Reglas: RN-02 (no se piden libros propios), RN-03 (un libro ofrecido y uno pedido),
-     * RN-04 (donación solo si `is_donation`), RN-05 y RN-07 (el ofrecido queda bloqueado).
+     * RN-04 (con `is_donation`, solo donación; sin él, solo trueque), RN-05 y RN-07 (el ofrecido queda bloqueado).
      */
     #[Response(status: 409, description: 'La operación incumple una regla de negocio.', type: 'array{message: string, code: string}')]
     public function store(StoreOfferRequest $request, OfferService $offers)

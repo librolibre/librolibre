@@ -786,17 +786,6 @@
   flex-wrap: wrap;
 }
 
-.btn-modal-donacion {
-  background: var(--naranja);
-  font-family: var(--font-sans);
-  color: var(--gris);
-  border: none;
-  border-radius: 999px;
-  padding: 0.6rem 1.2rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .lista-mis-libros {
   max-height: 260px;
   overflow-y: auto;
