@@ -78,4 +78,8 @@ export class OfertasService {
     const params = new HttpParams().set('inbox', 'sent').set('page', page);
     return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
   }
+
+  confirmarEntrega(id: number): Observable<OfferItem> {
+    return this.http.post<OfferItem>(`${this.api}/offers/${id}/confirm-delivery`, {});
+  }
 }

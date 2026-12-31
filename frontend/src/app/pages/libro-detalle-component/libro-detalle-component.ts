@@ -10,12 +10,12 @@ import { CatalogService } from '../../core/catalog.service';
 import { largeCover, originalCover } from '../../core/cover';
 import { BookDetail } from '../../core/models';
 
+import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 import { AvisoService } from '../../core/aviso.service';
 import { ChatService } from '../../core/chat.service';
 import { LibrosService } from '../../core/libros.service';
 import { AdminBook } from '../../core/models';
 import { OfertasService } from '../../core/ofertas.service';
-import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 
 @Component({
   selector: 'app-libro-detalle',
@@ -252,7 +252,7 @@ export class LibroDetalleComponent implements OnInit {
     this.librosService.misLibros(1, '', 100).subscribe({
       next: (res) => {
         const activos = res.data.filter(
-          (l) => l.status !== 'delivered' && l.status !== 'withdrawn',
+          (l) => l.status !== 'delivered' && l.status !== 'withdrawn' && !l.is_donation,
         );
         this.misLibros.set(activos);
         this.cargandoMisLibros.set(false);
