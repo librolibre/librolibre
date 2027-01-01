@@ -44,7 +44,7 @@
   align-items: center;
   gap: 12px;
   margin: 16px 0;
-  color: #c57a45;
+  color: var(--chat-acento, #c57a45);
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -54,7 +54,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: #c57a45;
+  background: var(--chat-acento, #c57a45);
 }
 
 .vacio {
@@ -72,11 +72,26 @@
   padding: 8px 14px;
   border: none;
   border-radius: 999px;
-  background: #c57a45;
+  background: var(--chat-acento, #c57a45);
   color: #fff;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
   box-shadow: 0 3px 8px rgb(0 0 0 / 0.2);
   cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .hilo {
+    padding: 12px;
+  }
+
+  .dia {
+    margin: 12px 0 8px;
+  }
+
+  .bajar {
+    right: 12px;
+    bottom: 10px;
+  }
 }

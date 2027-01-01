@@ -74,8 +74,10 @@ export class CajaMensaje {
     }
   }
 
-  private ajustarAltura(area: HTMLTextAreaElement): void {
+    private ajustarAltura(area: HTMLTextAreaElement): void {
     area.style.height = 'auto';
-    area.style.height = `${Math.min(area.scrollHeight + 2, 120)}px`;
+    const alto = area.scrollHeight + 2;
+    area.style.height = `${Math.min(alto, 120)}px`;
+    area.style.overflowY = alto > 120 ? 'auto' : 'hidden';
   }
 }

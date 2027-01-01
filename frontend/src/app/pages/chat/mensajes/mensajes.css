@@ -7,7 +7,7 @@
   grid-template-columns: 300px 1fr;
   gap: 24px;
   max-width: 1200px;
-  height: calc(100vh - 90px); 
+  height: calc(100vh - 90px);
   margin: 0 auto;
   padding: 20px 24px;
   box-sizing: border-box;
@@ -32,7 +32,14 @@
   display: none;
 }
 
-/* Two columns don't fit: the list or the conversation, one at a time */
+@media (max-width: 1100px) {
+  .mensajes {
+    grid-template-columns: 260px 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+}
+
 @media (max-width: 900px) {
   :host {
     display: flex;
@@ -69,7 +76,6 @@
   }
 }
 
-/* Short screens (a phone on its side): the site header scrolls away to leave room for the chat */
 @media (max-width: 900px) and (max-height: 600px) {
   :host {
     height: auto;

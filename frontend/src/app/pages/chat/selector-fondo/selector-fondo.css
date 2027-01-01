@@ -10,6 +10,7 @@
   color: #fff;
   font: inherit;
   font-size: 0.8rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -22,14 +23,15 @@
   top: calc(100% + 10px);
   right: 0;
   z-index: 50;
-  width: 260px;
+  width: min(260px, calc(100vw - 48px));
+  max-height: min(70vh, 520px);
   padding: 14px;
+  overflow-y: auto;
+  box-sizing: border-box;
   border-radius: 14px;
   background: #f4f4f0;
   color: #232427;
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.3);
-  max-height: min(70vh, 520px);
-  overflow-y: auto;
 }
 
 .titulo {
@@ -116,7 +118,6 @@
   font-size: 0.75rem;
 }
 
-/* Placed from the chat header, so that it doesn't leave the screen */
 @media (max-width: 900px) {
   :host {
     position: static;
@@ -128,8 +129,9 @@
   }
 }
 
-@media (max-width: 600px) {
+@container (max-width: 380px) {
   .abrir {
-    padding-inline: 9px;
+    padding: 4px 8px;
+    font-size: 0.7rem;
   }
 }

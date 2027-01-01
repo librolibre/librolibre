@@ -5,11 +5,24 @@
 }
 
 .tarjeta {
+  max-width: 90%;
   margin: 0;
   padding: 4px 14px;
-  border-radius: 999px;
+  border-radius: 14px;
   background: rgba(35, 36, 39, 0.1);
   color: #4a4b4f;
   font-size: 0.75rem;
+  line-height: 1.4;
   text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  :host {
+    margin: 8px 0;
+  }
+
+  .tarjeta {
+    padding: 4px 12px;
+  }
 }

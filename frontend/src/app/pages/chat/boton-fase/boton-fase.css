@@ -10,6 +10,7 @@
   color: #fff;
   font: inherit;
   font-size: 0.8rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -35,6 +36,7 @@
   border-radius: 999px;
   color: #fff;
   font-size: 0.8rem;
+  white-space: nowrap;
   cursor: help;
 }
 
@@ -42,4 +44,13 @@
   color: #fff;
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+@container (max-width: 380px) {
+  .boton,
+  .pastilla,
+  .pregunta {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+  }
 }
