@@ -8,6 +8,7 @@
     [miId]="miId()"
     (verSolicitud)="verSolicitud.emit(s.id)"
     (denunciar)="denunciando.set(true)"
+    (actualizada)="alActualizarSolicitud($event)"
   />
 }
 

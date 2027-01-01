@@ -123,4 +123,10 @@ export class ChatService {
       };
     });
   }
+
+  confirmarEntrega(offerId: number): Observable<Offer> {
+    return this.http
+      .post<ApiData<Offer>>(`${this.api}/offers/${offerId}/confirm-delivery`, {})
+      .pipe(map((respuesta) => respuesta.data));
+  }
 }

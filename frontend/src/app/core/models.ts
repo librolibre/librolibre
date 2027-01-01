@@ -366,7 +366,10 @@ export interface Offer extends OfferItem {
   /** null for an admin who is not a party. */
   unread_messages: number | null;
   expires_at: string | null;
+  delivery_confirmed_by_me: boolean | null;
+  delivery_confirmed_by_other: boolean | null;
   last_message?: LastMessage | null;
+
 }
 
 /** `text` is written by a person; the rest are offer events the front end shows as cards. */
