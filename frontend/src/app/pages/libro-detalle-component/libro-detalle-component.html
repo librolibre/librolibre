@@ -93,7 +93,9 @@
                 (click)="ofertar()"
               >
                 @if (ofertaActiva()) {
-                  Ya tienes una oferta activa
+                  {{
+                    b.is_donation ? 'Ya has solicitado este libro' : 'Ya tienes una oferta activa'
+                  }}
                 } @else {
                   {{ b.is_donation ? 'Solicitar donación' : 'Ofertar' }}
                 }
@@ -383,7 +385,13 @@
             [disabled]="enviandoOferta() || (!b.is_donation && !libroOfrecidoId())"
             (click)="enviarOferta()"
           >
-            {{ enviandoOferta() ? 'Enviando...' : 'Enviar oferta' }}
+            {{
+              enviandoOferta()
+                ? 'Enviando...'
+                : b.is_donation
+                  ? 'Enviar solicitud'
+                  : 'Enviar oferta'
+            }}
           </button>
         }
       </div>
