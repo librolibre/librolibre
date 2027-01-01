@@ -350,6 +350,10 @@ export interface OfferItem {
   owner: UserSummary;
   message: string | null;
   can_rate?: boolean;
+  /** null for an admin who is not a party. */
+  delivery_confirmed_by_me?: boolean | null;
+  delivery_confirmed_by_other?: boolean | null;
+  unread_messages?: number | null;
   created_at: string;
   updated_at?: string;
 }

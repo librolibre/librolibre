@@ -30,15 +30,6 @@ export class OfertasService {
     return this.http.post(`${this.api}/offers/${id}/accept`, {});
   }
 
-  getOfertasPorLibro(bookId: number, page = 1): Observable<Paginated<OfferItem>> {
-    const params = new HttpParams()
-      .set('inbox', 'received')
-      .set('book_id', bookId)
-      .set('page', page);
-
-    return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
-  }
-
   rechazar(id: number): Observable<unknown> {
     return this.http.post(`${this.api}/offers/${id}/reject`, {});
   }
@@ -74,11 +65,6 @@ export class OfertasService {
     payload: { offered_book_id: number; message?: string | null },
   ): Observable<OfferItem> {
     return this.http.post<OfferItem>(`${this.api}/offers/${id}/counteroffer`, payload);
-  }
-
-  getOfertasEnviadas(page = 1): Observable<Paginated<OfferItem>> {
-    const params = new HttpParams().set('inbox', 'sent').set('page', page);
-    return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
   }
 
   confirmarEntrega(id: number): Observable<OfferItem> {

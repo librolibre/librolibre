@@ -189,6 +189,20 @@
   color: #e4e6e9;
 }
 
+.entrega {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.nota {
+  margin-left: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #c8cbd0;
+}
+
 .btn-ver-ofertas {
   font-size: 0.9rem;
   font-weight: 600;
@@ -203,6 +217,9 @@
 }
 
 .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.28rem 0.85rem;
   border-radius: 999px;
   font-size: 0.8rem;
@@ -253,6 +270,7 @@
 
 .btn-accion {
   border: none;
+  text-decoration: none;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -371,28 +389,6 @@
   border: none;
 }
 
-.btn-completar {
-  background: var(--verde, #5b7f55);
-  color: #fff;
-  border: none;
-  border-radius: 999px;
-  padding: 0.42rem 1rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: filter 0.15s ease;
-}
-
-.btn-completar:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.btn-completar:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
 .tabs-ofertas {
   display: inline-flex;
   gap: 0.35rem;
@@ -434,6 +430,62 @@
   font-size: 0.72rem;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
+}
+
+.sin-leer {
+  min-width: 1.25rem;
+  padding: 0.1rem 0.35rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--naranja, #c97343);
+  color: #ffffff;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.paginador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+}
+
+.pag-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.pag-btn,
+.pag-num {
+  border: 1px solid #5b7f55;
+  background: #f4f4f0;
+  color: #2b3a28;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pag-num.activa {
+  background: #5b7f55;
+  color: #fff;
+}
+
+.pag-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Modal de contraoferta */
@@ -552,26 +604,6 @@
   font-weight: 600;
 }
 
-.modal-mensaje-grupo {
-  margin-top: 0.9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.modal-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(0, 0, 0, 0.25);
-  color: inherit;
-  padding: 0.55rem 0.75rem;
-  font-family: inherit;
-  font-size: 0.88rem;
-  resize: vertical;
-}
-
 .modal-acciones {
   display: flex;
   justify-content: flex-end;
@@ -581,8 +613,11 @@
 
 .tabs-ofertas {
   display: flex;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 0.5rem;
-  margin-bottom: 1.25rem;
+  margin-top: 1rem;
 }
 
 .tab-btn {
@@ -604,19 +639,6 @@
   background: var(--oscuro, #232528);
   color: #fff;
   border-color: var(--oscuro, #232528);
-}
-
-.bloque-contraofertas {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 1.75rem;
-}
-
-.bloque-contraofertas h2 {
-  margin: 0;
-  font-size: 1.15rem;
-  color: var(--oscuro, #262626);
 }
 
 .estado-counteroffer {

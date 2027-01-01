@@ -98,9 +98,9 @@ export class HeaderComponent {
           abrirChat();
         } else if (s.can_rate && otra.id) {
           this.ir(['/usuarios', otra.id, 'valoraciones'], { valorar: id });
-        } else if (s.status !== 'completed' && miLibro) {
+        } else if (s.status !== 'completed') {
           const tab = soySolicitante ? 'enviadas' : 'recibidas';
-          this.ir(['/perfil/ofertas'], { book_id: miLibro.id, tab });
+          this.ir(['/perfil/ofertas'], miLibro ? { book_id: miLibro.id, tab } : { tab });
         } else {
           abrirChat();
         }
