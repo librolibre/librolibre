@@ -304,7 +304,10 @@ export class LibroDetalleComponent implements OnInit {
         },
         error: (err) => {
           this.enviandoOferta.set(false);
-          this.avisos.error(err?.error?.message ?? 'No se pudo enviar la oferta.');
+          this.avisos.error(
+            err?.error?.message ??
+              `No se ha podido enviar la ${b.is_donation ? 'solicitud' : 'oferta'}.`,
+          );
         },
       });
   }
