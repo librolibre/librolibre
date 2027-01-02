@@ -5,7 +5,7 @@ import { FONDOS_CHAT, FondoChat, ID_FOTO_PROPIA } from '../utils/fondos-chat';
 @Component({
   selector: 'app-selector-fondo',
   templateUrl: './selector-fondo.html',
-  styleUrl: './selector-fondo.css',
+  styleUrls: ['../styles/boton-chat.css', './selector-fondo.css'],
   host: {
     '(document:click)': 'clickFuera($event)',
     '(document:keydown.escape)': 'abierto.set(false)',

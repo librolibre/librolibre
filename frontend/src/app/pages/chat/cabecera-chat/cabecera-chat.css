@@ -11,9 +11,13 @@
   justify-content: space-between;
   gap: 14px 24px;
   padding: 14px 20px;
-  border-radius: 12px;
-  background: #232427;
-  color: #fff;
+  border-radius: 16px;
+  background: linear-gradient(#fff, #f7f8f4 48%, #eceee8);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 28px rgb(0 0 0 / 0.14),
+    0 2px 6px rgb(0 0 0 / 0.08);
+  color: var(--oscuro);
 }
 
 .persona,
@@ -40,7 +44,8 @@
 .iniciales {
   display: grid;
   place-items: center;
-  background: #5d8a52;
+  background: var(--verde);
+  color: #fff;
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -56,8 +61,8 @@
 .dato,
 .etiqueta {
   margin: 2px 0 0;
-  color: #b5b5b5;
-  font-size: 0.72rem;
+  color: #5b5e66;
+  font-size: 0.78rem;
 }
 
 .libros {
@@ -73,11 +78,11 @@
   height: 44px;
   border-radius: 3px;
   object-fit: cover;
-  background: #c57a45;
+  background: var(--naranja);
 }
 
 .portada.vacia {
-  background: #5d8a52;
+  background: var(--verde);
 }
 
 .titulo {
@@ -94,15 +99,15 @@
   flex-shrink: 0;
   width: 20px;
   height: 20px;
-  color: #c57a45;
+  color: var(--naranja);
 }
 
 .donacion {
   flex-shrink: 0;
   padding: 3px 10px;
-  border: 1px solid #c57a45;
+  border: 1px solid var(--naranja);
   border-radius: 999px;
-  color: #c57a45;
+  color: var(--naranja);
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -112,49 +117,36 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  width: 100%;
 }
 
+/* El estado no se pulsa: un punto de color y texto, para que no parezca un botón */
 .estado {
-  padding: 4px 12px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
+.estado::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .estado-pending,
-.estado-counteroffer { color: #e0a06f; }
-.estado-accepted {
-  border-color: #8fc283;
-  background: #8fc283;
-  color: #1d2b1a;
-}
-.estado-completed { color: #8fb4e3; }
+.estado-counteroffer { color: #7a5410; }
+.estado-pending::before,
+.estado-counteroffer::before { background: #e0a030; }
+.estado-accepted { color: #2f5d2a; }
+.estado-completed { color: #2c5282; }
 .estado-rejected,
-.estado-cancelled { color: #b5b5b5; }
-
-.boton {
-  padding: 5px 12px;
-  border: 1px solid #b5b5b5;
-  border-radius: 999px;
-  background: none;
-  color: #fff;
-  font: inherit;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.boton:hover {
-  border-color: #fff;
-}
-
-.boton:focus-visible {
-  outline: 2px solid #c57a45;
-  outline-offset: 2px;
-}
-
+.estado-cancelled { color: #5b5e66; }
 
 @container (max-width: 640px) {
   .cabecera {
@@ -186,11 +178,6 @@
     width: 100%;
     gap: 6px;
   }
-
-  .estado,
-  .boton {
-    padding-inline: 10px;
-  }
 }
 
 @container (max-width: 380px) {
@@ -212,11 +199,5 @@
   .cambio {
     width: 16px;
     height: 16px;
-  }
-
-  .estado,
-  .boton {
-    padding: 4px 8px;
-    font-size: 0.7rem;
   }
 }

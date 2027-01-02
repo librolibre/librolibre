@@ -2,7 +2,7 @@
 
 @if (fase() === 'esperando') {
   <span class="pastilla" [title]="otro().username + ' todavía no ha respondido a tu solicitud'">
-    ⏳ Esperando respuesta
+    · Esperando respuesta
   </span>
 }
 
@@ -11,7 +11,7 @@
     class="pastilla"
     [title]="'Esperando a que ' + otro().username + ' lo confirme. Si no lo hace, se completará solo en 3 días.'"
   >
-    ✓ Entrega confirmada
+    · Entrega confirmada
   </span>
 }
 

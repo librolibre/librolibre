@@ -1,5 +1,7 @@
-<h1>Mensajes</h1>
-<p class="subtitulo">Un chat por cada solicitud</p>
+<header class="titulo">
+  <h1>Mensajes</h1>
+  <p>Un chat por cada solicitud</p>
+</header>
 
 @if (error()) {
   <p class="aviso">No se han podido cargar tus conversaciones.</p>
@@ -42,7 +44,7 @@
             </div>
             <p class="detalle">
               <span class="libro"><span aria-hidden="true">📖</span> {{ s.requested_book.title }}</span>
-              <span class="estado" [class.aceptada]="s.status === 'accepted'">{{ nombresEstado[s.status] }}</span>
+              <span [class]="'estado estado-' + s.status">{{ nombresEstado[s.status] }}</span>
             </p>
             <div class="linea">
               @if (s.chat_read_only) {
