@@ -49,8 +49,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  border: 2px solid var(--verde-claro);
-  color: #fff;
+  border: 2px solid var(--verde);
+  color: var(--verde);
   font-size: 1.8rem;
   cursor: pointer;
 }
@@ -63,6 +63,6 @@
 }
 
 .anadir-foto:has(input:focus-visible) {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--oscuro);
   outline-offset: 2px;
 }

@@ -50,9 +50,9 @@
 }
 
 .perfil-caja {
-  border: 1.5px solid var(--verde);
   border-radius: 14px;
   padding: 24px 36px 28px;
+  background: var(--claro);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
 }
 
@@ -66,37 +66,26 @@
 .perfil-form {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 14px;
 }
 
 .campo-fila {
-  width: 100%;
-  max-width: 580px;
-  background: var(--oscuro);
-  color: var(--gris);
-  border-radius: 16px;
-  padding: 14px 28px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 20px;
-  box-sizing: border-box;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.16);
+  padding: 16px 0;
+  border-top: 1px solid #d9dcd4;
 }
 
 .campo-label {
-  width: 140px;
-  text-align: center;
-  font-size: 0.88rem;
-  font-weight: 400;
-  color: var(--gris);
+  width: 180px;
+  font-size: 0.9rem;
+  font-weight: 600;
   flex-shrink: 0;
 }
 
 .campo-control {
   flex: 1;
-  max-width: 310px;
+  max-width: 480px;
   display: flex;
   align-items: center;
 }
@@ -120,9 +109,9 @@
 .campo-control input {
   width: 100%;
   height: 36px;
-  background: var(--gris);
+  background: #fff;
   color: var(--oscuro);
-  border: 1.5px solid var(--naranja-claro);
+  border: 1px solid #a9ada4;
   border-radius: 8px;
   padding: 0 12px;
   font-family: var(--font-sans);
@@ -137,7 +126,7 @@
 }
 
 .campo-control input:focus {
-  box-shadow: 0 0 0 2px rgb(201 120 74 / 0.35);
+  box-shadow: 0 0 0 2px var(--naranja);
 }
 
 .avatar-control {
@@ -162,8 +151,8 @@
 
 .btn-cambiar-foto {
   background: transparent;
-  color: var(--naranja-claro);
-  border: 1.5px solid var(--naranja-claro);
+  color: var(--naranja-texto);
+  border: 1.5px solid var(--naranja);
   border-radius: 999px;
   padding: 5px 18px;
   font-family: var(--font-sans);
@@ -209,8 +198,6 @@
 /* El perfil de otra persona */
 .perfil-caja.publico {
   padding: 32px;
-  border: 0;
-  background: var(--claro);
 }
 
 .presentacion {
@@ -601,12 +588,8 @@
     padding: 22px 24px 26px;
   }
 
-  .campo-fila {
-    padding: 14px 22px;
-  }
-
   .campo-label {
-    width: 120px;
+    width: 140px;
   }
 }
 
@@ -674,21 +657,15 @@
     height: 88px;
   }
 
-  .perfil-form {
-    gap: 12px;
-  }
-
   .campo-fila {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
-    padding: 14px 16px;
-    border-radius: 14px;
+    gap: 8px;
+    padding: 14px 0;
   }
 
   .campo-label {
     width: auto;
-    text-align: left;
   }
 
   .campo-control {
