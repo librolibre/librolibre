@@ -137,6 +137,10 @@ export class CatalogoComponent implements OnInit, OnDestroy {
                 titulo: b.title,
                 genero: b.categories?.map((c) => c.name).join(', ') || '',
                 portada: b.cover_image_url ?? b.cover_url ?? b.photos?.[0]?.url ?? null,
+                autor: b.author,
+                estado: b.condition?.name,
+                esDonacion: b.is_donation,
+                distanciaKm: b.distance_km,
               })),
             );
             this.totalResultados.set(res.meta.total);

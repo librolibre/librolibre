@@ -12,8 +12,15 @@
       />
     }
   </div>
+  @if (libro().esDonacion) {
+    <span class="donacion">Donación</span>
+  }
   <div class="info">
     <p class="titulo">{{ libro().titulo }}</p>
-    <small>{{ libro().genero }}</small>
+    <p class="autor">{{ libro().autor || libro().genero }}</p>
+    <p class="datos">
+      <span>{{ libro().estado }}</span>
+      <span>{{ distancia() }}</span>
+    </p>
   </div>
 </a>
