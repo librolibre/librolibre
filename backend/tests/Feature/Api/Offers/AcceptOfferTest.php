@@ -281,6 +281,27 @@ class AcceptOfferTest extends TestCase
         );
     }
 
+    /** RN-07: Mikel had offered the same book in other trades. They are cancelled, and he is told once, not once per trade. */
+    public function test_the_other_trades_with_the_offered_book_are_cancelled(): void
+    {
+        $luis = User::factory()->create(['username' => 'Luis']);
+        $toLuis = $this->makeOffer($this->mikel, Book::factory()->for($luis)->create(['title' => 'Patria']), 'pending', 'trade', $this->mine);
+        $toAne = $this->makeOffer($this->mikel, Book::factory()->for($this->ane)->create(), 'pending', 'trade', $this->mine);
+
+        $this->postAction($this->offer, 'accept', $this->ane)->assertOk();
+
+        $this->assertOfferIs($toLuis, 'cancelled');
+        $this->assertOfferIs($toAne, 'cancelled');
+        $this->assertBookIs($this->mine, 'reserved');
+        $this->assertCount(1, $this->notificationsOf($luis));
+        // Ane is getting the book: nothing to tell her
+        $this->assertCount(0, $this->notificationsOf($this->ane));
+        $this->assertEqualsCanonicalizing([
+            'Ane ha aceptado tu solicitud de «Cien años de soledad».',
+            '«Rayuela» ya está reservado, así que se han cancelado tus otras 2 ofertas con este libro.',
+        ], array_column($this->notificationsOf($this->mikel), 'text'));
+    }
+
     /** Offers already closed, and open ones for other books, don't change. */
     public function test_other_offers_do_not_change(): void
     {

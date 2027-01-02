@@ -77,7 +77,8 @@ class OfferController extends Controller
      *
      * RF-20, RF-22. Crea una solicitud en status de `pending`, abre su chat y notifica al propietario.
      * Reglas: RN-02 (no se piden libros propios), RN-03 (un libro ofrecido y uno pedido),
-     * RN-04 (con `is_donation`, solo donación; sin él, solo trueque), RN-05 y RN-07 (el ofrecido queda bloqueado).
+     * RN-04 (con `is_donation`, solo donación; sin él, solo trueque), RN-05 y RN-07 (el ofrecido
+     * queda `locked`; puede estar en 10 solicitudes abiertas a la vez, y en la siguiente da 409 `OFFER_LIMIT_REACHED`).
      */
     #[Response(status: 409, description: 'La operación incumple una regla de negocio.', type: 'array{message: string, code: string}')]
     public function store(StoreOfferRequest $request, OfferService $offers)
@@ -112,8 +113,9 @@ class OfferController extends Controller
      *
      * RF-21, RF-23. El propietario acepta una solicitud `pending`, o el solicitante acepta la `counteroffer`.
      * Los dos libros pasan a `reserved` (RN-08). Las demás solicitudes abiertas que piden alguno de ellos pasan a
-     * `rejected` (RN-06), y la que ofrecía alguno de ellos a `cancelled` (RN-07); sus libros ofrecidos vuelven a
-     * estar disponibles. Cada solicitud recibe su tarjeta en el chat y la otra parte, su notificación.
+     * `rejected` (RN-06), y las que ofrecían alguno de ellos a `cancelled` (RN-07); sus libros ofrecidos vuelven a
+     * estar disponibles si no siguen en otra solicitud abierta. Cada solicitud recibe su tarjeta en el chat y se avisa a
+     * las dos partes: quien había ofrecido el libro recibe un solo aviso por todas.
      * Si un libro o un usuario ya no está disponible, 409 `BOOK_NOT_AVAILABLE`.
      */
     #[Response(status: 403, description: 'El usuario no puede aceptar esta solicitud.', type: 'array{message: string}')]
@@ -134,8 +136,8 @@ class OfferController extends Controller
      * Rechazar una solicitud o una contraoferta
      *
      * El propietario rechaza una solicitud `pending`, o el solicitante rechaza la `counteroffer`.
-     * El libro ofrecido vuelve a estar disponible; el chat recibe la tarjeta `rejected` y la otra parte,
-     * la notificación `offer_rejected`.
+     * El libro ofrecido vuelve a estar disponible si no está en otra solicitud abierta; el chat recibe la tarjeta
+     * `rejected` y la otra parte, la notificación `offer_rejected`.
      */
     #[Response(status: 403, description: 'El usuario no puede rechazar esta solicitud.', type: 'array{message: string}')]
     #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]
@@ -155,9 +157,10 @@ class OfferController extends Controller
      * Hacer una contraoferta
      *
      * RN-09. Solo el propietario, solo en trueques `pending` y solo una vez: pide otro libro disponible del
-     * solicitante en lugar del ofrecido. El libro anterior vuelve a estar disponible, el nuevo queda bloqueado,
-     * la solicitud pasa a `counteroffer` y vuelven a contar los 3 días (RN-10). Después, el solicitante solo
-     * acepta o rechaza. Una segunda contraoferta, 409 `COUNTEROFFER_ALREADY_MADE`; en una donación, 409 `INVALID_STATUS`.
+     * solicitante en lugar del ofrecido. El libro anterior vuelve a estar disponible si no está en otra
+     * solicitud abierta, el nuevo queda `locked`, la solicitud pasa a `counteroffer` y vuelven a contar los 3 días
+     * (RN-10). Después, el solicitante solo acepta o rechaza. Si el nuevo ya está en 10 solicitudes abiertas,
+     * 409 `OFFER_LIMIT_REACHED`. Una segunda contraoferta, 409 `COUNTEROFFER_ALREADY_MADE`; en una donación, 409 `INVALID_STATUS`.
      */
     #[Response(status: 403, description: 'El usuario no puede hacer la contraoferta.', type: 'array{message: string}')]
     #[Response(status: 404, description: 'El recurso no existe o no es visible para el usuario.', type: 'array{message: string}')]

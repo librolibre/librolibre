@@ -21,6 +21,9 @@ class Offer extends Model
     /** RN-10: days an open offer waits for an answer (from when it was made, or from the counteroffer). */
     public const EXPIRY_DAYS = 3;
 
+    /** RN-07: how many open offers the same book can be offered in at once. */
+    public const MAX_PER_OFFERED_BOOK = 10;
+
     /** Days after which an exchange only one party confirmed is completed anyway (RN-11). */
     public const DELIVERY_DAYS = 3;
 

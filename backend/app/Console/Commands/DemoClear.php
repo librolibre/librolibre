@@ -120,7 +120,9 @@ class DemoClear extends Command
             ->flatMap(fn (Offer $offer) => [$offer->book_requested_id, $offer->book_offered_id])
             ->filter();
 
-        Book::whereIn('id', $offeredInOpen)->whereNotIn('id', $demoBookIds)->where('status', 'locked')->update(['status' => 'available']);
+        $stillOffered = Offer::whereNotIn('id', $offerIds)->withStatus(Offer::OPEN_STATUSES)->whereNotNull('book_offered_id')->pluck('book_offered_id');
+
+        Book::whereIn('id', $offeredInOpen->diff($stillOffered))->whereNotIn('id', $demoBookIds)->where('status', 'locked')->update(['status' => 'available']);
         Book::whereIn('id', $inAccepted)->whereNotIn('id', $demoBookIds)->where('status', 'reserved')->update(['status' => 'available']);
     }
 }

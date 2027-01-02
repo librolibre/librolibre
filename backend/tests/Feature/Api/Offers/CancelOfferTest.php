@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Offers;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Book;
 use App\Models\Offer;
+use App\Models\OfferStatus;
 use App\Models\User;
 use App\Services\OfferService;
 use Database\Seeders\OfferStatusSeeder;
@@ -143,6 +144,22 @@ class CancelOfferTest extends TestCase
         $this->assertBookStatus($this->mine, 'available');
         // The requested book doesn't change
         $this->assertBookStatus($this->wanted, 'available');
+    }
+
+    /** RN-07: my book is in two offers, so it stays locked until the last one is cancelled. */
+    public function test_the_book_stays_locked_while_it_is_in_another_offer(): void
+    {
+        $another = Offer::factory()->create([
+            'requester_id' => $this->me->id,
+            'book_offered_id' => $this->mine->id,
+            'offer_status_id' => OfferStatus::where('code', 'pending')->value('id'),
+        ]);
+
+        $this->cancel($this->offer)->assertOk();
+        $this->assertBookStatus($this->mine, 'locked');
+
+        $this->cancel($another)->assertOk();
+        $this->assertBookStatus($this->mine, 'available');
     }
 
     /** A donation request: cancelled; there is no offered book, and the requested one doesn't change. */
