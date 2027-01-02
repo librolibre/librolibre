@@ -88,7 +88,13 @@
             @if (b.is_mine) {
               <span class="badge-propio">Es tu libro</span>
             } @else if (noDisponible(); as motivo) {
-              <span class="badge-propio">{{ motivo }}</span>
+              @if (ofertaAceptada()) {
+                <span class="badge-propio aceptada">
+                  ✓ {{ b.is_donation ? 'Tu solicitud' : 'Tu oferta' }} ha sido aceptada
+                </span>
+              } @else {
+                <span class="badge-propio">{{ motivo }}</span>
+              }
             } @else {
               <button
                 type="button"
@@ -313,7 +319,26 @@
       @if (!b.is_donation) {
         @if (cargandoMisLibros()) {
           <p class="modal-estado">Cargando tus libros...</p>
-        } @else if (tieneDisponibles()) {
+        } @else {
+          @if (!tieneDisponibles()) {
+            <div class="modal-vacio">
+              @if (misLibros().length) {
+                <p>Ahora mismo no tienes ningún libro libre para ofrecer.</p>
+                <p>
+                  Un libro que está en una oferta pendiente vuelve a estar libre si se rechaza, se
+                  cancela o pasan 3 días sin respuesta.
+                </p>
+              } @else {
+                <p>No tienes ejemplares disponibles para ofrecer en trueque.</p>
+                <p>Publica un libro para poder ofrecerlo a cambio.</p>
+              }
+              <div class="modal-vacio-acciones">
+                <a routerLink="/subir-libro" class="btn-modal-enviar" (click)="cerrarModalOferta()">
+                  Publicar un ejemplar
+                </a>
+              </div>
+            </div>
+          }
           <div class="lista-mis-libros">
             @for (miLibro of misLibros(); track miLibro.id) {
               <button
@@ -333,30 +358,20 @@
                   <span class="opcion-titulo">{{ miLibro.title }}</span>
                   <span class="opcion-estado">
                     {{ miLibro.condition.name }}
-                    @if (esBloqueado(miLibro)) {
-                      · <strong>No disponible</strong>
+                    @if (motivos[miLibro.status]; as motivo) {
+                      · <strong>{{ motivo }}</strong>
                     }
                   </span>
                 </div>
                 <span class="opcion-check">
                   @if (esBloqueado(miLibro)) {
-                    Bloqueado
+                    No disponible
                   } @else if (libroOfrecidoId() === miLibro.id) {
                     ✓
                   }
                 </span>
               </button>
             }
-          </div>
-        } @else {
-          <div class="modal-vacio">
-            <p>No tienes ejemplares disponibles para ofrecer en trueque.</p>
-            <p>Publica un libro para poder ofrecerlo a cambio.</p>
-            <div class="modal-vacio-acciones">
-              <a routerLink="/subir-libro" class="btn-modal-enviar" (click)="cerrarModalOferta()">
-                Publicar un ejemplar
-              </a>
-            </div>
           </div>
         }
       }

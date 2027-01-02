@@ -121,6 +121,7 @@ h1 {
 }
 
 .datos {
+  padding-block: 0.6rem;
   min-width: 0;
 }
 
@@ -146,6 +147,16 @@ h1 {
   margin: 0;
   color: #b5b5b5;
   font-size: 0.72rem;
+}
+
+.motivo {
+  margin: 0.35rem 0 0;
+  color: #f0d9a8;
+  font-size: 0.82rem;
+}
+
+.motivo a {
+  color: inherit;
 }
 
 .detalle-ofertas {

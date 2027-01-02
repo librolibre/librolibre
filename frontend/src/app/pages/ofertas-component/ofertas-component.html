@@ -112,6 +112,10 @@
             <p class="detalle">{{ libro.is_donation ? 'Donación' : 'Trueque' }}</p>
           </div>
 
+          @if (libro.status === 'reserved') {
+            <span class="badge estado-accepted">✓ Aceptada</span>
+          }
+
           @if (fila.ofertas) {
             <span class="btn-ver-ofertas">
               Ver {{ fila.ofertas }}
@@ -189,7 +193,11 @@
   @let otra = enviada ? oferta.owner : oferta.requester;
   @let pedido = oferta.requested_book;
   @let ofrecido = oferta.offered_book;
-  <article class="fila fila-oferta" [class.ocupada]="ocupado() === oferta.id">
+  <article
+    class="fila fila-oferta"
+    [class.aceptada]="oferta.status === 'accepted'"
+    [class.ocupada]="ocupado() === oferta.id"
+  >
     <a
       [routerLink]="otra.id ? ['/usuarios', otra.id] : null"
       class="avatar-usuario"
@@ -237,6 +245,11 @@
           </p>
         } @else if (oferta.delivery_confirmed_by_other) {
           <p class="entrega">{{ otra.username }} ya ha confirmado la entrega. Faltas tú.</p>
+        } @else {
+          <p class="entrega">
+            {{ oferta.type === 'donation' ? '¡Donación aceptada!' : '¡Intercambio aceptado!' }}
+            Quedad por el chat y confirmad aquí la entrega.
+          </p>
         }
       }
     </div>
@@ -459,14 +472,14 @@
                 <span class="opcion-titulo">{{ ej.title }}</span>
                 <span class="opcion-estado">
                   {{ ej.condition.name }}
-                  @if (ej.status !== 'available') {
-                    · No disponible
+                  @if (motivos[ej.status]; as motivo) {
+                    · <strong>{{ motivo }}</strong>
                   }
                 </span>
               </div>
               <span class="opcion-check">
                 @if (ej.status !== 'available') {
-                  Bloqueado
+                  No disponible
                 } @else if (libroContraofertaId() === ej.id) {
                   ✓
                 }

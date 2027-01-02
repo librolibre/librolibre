@@ -42,7 +42,7 @@
             </div>
             <p class="detalle">
               <span class="libro"><span aria-hidden="true">📖</span> {{ s.requested_book.title }}</span>
-              <span class="estado">{{ nombresEstado[s.status] }}</span>
+              <span class="estado" [class.aceptada]="s.status === 'accepted'">{{ nombresEstado[s.status] }}</span>
             </p>
             <div class="linea">
               @if (s.chat_read_only) {

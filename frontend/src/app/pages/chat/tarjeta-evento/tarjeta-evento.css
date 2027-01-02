@@ -17,6 +17,14 @@
   overflow-wrap: anywhere;
 }
 
+.tarjeta.aceptada {
+  padding: 8px 18px;
+  background: #4a7045;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 @media (max-width: 480px) {
   :host {
     margin: 8px 0;

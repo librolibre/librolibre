@@ -9,7 +9,7 @@ export function textoEvento(mensaje: Pick<Message, 'type' | 'payload'>): string 
     case 'counteroffer':
       return 'Contraoferta: se propone otro libro';
     case 'accepted':
-      return 'Solicitud aceptada';
+      return '✓ Solicitud aceptada: ya podéis quedar';
     case 'rejected':
       return motivo === 'book_reserved'
         ? 'Solicitud cerrada: el libro se ha reservado en otro intercambio'

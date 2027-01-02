@@ -12,5 +12,6 @@ export class TarjetaEvento {
   readonly mensaje = input.required<Message>();
 
   protected readonly texto = computed(() => textoEvento(this.mensaje()));
+  protected readonly aceptada = computed(() => this.mensaje().type === 'accepted');
   protected readonly hora = computed(() => hora(this.mensaje().created_at));
 }

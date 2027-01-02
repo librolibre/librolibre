@@ -6,7 +6,7 @@
   <app-cabecera-chat
     [solicitud]="s"
     [miId]="miId()"
-    (verSolicitud)="verSolicitud.emit(s.id)"
+    (verSolicitud)="abrirSolicitud(s)"
     (denunciar)="denunciando.set(true)"
     (actualizada)="alActualizarSolicitud($event)"
   />

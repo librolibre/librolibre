@@ -121,6 +121,12 @@ h1 {
   font-weight: 600;
 }
 
+.estado.aceptada {
+  border-color: #fff;
+  background: #fff;
+  color: #2e5229;
+}
+
 .vista-previa {
   overflow: hidden;
   font-size: 0.88rem;
