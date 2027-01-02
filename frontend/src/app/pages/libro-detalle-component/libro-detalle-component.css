@@ -26,7 +26,7 @@
 }
 
 .breadcrumbs a {
-  color: var(--verde, #5b7f55);
+  color: var(--verde-texto);
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -39,7 +39,7 @@
 }
 
 .breadcrumbs .sep {
-  color: #7a7a7a;
+  color: #5a5a5a;
   user-select: none;
 }
 
@@ -301,7 +301,7 @@
   border: none;
   border-radius: 999px;
   background: var(--naranja, #c97343);
-  color: var(--oscuro, #1e1e1e);
+  color: #fff;
   font-family: var(--font-sans);
   font-size: 1rem;
   font-weight: 700;
@@ -430,7 +430,7 @@
 
 .btn-contorno-naranja:hover {
   background: var(--naranja, #c97343);
-  color: #1e1e1e;
+  color: #fff;
 }
 
 .card-ubicacion {
@@ -493,14 +493,14 @@
   padding: 0.2rem 0;
   font-family: var(--font-sans);
   font-size: 0.8rem;
-  color: #6b6b66;
+  color: #4f4f4f;
   text-decoration: underline;
   cursor: pointer;
   transition: color 0.15s ease;
 }
 
 .btn-denunciar-link:hover {
-  color: var(--naranja, #c97343);
+  color: var(--naranja-texto);
 }
 
 /* --- Ficha del libro --- */
@@ -608,7 +608,7 @@
 }
 
 .modal-estado a {
-  color: var(--naranja, #c97343);
+  color: var(--naranja-claro);
 }
 
 .lista-mis-libros {
@@ -642,7 +642,7 @@
 }
 
 .opcion-libro.seleccionado {
-  border-color: var(--verde, #5b7f55);
+  border-color: var(--verde-claro);
   background: rgba(91, 127, 85, 0.18);
 }
 
@@ -685,7 +685,7 @@
 
 .opcion-check {
   font-weight: 700;
-  color: var(--verde, #5b7f55);
+  color: var(--verde-claro);
   font-size: 1.1rem;
   width: 20px;
   text-align: center;

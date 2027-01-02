@@ -46,13 +46,13 @@ form {
   place-items: center;
   width: 64px;
   height: 64px;
-  border: 2px solid #c57a45;
+  border: 2px solid var(--naranja-claro);
   border-radius: 8px;
   font-size: 1.6rem;
 }
 
 .opcion.activa .caja {
-  background: #c57a45;
+  background: var(--naranja);
 }
 
 .opcion:has(input:focus-visible) .caja {
@@ -69,7 +69,7 @@ form {
 
 .chip {
   padding: 4px 12px;
-  border: 1px solid #c57a45;
+  border: 1px solid var(--naranja-claro);
   border-radius: 999px;
   background: none;
   color: #fff;
@@ -79,7 +79,7 @@ form {
 }
 
 .chip.activo {
-  background: #c57a45;
+  background: var(--naranja);
 }
 
 .portada-fila {
@@ -99,7 +99,7 @@ form {
   padding: 14px;
   border: none;
   border-radius: 10px;
-  background: #c57a45;
+  background: var(--naranja);
   color: #fff;
   font: inherit;
   font-size: 1rem;
@@ -108,7 +108,7 @@ form {
 }
 
 .publicar:hover {
-  background: #b06a38;
+  background: var(--naranja-texto);
 }
 
 .error-envio {

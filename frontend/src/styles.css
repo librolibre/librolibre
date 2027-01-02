@@ -1,8 +1,15 @@
 :root {
-  --verde: #588157;
+  /* Con texto blanco encima */
+  --verde: #4f7550;
+  --naranja: #b05424;
+  /* Para texto sobre el fondo gris */
+  --verde-texto: #3d5f3e;
+  --naranja-texto: #94441a;
+  /* Para texto y bordes sobre fondo oscuro */
+  --verde-claro: #8fc283;
+  --naranja-claro: #e0905f;
   --gris: #d9d9d9;
   --oscuro: #22242a;
-  --naranja: #c9784a;
   --claro: #f4f4f0;
   --font-serif: 'Instrument Serif', serif;
   --font-sans: 'Inter', sans-serif;

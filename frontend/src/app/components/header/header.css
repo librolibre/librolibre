@@ -40,7 +40,7 @@ app-search-box {
 
 .boton-acceso {
   background: var(--naranja);
-  color: var(--gris);
+  color: #fff;
   height: 36px;
   padding: 0 26px;
   border: none;
@@ -127,7 +127,7 @@ app-search-box {
 
 .btn-notificaciones {
   background: var(--naranja);
-  color: var(--gris);
+  color: #fff;
 }
 
 .btn-notificaciones svg {
@@ -231,7 +231,7 @@ app-search-box {
 /* Destacado múltiple para no leídas (borde, fondo, negrita, punto y etiqueta) */
 .notif-item.no-leida {
   background: rgba(201, 115, 67, 0.12);
-  border-left-color: var(--naranja, #c97343);
+  border-left-color: var(--naranja-claro);
   color: #ffffff;
 }
 
@@ -247,7 +247,7 @@ app-search-box {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--naranja, #c97343);
+  background: var(--naranja-claro);
 }
 
 .notif-contenido {
@@ -306,7 +306,7 @@ app-search-box {
 
 .btn-crear {
   background: var(--verde);
-  color: var(--gris);
+  color: #fff;
 }
 
 .btn-crear svg {

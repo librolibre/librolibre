@@ -12,28 +12,28 @@ export interface TemaChat {
 export const TEMAS_CHAT: Record<IdTema, TemaChat> = {
   original: {
     miaFondo: '#d6e0d2',
-    miaBorde: '#5d8a52',
+    miaBorde: 'var(--verde)',
     miaTexto: '#232427',
     suyaFondo: '#232427',
     suyaTexto: '#ffffff',
-    acento: '#c57a45',
+    acento: 'var(--naranja)',
   },
   
   verde: {
     miaFondo: '#d6e0d2',
-    miaBorde: '#5d8a52',
+    miaBorde: 'var(--verde)',
     miaTexto: '#232427',
     suyaFondo: '#24321f',
     suyaTexto: '#ffffff',
-    acento: '#5d8a52',
+    acento: 'var(--verde)',
   },
   naranja: {
     miaFondo: '#f6dfcf',
-    miaBorde: '#c97343',
+    miaBorde: 'var(--naranja)',
     miaTexto: '#2b211b',
     suyaFondo: '#3a2a22',
     suyaTexto: '#ffffff',
-    acento: '#c97343',
+    acento: 'var(--naranja)',
   },
   azul: {
     miaFondo: '#d6e4ee',

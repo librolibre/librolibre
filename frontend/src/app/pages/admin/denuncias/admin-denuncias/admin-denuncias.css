@@ -16,8 +16,8 @@
 }
 
 .pestana.activa {
-  border-bottom-color: #c57a45;
-  color: #c57a45;
+  border-bottom-color: var(--naranja);
+  color: var(--naranja-texto);
   font-weight: 600;
 }
 

@@ -43,7 +43,7 @@
 .campo select:focus,
 .campo textarea:focus {
   outline: none;
-  border-color: #c57a45;
+  border-color: var(--naranja-claro);
 }
 
 .campo textarea {
@@ -75,7 +75,7 @@
 
 .boton-secundario {
   padding: 8px 14px;
-  border: 1px solid #c57a45;
+  border: 1px solid var(--naranja-claro);
   border-radius: 6px;
   background: none;
   color: #fff;

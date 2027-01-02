@@ -27,7 +27,7 @@
 }
 
 :host(.mia) .burbuja {
-  border: 1px solid var(--chat-mia-borde, #5d8a52);
+  border: 1px solid var(--chat-mia-borde, var(--verde));
   background: var(--chat-mia-fondo, #d6e0d2);
   color: var(--chat-mia-texto, #232427);
 }

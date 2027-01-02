@@ -27,13 +27,13 @@ h1 {
 
 .cabecera p {
   margin: 4px 0 0;
-  color: #5f6360;
+  color: #4a4a4a;
 }
 
 .boton-subir {
   padding: 10px 16px;
   border-radius: 8px;
-  background: #c57a45;
+  background: var(--naranja);
   color: #fff;
   font-weight: 600;
   text-align: center;
@@ -42,7 +42,7 @@ h1 {
 }
 
 .boton-subir:hover {
-  background: #b06a38;
+  background: var(--naranja-texto);
 }
 
 .pestanas {
@@ -71,8 +71,8 @@ h1 {
 }
 
 .pestana.activa {
-  border-bottom-color: #c57a45;
-  color: #c57a45;
+  border-bottom-color: var(--naranja);
+  color: var(--naranja-texto);
   font-weight: 600;
 }
 
@@ -236,11 +236,11 @@ h1 {
 .accion.editar,
 .accion.pausar,
 .accion.reactivar {
-  background: #5d8a52;
+  background: var(--verde);
 }
 
 .accion.retirar {
-  background: #c57a45;
+  background: var(--naranja);
 }
 
 .accion:hover {

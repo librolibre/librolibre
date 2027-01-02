@@ -201,7 +201,7 @@
       <!-- Spinner de la búsqueda superior: tapa los resultados y se desvanece al terminar -->
       <div class="capa-carga" [class.visible]="busquedaService.buscando()">
         <!-- Siempre en el DOM para que se desvanezca junto con la capa -->
-        <app-spinner [size]="44" color="#5b7f55" label="Buscando libros" />
+        <app-spinner [size]="44" color="var(--verde)" label="Buscando libros" />
       </div>
 
       @if (vista() === 'mapa') {

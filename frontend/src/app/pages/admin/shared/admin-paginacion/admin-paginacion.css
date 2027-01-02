@@ -9,10 +9,10 @@
 
 .paginacion button {
   padding: 6px 12px;
-  border: 1px solid #5e8a57;
+  border: 1px solid var(--verde);
   border-radius: 6px;
   background: #fff;
-  color: #5e8a57;
+  color: var(--verde);
   cursor: pointer;
 }
 

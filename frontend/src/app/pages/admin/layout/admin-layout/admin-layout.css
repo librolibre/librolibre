@@ -38,7 +38,7 @@
 .marca-badge {
   padding: 2px 6px;
   border-radius: 4px;
-  background-color: #c8784a;
+  background-color: var(--naranja);
   color: #fff;
   font-size: 0.6rem;
   font-weight: 700;
