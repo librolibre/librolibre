@@ -52,10 +52,9 @@
     }
   }
 
-  <section class="perfil-caja">
-    <h2>Información pública</h2>
-
+  <section class="perfil-caja" [class.publico]="!esPropio() && otro()">
     @if (esPropio()) {
+      <h2>Información pública</h2>
       <form class="perfil-form" [formGroup]="form" (ngSubmit)="guardar()">
         <div class="campo-fila">
           <label class="campo-label">Imagen de perfil</label>
@@ -137,24 +136,44 @@
         </div>
       </form>
     } @else if (otro(); as usuario) {
-      <dl class="perfil-form">
-        <div class="campo-fila">
-          <dt class="campo-label">Imagen de perfil</dt>
-          <dd class="campo-control">
-            <div class="avatar-preview">
-              @if (usuario.photo_url) {
-                <img [src]="usuario.photo_url" [alt]="usuario.username" />
+      <div class="presentacion">
+        @if (usuario.photo_url) {
+          <img class="foto" [src]="usuario.photo_url" alt="" referrerpolicy="no-referrer" />
+        } @else {
+          <span class="foto" aria-hidden="true">{{ usuario.username.charAt(0) }}</span>
+        }
+        <div>
+          <h2>{{ usuario.username }}</h2>
+          <p>{{ usuario.description || 'Sin descripción' }}</p>
+          @if (idiomas().length) {
+            <ul class="idiomas" aria-label="Idiomas en los que lee">
+              @for (idioma of idiomas(); track idioma) {
+                <li>{{ idioma }}</li>
               }
-            </div>
+            </ul>
+          }
+        </div>
+      </div>
+
+      <dl class="cifras">
+        <div>
+          <dt>{{ usuario.ratings_count === 1 ? 'valoración' : 'valoraciones' }}</dt>
+          <dd>
+            @if (usuario.average_rating !== null) {
+              ★ {{ usuario.average_rating.toFixed(1).replace('.', ',') }}
+              <span>({{ usuario.ratings_count }})</span>
+            } @else {
+              0
+            }
           </dd>
         </div>
-        <div class="campo-fila">
-          <dt class="campo-label">Nombre de usuario</dt>
-          <dd class="campo-control">{{ usuario.username }}</dd>
+        <div>
+          <dt>{{ usuario.exchanges_count === 1 ? 'intercambio' : 'intercambios' }}</dt>
+          <dd>{{ usuario.exchanges_count }}</dd>
         </div>
-        <div class="campo-fila">
-          <dt class="campo-label">Descripción</dt>
-          <dd class="campo-control">{{ usuario.description || 'Sin descripción' }}</dd>
+        <div>
+          <dt>en LibroLibre</dt>
+          <dd>desde {{ usuario.member_since.slice(0, 4) }}</dd>
         </div>
       </dl>
     } @else if (noEncontrado()) {
