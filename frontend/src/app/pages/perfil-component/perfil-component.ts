@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { GoogleMap } from '../../components/google-map/google-map';
 import { HeaderComponent } from '../../components/header/header';
+import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 import { AuthService } from '../../core/auth.service';
 import { AvisoService } from '../../core/aviso.service';
@@ -23,6 +24,7 @@ import { AdminAviso } from '../admin/shared/admin-aviso/admin-aviso';
     PerfilNav,
     GoogleMap,
     AdminAviso,
+    ModalDenuncia,
   ],
   selector: 'app-perfil-component',
   styleUrl: './perfil-component.css',
@@ -46,6 +48,7 @@ export class PerfilComponent implements OnInit {
   /** El usuario del perfil cuando no es el propio. */
   protected readonly otro = signal<OwnUser | null>(null);
   protected readonly noEncontrado = signal(false);
+  protected readonly denunciando = signal(false);
 
   /** Las personas que he bloqueado; null mientras se cargan. */
   protected readonly bloqueados = signal<UserSummary[] | null>(null);

@@ -19,10 +19,17 @@
 
     @if (esPropio()) {
       <button type="button" class="btn-cerrar-sesion" (click)="logout()">Cerrar sesión</button>
-    } @else if (auth.user() && otro() && !otro()!.blocked_by_me) {
-      <button type="button" class="btn-bloquear" (click)="confirmarBloqueo.showModal()">
-        Bloquear
-      </button>
+    } @else if (auth.user() && otro()) {
+      <div class="perfil-acciones">
+        <button type="button" class="btn-denunciar" (click)="denunciando.set(true)">
+          Denunciar
+        </button>
+        @if (!otro()!.blocked_by_me) {
+          <button type="button" class="btn-bloquear" (click)="confirmarBloqueo.showModal()">
+            Bloquear
+          </button>
+        }
+      </div>
     }
   </div>
 
@@ -258,6 +265,10 @@
     </div>
   }
 </dialog>
+
+@if (denunciando() && otro(); as usuario) {
+  <app-modal-denuncia [usuario]="usuario" (cerrar)="denunciando.set(false)" />
+}
 
 <app-admin-aviso />
 <app-footer />
