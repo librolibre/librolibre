@@ -1,8 +1,8 @@
 .tarjeta {
   padding: 20px 24px;
   border-radius: 12px;
-  background: #232427;
-  color: #fff;
+  background: var(--claro);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.1);
 }
 
 .tarjeta h2 {
@@ -32,9 +32,9 @@
 .campo select,
 .campo textarea {
   padding: 8px 10px;
-  border: 1px solid transparent;
+  border: 1px solid #a9ada4;
   border-radius: 6px;
-  background: #e4e4e4;
+  background: #fff;
   color: #232427;
   font: inherit;
 }
@@ -42,8 +42,8 @@
 .campo input:focus,
 .campo select:focus,
 .campo textarea:focus {
-  outline: none;
-  border-color: var(--naranja-claro);
+  outline: 2px solid var(--naranja);
+  border-color: transparent;
 }
 
 .campo textarea {
@@ -52,33 +52,33 @@
 
 .contador {
   align-self: flex-end;
-  color: #9a9a9a;
+  color: #5a5a5a;
   font-size: 0.7rem;
 }
 
 .error {
-  color: #f0a08a;
+  color: #a83232;
   font-size: 0.75rem;
 }
 
 .ok {
-  color: #9fd19a;
+  color: #2e6b2a;
   font-size: 0.75rem;
 }
 
 .ayuda {
   display: block;
   margin-top: 10px;
-  color: #9a9a9a;
+  color: #5a5a5a;
   font-size: 0.7rem;
 }
 
 .boton-secundario {
   padding: 8px 14px;
-  border: 1px solid var(--naranja-claro);
+  border: 1px solid var(--naranja);
   border-radius: 6px;
   background: none;
-  color: #fff;
+  color: var(--naranja-texto);
   font: inherit;
   font-size: 0.75rem;
   white-space: nowrap;

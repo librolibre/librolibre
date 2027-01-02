@@ -46,17 +46,18 @@ form {
   place-items: center;
   width: 64px;
   height: 64px;
-  border: 2px solid var(--naranja-claro);
+  border: 2px solid var(--naranja);
   border-radius: 8px;
   font-size: 1.6rem;
 }
 
 .opcion.activa .caja {
   background: var(--naranja);
+  color: #fff;
 }
 
 .opcion:has(input:focus-visible) .caja {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--oscuro);
   outline-offset: 2px;
 }
 
@@ -69,10 +70,10 @@ form {
 
 .chip {
   padding: 4px 12px;
-  border: 1px solid var(--naranja-claro);
+  border: 1px solid var(--naranja);
   border-radius: 999px;
   background: none;
-  color: #fff;
+  color: var(--oscuro);
   font: inherit;
   font-size: 0.75rem;
   cursor: pointer;
@@ -80,6 +81,7 @@ form {
 
 .chip.activo {
   background: var(--naranja);
+  color: #fff;
 }
 
 .portada-fila {
