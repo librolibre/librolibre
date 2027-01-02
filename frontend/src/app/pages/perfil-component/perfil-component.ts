@@ -15,6 +15,14 @@ import { OwnUser, UpdatePerfilDto, UserSummary } from '../../core/models';
 import { PerfilService } from '../../core/perfil.service';
 import { AdminAviso } from '../admin/shared/admin-aviso/admin-aviso';
 
+const nombresIdiomas = new Intl.DisplayNames('es', { type: 'language' });
+
+function nombreIdioma(codigo: string): string {
+  if (codigo === 'zz') return 'Otro idioma';
+  const nombre = nombresIdiomas.of(codigo) ?? codigo;
+  return nombre.charAt(0).toUpperCase() + nombre.slice(1);
+}
+
 @Component({
   imports: [
     HeaderComponent,
@@ -47,6 +55,7 @@ export class PerfilComponent implements OnInit {
 
   /** El usuario del perfil cuando no es el propio. */
   protected readonly otro = signal<OwnUser | null>(null);
+  protected readonly idiomas = computed(() => (this.otro()?.languages ?? []).map(nombreIdioma));
   protected readonly noEncontrado = signal(false);
   protected readonly denunciando = signal(false);
 
