@@ -58,8 +58,10 @@
 
 .privacidad-caja h1 {
   margin: 0 0 1.25rem;
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 2.5rem;
+  font-weight: 400;
+  line-height: 1.1;
   color: #ffffff;
 }
 
@@ -255,7 +257,7 @@ form {
   }
 
   .privacidad-caja h1 {
-    font-size: 1.4rem;
+    font-size: 2rem;
     margin-bottom: 1rem;
   }
 
