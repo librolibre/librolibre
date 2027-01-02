@@ -9,8 +9,8 @@ import { PerfilNav } from '../../../components/perfil-nav/perfil-nav';
 import { AuthService } from '../../../core/auth.service';
 import { AvisoService } from '../../../core/aviso.service';
 import { LibrosService } from '../../../core/libros.service';
-import { AdminBook, BookStatus } from '../../../core/models';
-import { OfertasService } from '../../../core/ofertas.service';
+import { AdminBook, BookStatus, OfferItem } from '../../../core/models';
+import { MAX_OFERTAS_POR_LIBRO, OfertasService } from '../../../core/ofertas.service';
 import { AdminAviso } from '../../admin/shared/admin-aviso/admin-aviso';
 import { ModalMotivo } from '../../admin/shared/modal-motivo/modal-motivo';
 import { MOTIVO_NO_DISPONIBLE } from '../../../core/motivo-libro';
@@ -58,6 +58,8 @@ export class MisLibros {
 
   private readonly ofertasService = inject(OfertasService);
   protected readonly conteoOfertas = signal<Record<number, number>>({});
+  private readonly enviadas = signal<OfferItem[]>([]);
+  protected readonly maxOfertas = MAX_OFERTAS_POR_LIBRO;
 
   private readonly route = inject(ActivatedRoute);
   protected readonly routeUserId = signal<number | null>(null);
@@ -130,6 +132,14 @@ export class MisLibros {
     this.ofertasService.contarRecibidasPorLibro().subscribe({
       next: (conteo) => this.conteoOfertas.set(conteo),
     });
+    this.ofertasService.getEnviadasAbiertas().subscribe({
+      next: (enviadas) => this.enviadas.set(enviadas),
+    });
+  }
+
+  /** En cuántas ofertas mías está este libro. */
+  protected enviadasCon(bookId: number): number {
+    return this.enviadas().filter((o) => o.offered_book?.id === bookId).length;
   }
 
   protected ofertasDeLibro(bookId: number): number {
