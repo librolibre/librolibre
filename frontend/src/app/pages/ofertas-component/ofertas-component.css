@@ -35,8 +35,10 @@
 
 .cabecera h1 {
   margin: 0 0 0.25rem;
-  font-size: 1.85rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 2.5rem;
+  font-weight: 400;
+  line-height: 1.1;
 }
 
 .cabecera p {
@@ -841,7 +843,7 @@
   }
 
   .cabecera h1 {
-    font-size: 1.55rem;
+    font-size: 2.25rem;
   }
 
   .btn-volver {
@@ -929,7 +931,7 @@
   }
 
   .cabecera h1 {
-    font-size: 1.35rem;
+    font-size: 2rem;
   }
 
   .cabecera p {
