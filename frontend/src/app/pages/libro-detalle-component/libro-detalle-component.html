@@ -308,110 +308,200 @@
         </button>
       </div>
 
-      <p class="modal-subtitulo">
-        @if (b.is_donation) {
-          Vas a solicitar <strong>«{{ b.title }}»</strong> a {{ b.owner.username }}.
-        } @else {
-          Elige cuál de tus libros quieres ofrecer por <strong>«{{ b.title }}»</strong>.
-        }
-      </p>
+      @if (libroAlLimite(); as lleno) {
+        <p class="modal-subtitulo">
+          Ya has ofrecido <strong>«{{ lleno.title }}»</strong> en {{ maxOfertas }} ofertas. Cancela
+          una para hacer otra.
+        </p>
 
-      @if (!b.is_donation) {
-        @if (cargandoMisLibros()) {
-          <p class="modal-estado">Cargando tus libros...</p>
-        } @else {
-          @if (!tieneDisponibles()) {
-            <div class="modal-vacio">
-              @if (misLibros().length) {
-                <p>Ahora mismo no tienes ningún libro libre para ofrecer.</p>
-                <p>
-                  Un libro que está en una oferta pendiente vuelve a estar libre si se rechaza, se
-                  cancela o pasan 3 días sin respuesta.
-                </p>
+        <ul class="lista-limite">
+          @for (oferta of ofertasCon(lleno.id); track oferta.id) {
+            <li class="oferta-limite">
+              @if (oferta.requested_book.cover_url; as url) {
+                <img [src]="url" alt="" class="opcion-miniatura" />
               } @else {
-                <p>No tienes ejemplares disponibles para ofrecer en trueque.</p>
-                <p>Publica un libro para poder ofrecerlo a cambio.</p>
-              }
-              <div class="modal-vacio-acciones">
-                <a routerLink="/subir-libro" class="btn-modal-enviar" (click)="cerrarModalOferta()">
-                  Publicar un ejemplar
-                </a>
-              </div>
-            </div>
-          }
-          <div class="lista-mis-libros">
-            @for (miLibro of misLibros(); track miLibro.id) {
-              <button
-                type="button"
-                class="opcion-libro"
-                [class.seleccionado]="libroOfrecidoId() === miLibro.id"
-                [class.bloqueado]="esBloqueado(miLibro)"
-                [disabled]="esBloqueado(miLibro)"
-                (click)="!esBloqueado(miLibro) && libroOfrecidoId.set(miLibro.id)"
-              >
-                @if (imagenLibroPropio(miLibro); as url) {
-                  <img [src]="url" [alt]="miLibro.title" class="opcion-miniatura" />
-                } @else {
-                  <div class="opcion-miniatura sin-foto">{{ miLibro.title.charAt(0) }}</div>
-                }
-                <div class="opcion-info">
-                  <span class="opcion-titulo">{{ miLibro.title }}</span>
-                  <span class="opcion-estado">
-                    {{ miLibro.condition.name }}
-                    @if (motivos[miLibro.status]; as motivo) {
-                      · <strong>{{ motivo }}</strong>
-                    }
-                  </span>
+                <div class="opcion-miniatura sin-foto">
+                  {{ oferta.requested_book.title.charAt(0) }}
                 </div>
-                <span class="opcion-check">
-                  @if (esBloqueado(miLibro)) {
-                    No disponible
-                  } @else if (libroOfrecidoId() === miLibro.id) {
-                    ✓
+              }
+              <div class="opcion-info">
+                <span class="opcion-titulo">{{ oferta.requested_book.title }}</span>
+                <span class="opcion-estado">
+                  {{ oferta.owner.username }}
+                  @if (oferta.status === 'counteroffer') {
+                    · Contraoferta
+                  }
+                  @if (oferta.expires_at) {
+                    · Caduca el {{ oferta.expires_at | date: 'dd/MM' }}
                   }
                 </span>
-              </button>
-            }
-          </div>
-        }
-      }
+              </div>
+              @if (ofertaPorCancelar() === oferta.id) {
+                <div class="limite-confirmar">
+                  <button
+                    type="button"
+                    class="btn-limite confirmar"
+                    [disabled]="cancelandoOferta()"
+                    (click)="cancelarOferta(oferta, lleno)"
+                  >
+                    {{ oferta.status === 'counteroffer' ? 'Sí, rechazar' : 'Sí, cancelar' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-limite"
+                    [disabled]="cancelandoOferta()"
+                    (click)="ofertaPorCancelar.set(null)"
+                  >
+                    No
+                  </button>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="btn-limite"
+                  [disabled]="cancelandoOferta()"
+                  [attr.aria-label]="
+                    (oferta.status === 'counteroffer' ? 'Rechazar' : 'Cancelar') +
+                    ' la oferta por ' +
+                    oferta.requested_book.title
+                  "
+                  (click)="ofertaPorCancelar.set(oferta.id)"
+                >
+                  {{ oferta.status === 'counteroffer' ? 'Rechazar' : 'Cancelar' }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
 
-      @if (b.is_donation || (!cargandoMisLibros() && tieneDisponibles())) {
-        <div class="modal-mensaje-grupo">
-          <label for="mensaje-oferta">Mensaje <span class="opcional">(opcional)</span></label>
-          <textarea
-            id="mensaje-oferta"
-            class="modal-textarea"
-            rows="3"
-            maxlength="500"
-            placeholder="Escribe un comentario para el propietario..."
-            [ngModel]="mensajeOferta()"
-            (ngModelChange)="mensajeOferta.set($event)"
-          ></textarea>
-        </div>
-      }
-
-      <div class="modal-acciones">
-        <button type="button" class="btn-modal-cancelar" (click)="cerrarModalOferta()">
-          Cancelar
-        </button>
-        @if (b.is_donation || (!cargandoMisLibros() && tieneDisponibles())) {
+        <div class="modal-acciones">
           <button
             type="button"
-            class="btn-modal-enviar"
-            [disabled]="enviandoOferta() || (!b.is_donation && !libroOfrecidoId())"
-            (click)="enviarOferta()"
+            class="btn-modal-cancelar"
+            [disabled]="cancelandoOferta()"
+            (click)="libroAlLimite.set(null)"
           >
-            {{
-              enviandoOferta()
-                ? 'Enviando...'
-                : b.is_donation
-                  ? 'Enviar solicitud'
-                  : 'Enviar oferta'
-            }}
+            Volver a mis libros
           </button>
+        </div>
+      } @else {
+        <p class="modal-subtitulo">
+          @if (b.is_donation) {
+            Vas a solicitar <strong>«{{ b.title }}»</strong> a {{ b.owner.username }}.
+          } @else {
+            Elige cuál de tus libros quieres ofrecer por <strong>«{{ b.title }}»</strong>.
+          }
+        </p>
+
+        @if (!b.is_donation) {
+          @if (cargandoMisLibros()) {
+            <p class="modal-estado">Cargando tus libros...</p>
+          } @else {
+            @if (!tieneDisponibles()) {
+              <div class="modal-vacio">
+                @if (misLibros().length) {
+                  <p>Ahora mismo no tienes ningún libro libre para ofrecer.</p>
+                  <p>Debajo de cada uno tienes el motivo.</p>
+                } @else {
+                  <p>No tienes ejemplares disponibles para ofrecer en trueque.</p>
+                  <p>Publica un libro para poder ofrecerlo a cambio.</p>
+                }
+                <div class="modal-vacio-acciones">
+                  <a
+                    routerLink="/subir-libro"
+                    class="btn-modal-enviar"
+                    (click)="cerrarModalOferta()"
+                  >
+                    Publicar un ejemplar
+                  </a>
+                </div>
+              </div>
+            }
+            <div class="lista-mis-libros">
+              @for (miLibro of misLibros(); track miLibro.id) {
+                <button
+                  type="button"
+                  class="opcion-libro"
+                  [class.seleccionado]="libroOfrecidoId() === miLibro.id"
+                  [class.bloqueado]="esBloqueado(miLibro)"
+                  [disabled]="esBloqueado(miLibro)"
+                  (click)="elegirLibro(miLibro)"
+                >
+                  @if (imagenLibroPropio(miLibro); as url) {
+                    <img [src]="url" [alt]="miLibro.title" class="opcion-miniatura" />
+                  } @else {
+                    <div class="opcion-miniatura sin-foto">{{ miLibro.title.charAt(0) }}</div>
+                  }
+                  <div class="opcion-info">
+                    <span class="opcion-titulo">{{ miLibro.title }}</span>
+                    <span class="opcion-estado">
+                      {{ miLibro.condition.name }}
+                      @if (motivos[miLibro.status]; as motivo) {
+                        · <strong>{{ motivo }}</strong>
+                      } @else if (ofertasCon(miLibro.id).length; as total) {
+                        · En {{ total }} de {{ maxOfertas }} ofertas
+                      }
+                    </span>
+                  </div>
+                  <span class="opcion-check">
+                    @if (esBloqueado(miLibro)) {
+                      No disponible
+                    } @else if (libroOfrecidoId() === miLibro.id) {
+                      ✓
+                    } @else if (ofertasCon(miLibro.id).length >= maxOfertas) {
+                      Cancelar una
+                    }
+                  </span>
+                </button>
+              }
+            </div>
+          }
         }
-      </div>
+
+        @if (ofertasCon(libroOfrecidoId()).length; as total) {
+          <p class="modal-nota">
+            Ya lo ofreces en {{ total === 1 ? 'otra oferta' : 'otras ' + total + ' ofertas' }}: se
+            lo queda quien acepte primero.
+          </p>
+        }
+
+        @if (b.is_donation || (!cargandoMisLibros() && tieneDisponibles())) {
+          <div class="modal-mensaje-grupo">
+            <label for="mensaje-oferta">Mensaje <span class="opcional">(opcional)</span></label>
+            <textarea
+              id="mensaje-oferta"
+              class="modal-textarea"
+              rows="3"
+              maxlength="500"
+              placeholder="Escribe un comentario para el propietario..."
+              [ngModel]="mensajeOferta()"
+              (ngModelChange)="mensajeOferta.set($event)"
+            ></textarea>
+          </div>
+        }
+
+        <div class="modal-acciones">
+          <button type="button" class="btn-modal-cancelar" (click)="cerrarModalOferta()">
+            Cancelar
+          </button>
+          @if (b.is_donation || (!cargandoMisLibros() && tieneDisponibles())) {
+            <button
+              type="button"
+              class="btn-modal-enviar"
+              [disabled]="enviandoOferta() || (!b.is_donation && !libroOfrecidoId())"
+              (click)="enviarOferta()"
+            >
+              {{
+                enviandoOferta()
+                  ? 'Enviando...'
+                  : b.is_donation
+                    ? 'Enviar solicitud'
+                    : 'Enviar oferta'
+              }}
+            </button>
+          }
+        </div>
+      }
     </div>
   </div>
 }

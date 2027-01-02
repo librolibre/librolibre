@@ -325,7 +325,12 @@ export class OfertasComponent implements OnInit {
     const donacion = oferta.type === 'donation';
     const nombre = donacion ? 'solicitud' : 'oferta';
 
-    let consecuencia = `«${oferta.offered_book?.title}» volverá a estar disponible.`;
+    const otras = this.enviadasCon(oferta.offered_book?.id ?? null).length - 1;
+    let consecuencia = `«${oferta.offered_book?.title}» ${
+      otras > 0
+        ? `seguirá en ${otras === 1 ? 'tu otra oferta' : `tus otras ${otras} ofertas`}.`
+        : 'volverá a estar disponible.'
+    }`;
     if (donacion) {
       consecuencia = aceptada
         ? 'El libro volverá a estar disponible.'

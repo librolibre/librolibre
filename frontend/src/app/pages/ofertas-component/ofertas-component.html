@@ -459,9 +459,9 @@
               type="button"
               class="opcion-libro"
               [class.seleccionado]="libroContraofertaId() === ej.id"
-              [class.bloqueado]="ej.status !== 'available'"
-              [disabled]="ej.status !== 'available'"
-              (click)="ej.status === 'available' && libroContraofertaId.set(ej.id)"
+              [class.bloqueado]="motivos[ej.status]"
+              [disabled]="motivos[ej.status]"
+              (click)="libroContraofertaId.set(ej.id)"
             >
               @if (imagenLibro(ej); as url) {
                 <img [src]="url" [alt]="ej.title" class="opcion-miniatura" />
@@ -478,7 +478,7 @@
                 </span>
               </div>
               <span class="opcion-check">
-                @if (ej.status !== 'available') {
+                @if (motivos[ej.status]) {
                   No disponible
                 } @else if (libroContraofertaId() === ej.id) {
                   ✓

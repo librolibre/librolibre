@@ -78,7 +78,18 @@
             </h2>
             <p class="detalle">{{ libro.condition.name }}</p>
             <p class="detalle">{{ libro.is_donation ? 'Donación' : 'Trueque' }}</p>
-            @if (esPropio() && (libro.status === 'locked' || libro.status === 'reserved')) {
+            @if (esPropio() && libro.status === 'locked' && enviadasCon(libro.id); as total) {
+              <p class="motivo">
+                Lo ofreces en {{ total }} {{ total === 1 ? 'oferta' : 'ofertas' }} (máximo
+                {{ maxOfertas }}).
+                <a
+                  routerLink="/perfil/ofertas"
+                  [queryParams]="{ book_id: libro.id, tab: 'enviadas' }"
+                  >{{ total === 1 ? 'Ver la oferta' : 'Ver las ofertas' }}</a
+                >
+              </p>
+            }
+            @if (esPropio() && libro.status === 'reserved') {
               <p class="motivo">
                 {{ motivos[libro.status] }}.
                 <a

@@ -11,7 +11,7 @@ export function estrellas(puntuacion: number): string {
 
 export const NOMBRES_ESTADO_LIBRO: Record<BookStatus, string> = {
   available: 'Disponible',
-  locked: 'Bloqueado',
+  locked: 'Ofrecido',
   reserved: 'Reservado',
   delivered: 'Entregado',
   paused: 'Pausado',

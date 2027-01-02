@@ -356,6 +356,8 @@ export interface OfferItem {
   delivery_confirmed_by_me?: boolean | null;
   delivery_confirmed_by_other?: boolean | null;
   unread_messages?: number | null;
+  /** null once it is closed or accepted. */
+  expires_at?: string | null;
   created_at: string;
   updated_at?: string;
 }

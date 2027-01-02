@@ -4,6 +4,9 @@ import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { OfferItem, Paginated } from './models';
 
+/** En cuántas ofertas abiertas puede estar a la vez un mismo libro (RN-07). */
+export const MAX_OFERTAS_POR_LIBRO = 10;
+
 type Bandeja = 'received' | 'sent' | 'history';
 
 @Injectable({ providedIn: 'root' })
@@ -23,6 +26,13 @@ export class OfertasService {
         meta.current_page < meta.last_page ? this.getOfertas(inbox, meta.current_page + 1) : EMPTY,
       ),
       reduce<Paginated<OfferItem>, OfferItem[]>((todas, { data }) => [...todas, ...data], []),
+    );
+  }
+
+  /** Las que he enviado y siguen sin respuesta definitiva: las que cuentan para el límite de cada libro. */
+  getEnviadasAbiertas(): Observable<OfferItem[]> {
+    return this.getTodas('sent').pipe(
+      map((ofertas) => ofertas.filter(({ status }) => status !== 'accepted')),
     );
   }
 

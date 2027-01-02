@@ -1,7 +1,8 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { PopularBooks } from '../../components/popular-books/popular-books';
@@ -15,8 +16,8 @@ import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 import { AvisoService } from '../../core/aviso.service';
 import { ChatService } from '../../core/chat.service';
 import { LibrosService } from '../../core/libros.service';
-import { AdminBook } from '../../core/models';
-import { OfertasService } from '../../core/ofertas.service';
+import { AdminBook, OfferItem } from '../../core/models';
+import { MAX_OFERTAS_POR_LIBRO, OfertasService } from '../../core/ofertas.service';
 import { AdminAviso } from '../admin/shared/admin-aviso/admin-aviso';
 
 @Component({
@@ -26,6 +27,7 @@ import { AdminAviso } from '../admin/shared/admin-aviso/admin-aviso';
     HeaderComponent,
     Footer,
     RouterLink,
+    DatePipe,
     FormsModule,
     ModalDenuncia,
     NgTemplateOutlet,
@@ -58,6 +60,13 @@ export class LibroDetalleComponent implements OnInit {
   protected readonly libroOfrecidoId = signal<number | null>(null);
   protected readonly mensajeOferta = signal('');
   protected readonly enviandoOferta = signal(false);
+
+  protected readonly maxOfertas = MAX_OFERTAS_POR_LIBRO;
+  private readonly enviadas = signal<OfferItem[]>([]);
+  /** El libro elegido que ya está en 10 ofertas: la ventana enseña cuáles para cancelar una. */
+  protected readonly libroAlLimite = signal<AdminBook | null>(null);
+  protected readonly ofertaPorCancelar = signal<number | null>(null);
+  protected readonly cancelandoOferta = signal(false);
 
   protected readonly ofertaActivaId = signal<number | null>(null);
   protected readonly ofertaAceptada = signal(false);
@@ -109,11 +118,55 @@ export class LibroDetalleComponent implements OnInit {
   }
 
   protected readonly tieneDisponibles = computed(() =>
-    this.misLibros().some((l) => l.status === 'available'),
+    this.misLibros().some((l) => !this.esBloqueado(l)),
   );
 
   protected esBloqueado(libro: AdminBook): boolean {
-    return libro.status !== 'available';
+    return this.motivos[libro.status] !== null;
+  }
+
+  protected ofertasCon(libroId: number | null): OfferItem[] {
+    return this.enviadas().filter((o) => o.offered_book?.id === libroId);
+  }
+
+  protected elegirLibro(libro: AdminBook): void {
+    if (this.ofertasCon(libro.id).length < MAX_OFERTAS_POR_LIBRO) {
+      this.libroOfrecidoId.set(libro.id);
+    } else {
+      this.ofertaPorCancelar.set(null);
+      this.libroAlLimite.set(libro);
+    }
+  }
+
+  /** Cancela una de las 10 y vuelve al formulario con ese libro ya elegido. */
+  protected cancelarOferta(oferta: OfferItem, libro: AdminBook): void {
+    if (this.cancelandoOferta()) return;
+    this.cancelandoOferta.set(true);
+
+    const contraoferta = oferta.status === 'counteroffer';
+    const peticion = contraoferta
+      ? this.ofertasService.rechazar(oferta.id)
+      : this.ofertasService.cancelar(oferta.id);
+
+    peticion.subscribe({
+      next: () => {
+        this.cancelandoOferta.set(false);
+        this.enviadas.update((ofertas) => ofertas.filter(({ id }) => id !== oferta.id));
+        this.libroAlLimite.set(null);
+        this.libroOfrecidoId.set(libro.id);
+        setTimeout(() =>
+          document
+            .querySelector('.opcion-libro.seleccionado')
+            ?.scrollIntoView({ block: 'nearest' }),
+        );
+        this.avisos.exito(contraoferta ? 'Contraoferta rechazada.' : 'Oferta cancelada.');
+      },
+      error: (err) => {
+        this.cancelandoOferta.set(false);
+        this.avisos.error(err?.error?.message ?? 'No se ha podido cancelar la oferta.');
+        this.cargarMisLibros();
+      },
+    });
   }
 
   /** Por qué no se puede pedir; null si se puede. Un libro `locked` todavía admite ofertas. */
@@ -260,6 +313,7 @@ export class LibroDetalleComponent implements OnInit {
 
     this.modalOfertaAbierto.set(true);
     this.libroOfrecidoId.set(null);
+    this.libroAlLimite.set(null);
     this.mensajeOferta.set('');
 
     if (b.is_donation) return;
@@ -269,13 +323,22 @@ export class LibroDetalleComponent implements OnInit {
       return;
     }
 
+    this.cargarMisLibros();
+  }
+
+  private cargarMisLibros(): void {
+    this.libroAlLimite.set(null);
     this.cargandoMisLibros.set(true);
-    this.librosService.misLibros(1, '', 100).subscribe({
-      next: (res) => {
-        const activos = res.data.filter(
+    forkJoin({
+      libros: this.librosService.misLibros(1, '', 100),
+      enviadas: this.ofertasService.getEnviadasAbiertas(),
+    }).subscribe({
+      next: ({ libros, enviadas }) => {
+        const activos = libros.data.filter(
           (l) => l.status !== 'delivered' && l.status !== 'withdrawn' && !l.is_donation,
         );
         this.misLibros.set(activos);
+        this.enviadas.set(enviadas);
         this.cargandoMisLibros.set(false);
       },
       error: () => {
@@ -286,7 +349,7 @@ export class LibroDetalleComponent implements OnInit {
   }
 
   protected cerrarModalOferta(): void {
-    if (this.enviandoOferta()) return;
+    if (this.enviandoOferta() || this.cancelandoOferta()) return;
     this.modalOfertaAbierto.set(false);
   }
 
