@@ -235,7 +235,7 @@
       } @else {
         <p class="detalle">Solicitud de donación</p>
       }
-      @if (oferta.message) {
+      @if (oferta.message && oferta.status !== 'counteroffer') {
         <p class="mensaje">{{ enviada ? 'Tu mensaje: ' : '' }}«{{ oferta.message }}»</p>
       }
       @if (oferta.status === 'accepted') {
@@ -519,4 +519,78 @@
 }
 
 <app-admin-aviso />
+
+@if (ofertaAValorar(); as oferta) {
+  <div class="modal-overlay" (click)="cerrarModalValoracion()">
+    <div
+      class="modal-contraoferta"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-valorar-oferta"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-cabecera">
+        <h2 id="titulo-valorar-oferta">Valorar usuario</h2>
+        <button
+          type="button"
+          class="btn-cerrar-modal"
+          (click)="cerrarModalValoracion()"
+          aria-label="Cerrar"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="modal-subtitulo">
+        El intercambio de <strong>«{{ oferta.requested_book?.title }}»</strong> se ha completado.
+        Selecciona una puntuación del 1 al 5 y añade un comentario si quieres.
+      </p>
+
+      <div class="selector-estrellas" role="group" aria-label="Puntuación">
+        @for (n of estrellasArray; track n) {
+          <button
+            type="button"
+            class="estrella-btn"
+            [class.llena]="n <= puntuacion()"
+            [attr.aria-label]="n + ' estrellas'"
+            (click)="puntuacion.set(n)"
+          >
+            ★
+          </button>
+        }
+      </div>
+
+      <div class="label-con-contador">
+        <label class="modal-label" for="comentario-val-oferta">Comentario (opcional)</label>
+        <span class="contador-chars" [class.cerca-limite]="comentario().length >= 450">
+          {{ comentario().length }} / 500
+        </span>
+      </div>
+      <textarea
+        id="comentario-val-oferta"
+        class="modal-textarea"
+        rows="3"
+        maxlength="500"
+        placeholder="¿Cómo ha sido el intercambio?"
+        [ngModel]="comentario()"
+        (ngModelChange)="comentario.set($event)"
+      ></textarea>
+
+      <div class="modal-acciones">
+        <button type="button" class="btn-modal-cancelar" (click)="cerrarModalValoracion()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn-modal-enviar"
+          [disabled]="enviandoValoracion() || comentario().length > 500"
+          (click)="enviarValoracion()"
+        >
+          {{ enviandoValoracion() ? 'Enviando...' : 'Enviar valoración' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
 <app-footer />
