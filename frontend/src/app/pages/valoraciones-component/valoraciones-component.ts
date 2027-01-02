@@ -160,6 +160,7 @@ export class ValoracionesComponent implements OnInit {
   }
 
   /** Los intercambios completados con esta persona que me faltan por valorar. */
+  /** Los intercambios completados con esta persona que me faltan por valorar. */
   private buscarOfertasValorables(abrirId: number): void {
     const userId = this.routeUserId();
     if (!this.auth.user() || !userId || this.esPropio()) return;
@@ -168,7 +169,10 @@ export class ValoracionesComponent implements OnInit {
       if (userId !== this.routeUserId()) return;
 
       this.ofertasValorables.set(
-        ofertas.filter((o) => o.can_rate && [o.requester.id, o.owner.id].includes(userId)),
+        ofertas.filter(
+          (o) =>
+            o.status === 'completed' && o.can_rate && [o.requester.id, o.owner.id].includes(userId),
+        ),
       );
       if (this.ofertasValorables().some(({ id }) => id === abrirId)) {
         this.abrirModalValoracion(abrirId);

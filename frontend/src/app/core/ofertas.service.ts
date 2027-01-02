@@ -14,7 +14,7 @@ export class OfertasService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
 
-  getOfertas(inbox: Bandeja, page = 1): Observable<Paginated<OfferItem>> {
+  getOfertas(inbox: 'received' | 'sent' | 'history', page = 1): Observable<Paginated<OfferItem>> {
     const params = new HttpParams().set('inbox', inbox).set('page', page);
     return this.http.get<Paginated<OfferItem>>(`${this.api}/offers`, { params });
   }
