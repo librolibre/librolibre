@@ -319,6 +319,180 @@ dd.campo-control {
   cursor: pointer;
 }
 
+.perfil-acciones {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 18px;
+}
+
+.btn-denunciar {
+  padding: 7px 0;
+  border: none;
+  background: none;
+  color: var(--oscuro);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn-denunciar:hover {
+  color: #a83232;
+}
+
+.btn-bloquear {
+  flex-shrink: 0;
+  padding: 7px 24px;
+  border: 1.5px solid #a83232;
+  border-radius: 999px;
+  background: transparent;
+  color: #a83232;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.btn-bloquear:hover:not(:disabled) {
+  background: #a83232;
+  color: #fff;
+}
+
+.btn-bloquear:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.aviso-bloqueado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: #f8e4da;
+  color: #6b2f11;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.aviso-bloqueado p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.sin-perfil {
+  margin: 0;
+}
+
+.caja-bloqueados {
+  margin-top: 1.5rem;
+}
+
+.bloqueados {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bloqueados li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.bloqueados a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.bloqueados a:hover {
+  text-decoration: underline;
+}
+
+.sin-bloqueados {
+  font-size: 0.92rem;
+}
+
+.dialogo {
+  width: calc(100% - 2rem);
+  max-width: 480px;
+  padding: 0;
+  border: none;
+  border-radius: 14px;
+  background: var(--oscuro);
+  color: var(--gris);
+  font-family: var(--font-sans);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.5);
+}
+
+.dialogo::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+
+.dialogo-contenido {
+  padding: 1.3rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.dialogo h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.dialogo ul {
+  margin: 0 0 0.75rem;
+  padding-left: 1.2rem;
+}
+
+.dialogo p {
+  margin: 0;
+}
+
+.dialogo-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+
+.btn-volver,
+.btn-confirmar {
+  padding: 0.55rem 1.2rem;
+  border: none;
+  border-radius: 999px;
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-volver {
+  background: #3a3d42;
+}
+
+.btn-confirmar {
+  background: #c94a4a;
+}
+
 /* Tablet */
 @media (max-width: 900px) {
   .subnav {

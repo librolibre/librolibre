@@ -268,6 +268,22 @@
   gap: 0.4rem;
 }
 
+.btn-denunciar {
+  margin-right: auto;
+  padding: 0.5rem 0;
+  border: none;
+  background: none;
+  color: #c9c9c6;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn-denunciar:hover {
+  color: #fff;
+}
+
 .btn-accion {
   border: none;
   text-decoration: none;
@@ -783,6 +799,12 @@
   .acciones {
     flex: 1 1 100%;
     gap: 0.6rem;
+  }
+
+  .btn-denunciar {
+    flex: 1 0 100%;
+    order: 1;
+    text-align: left;
   }
 
   .btn-accion {

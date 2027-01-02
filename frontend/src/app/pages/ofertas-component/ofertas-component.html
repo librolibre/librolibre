@@ -264,6 +264,17 @@
     </div>
 
     <div class="acciones">
+      @if (otra.id) {
+        <button
+          type="button"
+          class="btn-denunciar"
+          [attr.aria-label]="'Denunciar a ' + otra.username"
+          (click)="denunciando.set({ usuario: otra, ofertaId: oferta.id })"
+        >
+          Denunciar
+        </button>
+      }
+
       <a [routerLink]="['/mensajes', oferta.id]" class="btn-accion chat">
         <svg
           viewBox="0 0 24 24"
@@ -484,6 +495,14 @@
       </div>
     </div>
   </div>
+}
+
+@if (denunciando(); as denuncia) {
+  <app-modal-denuncia
+    [usuario]="denuncia.usuario"
+    [offerId]="denuncia.ofertaId"
+    (cerrar)="denunciando.set(null)"
+  />
 }
 
 <app-admin-aviso />

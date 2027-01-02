@@ -5,11 +5,12 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/rout
 import { Observable, Subscription, filter, forkJoin, of } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
+import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 import { AuthService } from '../../core/auth.service';
 import { AvisoService } from '../../core/aviso.service';
 import { LibrosService } from '../../core/libros.service';
-import { AdminBook, OfferItem, OfferStatus, Paginated } from '../../core/models';
+import { AdminBook, OfferItem, OfferStatus, Paginated, UserSummary } from '../../core/models';
 import { OfertasService } from '../../core/ofertas.service';
 import { PerfilService } from '../../core/perfil.service';
 import { AdminAviso } from '../admin/shared/admin-aviso/admin-aviso';
@@ -46,7 +47,16 @@ interface Confirmacion {
 
 @Component({
   selector: 'app-ofertas',
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, HeaderComponent, Footer, PerfilNav, AdminAviso],
+  imports: [
+    DatePipe,
+    NgTemplateOutlet,
+    RouterLink,
+    HeaderComponent,
+    Footer,
+    PerfilNav,
+    AdminAviso,
+    ModalDenuncia,
+  ],
   templateUrl: './ofertas-component.html',
   styleUrl: './ofertas-component.css',
   host: { '(document:keydown.escape)': 'porConfirmar.set(null)' },
@@ -89,6 +99,7 @@ export class OfertasComponent implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly ocupado = signal<number | null>(null);
   protected readonly porConfirmar = signal<Confirmacion | null>(null);
+  protected readonly denunciando = signal<{ usuario: UserSummary; ofertaId: number } | null>(null);
 
   protected readonly ofertaAContraofertar = signal<OfferItem | null>(null);
   protected readonly librosDelSolicitante = signal<AdminBook[]>([]);

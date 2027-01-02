@@ -19,8 +19,38 @@
 
     @if (esPropio()) {
       <button type="button" class="btn-cerrar-sesion" (click)="logout()">Cerrar sesión</button>
+    } @else if (auth.user() && otro()) {
+      <div class="perfil-acciones">
+        <button type="button" class="btn-denunciar" (click)="denunciando.set(true)">
+          Denunciar
+        </button>
+        @if (!otro()!.blocked_by_me) {
+          <button type="button" class="btn-bloquear" (click)="confirmarBloqueo.showModal()">
+            Bloquear
+          </button>
+        }
+      </div>
     }
   </div>
+
+  @if (otro(); as usuario) {
+    @if (!esPropio() && usuario.blocked_by_me) {
+      <div class="aviso-bloqueado">
+        <p>
+          <strong>Has bloqueado a {{ usuario.username }}.</strong>
+          No veis los libros del otro en el catálogo ni podéis enviaros ofertas o mensajes.
+        </p>
+        <button
+          type="button"
+          class="btn-bloquear"
+          [disabled]="cambiandoBloqueo()"
+          (click)="cambiarBloqueo(usuario, false)"
+        >
+          Desbloquear
+        </button>
+      </div>
+    }
+  }
 
   <section class="perfil-caja">
     <h2>Información pública</h2>
@@ -127,10 +157,43 @@
           <dd class="campo-control">{{ usuario.description || 'Sin descripción' }}</dd>
         </div>
       </dl>
+    } @else if (noEncontrado()) {
+      <p class="sin-perfil">Este perfil no existe o no está disponible.</p>
     }
   </section>
 
   @if (esPropio()) {
+    @if (bloqueados(); as lista) {
+      <section class="perfil-caja caja-bloqueados">
+        <h2>Usuarios bloqueados</h2>
+        <ul class="bloqueados">
+          @for (usuario of lista; track usuario.id) {
+            <li>
+              <a [routerLink]="['/usuarios', usuario.id]">
+                <span class="avatar-preview">
+                  @if (usuario.photo_url) {
+                    <img [src]="usuario.photo_url" alt="" referrerpolicy="no-referrer" />
+                  }
+                </span>
+                {{ usuario.username }}
+              </a>
+              <button
+                type="button"
+                class="btn-bloquear"
+                [disabled]="cambiandoBloqueo()"
+                [attr.aria-label]="'Desbloquear a ' + usuario.username"
+                (click)="cambiarBloqueo(usuario, false)"
+              >
+                Desbloquear
+              </button>
+            </li>
+          } @empty {
+            <li class="sin-bloqueados">No has bloqueado a nadie.</li>
+          }
+        </ul>
+      </section>
+    }
+
     <section class="perfil-caja zona-peligro">
       <div class="zona-peligro-info">
         <h2>Eliminar cuenta</h2>
@@ -171,4 +234,41 @@
   }
 </main>
 
+<dialog
+  #confirmarBloqueo
+  class="dialogo"
+  aria-labelledby="titulo-bloqueo"
+  (click)="$event.target === confirmarBloqueo && confirmarBloqueo.close()"
+>
+  @if (otro(); as usuario) {
+    <div class="dialogo-contenido">
+      <h2 id="titulo-bloqueo">¿Bloquear a {{ usuario.username }}?</h2>
+      <ul>
+        <li>Dejaréis de ver los libros del otro en el catálogo.</li>
+        <li>No podréis enviaros ofertas ni mensajes.</li>
+        <li>
+          Se cancelarán las ofertas pendientes entre vosotros. Los intercambios ya aceptados siguen
+          adelante.
+        </li>
+      </ul>
+      <p>No le diremos que le has bloqueado, y puedes desbloquearle cuando quieras.</p>
+      <div class="dialogo-acciones">
+        <button type="button" class="btn-volver" (click)="confirmarBloqueo.close()">Volver</button>
+        <button
+          type="button"
+          class="btn-confirmar"
+          (click)="confirmarBloqueo.close(); cambiarBloqueo(usuario, true)"
+        >
+          Sí, bloquear
+        </button>
+      </div>
+    </div>
+  }
+</dialog>
+
+@if (denunciando() && otro(); as usuario) {
+  <app-modal-denuncia [usuario]="usuario" (cerrar)="denunciando.set(false)" />
+}
+
+<app-admin-aviso />
 <app-footer />

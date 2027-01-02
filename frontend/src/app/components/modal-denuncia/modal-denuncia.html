@@ -43,6 +43,13 @@
         <small class="contador">{{ descripcion().length }}/{{ maximo }}</small>
       </label>
 
+      @if (offerId()) {
+        <p class="aviso-chat">
+          Al enviar la denuncia, permites que el equipo de LibroLibre revise los mensajes de esta
+          conversación para resolverla.
+        </p>
+      }
+
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
