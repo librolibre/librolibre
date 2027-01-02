@@ -3,7 +3,7 @@
 }
 
 .tarjeta.arrastrando {
-  outline: 2px dashed #c57a45;
+  outline: 2px dashed var(--naranja-texto);
   outline-offset: 4px;
 }
 
@@ -49,7 +49,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  border: 2px solid #5d8a52;
+  border: 2px solid var(--verde-claro);
   color: #fff;
   font-size: 1.8rem;
   cursor: pointer;

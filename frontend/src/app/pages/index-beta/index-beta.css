@@ -1,8 +1,4 @@
-/* Same palette as the rest of the app, adjusted so that text can be read (contrast of 4.5 or more).
-   Changed here, it also reaches the header, and no other page. */
 :host {
-  --verde: #4f7550;
-  --naranja: #b05424;
   --suave: #5b5e66;
   --page-width: clamp(1200px, 100vw - 110px, 1680px); /* 1600 px of content at most */
   --bar-width: calc(var(--page-width) - 100px); /* header and footer */
@@ -77,7 +73,7 @@ h2 {
 
 .btn-outline {
   border-color: var(--gris);
-  color: var(--gris);
+  color: #fff;
 }
 
 .btn-accent {
@@ -91,7 +87,7 @@ h2 {
   width: fit-content;
   min-height: 48px;
   margin: 12px auto 0;
-  color: var(--naranja);
+  color: var(--naranja-texto);
   font-weight: 600;
   text-underline-offset: 4px;
 }
@@ -107,7 +103,7 @@ h2 {
   box-sizing: border-box;
   border-radius: 100px 20px;
   background: var(--verde);
-  color: var(--gris);
+  color: #fff;
   box-shadow: 0 4px 10px rgb(0 0 0 / 0.2);
 }
 
@@ -358,7 +354,7 @@ h2 {
   padding: 12px;
   box-sizing: border-box;
   border-radius: 16px;
-  background: #c9784a;
+  background: var(--naranja);
   color: #ffffff;
   font-size: clamp(1.1875rem, 0.9rem + 0.9vw, 1.5rem);
   font-weight: 600;
@@ -372,7 +368,7 @@ h2 {
 .genre:nth-child(3),
 .genre:nth-child(6),
 .genre:nth-child(8) {
-  background: #588157;
+  background: var(--verde);
 }
 
 /* Near you / upload */
@@ -468,12 +464,6 @@ h2 {
   color: var(--suave);
 }
 
-/* The shared footer, in its own colours */
-app-footer {
-  --gris: #d9d9d9;
-  --naranja: #c9784a;
-}
-
 /* Focus for keyboard users */
 a:focus-visible,
 .btn:focus-visible,
@@ -525,11 +515,11 @@ summary:focus-visible {
   }
 
   .genre:nth-child(odd) {
-    background: #588157;
+    background: var(--verde);
   }
 
   .genre:nth-child(even) {
-    background: #c9784a;
+    background: var(--naranja);
   }
 }
 
@@ -642,12 +632,12 @@ summary:focus-visible {
 
   .genre:nth-child(3),
   .genre:nth-child(6) {
-    background: #c9784a;
+    background: var(--naranja);
   }
 
   .genre:nth-child(4),
   .genre:nth-child(5) {
-    background: #588157;
+    background: var(--verde);
   }
 
   .panels {

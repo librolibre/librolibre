@@ -58,7 +58,7 @@ video {
   left: 50%;
   width: 75%;
   height: 35%;
-  border: 2px solid #c57a45;
+  border: 2px solid var(--naranja-claro);
   border-radius: 8px;
   transform: translate(-50%, -50%);
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
@@ -84,7 +84,7 @@ video {
   display: block;
   margin: 12px auto 0;
   padding: 8px 14px;
-  border: 1px solid #c57a45;
+  border: 1px solid var(--naranja-claro);
   border-radius: 6px;
   background: none;
   color: #fff;

@@ -50,7 +50,7 @@
   border: none;
   padding: 0;
   margin-bottom: 0.5rem;
-  color: var(--verde, #5b7f55);
+  color: var(--verde-texto);
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;
@@ -210,7 +210,7 @@
 .btn-ver-ofertas {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--naranja, #c97343);
+  color: var(--naranja-claro);
   white-space: nowrap;
 }
 
@@ -496,7 +496,7 @@
 
 .pag-btn,
 .pag-num {
-  border: 1px solid #5b7f55;
+  border: 1px solid var(--verde);
   background: #f4f4f0;
   color: #2b3a28;
   font-weight: 600;
@@ -507,7 +507,7 @@
 }
 
 .pag-num.activa {
-  background: #5b7f55;
+  background: var(--verde);
   color: #fff;
 }
 
@@ -587,7 +587,7 @@
 }
 
 .opcion-libro.seleccionado {
-  border-color: var(--verde, #5b7f55);
+  border-color: var(--verde-claro);
   background: rgba(91, 127, 85, 0.2);
 }
 

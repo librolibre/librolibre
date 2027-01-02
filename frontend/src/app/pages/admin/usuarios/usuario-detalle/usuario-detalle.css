@@ -6,7 +6,7 @@
 
 .detalle-avatar {
   --tam: 56px;
-  --fondo: #c8784a;
+  --fondo: var(--naranja);
   --texto: #fff;
 }
 

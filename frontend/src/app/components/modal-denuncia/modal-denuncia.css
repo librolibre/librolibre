@@ -59,12 +59,12 @@ legend {
 }
 
 .motivo.elegido {
-  border-color: #c57a45;
+  border-color: var(--naranja);
   background: #fbf1ea;
 }
 
 .motivo input {
-  accent-color: #c57a45;
+  accent-color: var(--naranja);
 }
 
 .campo {
@@ -85,7 +85,7 @@ textarea {
 }
 
 textarea:focus {
-  outline: 2px solid #c57a45;
+  outline: 2px solid var(--naranja);
   outline-offset: 1px;
 }
 
@@ -99,7 +99,7 @@ textarea:focus {
 .aviso-chat {
   margin: 12px 0 0;
   padding: 10px 12px;
-  border-left: 3px solid #c57a45;
+  border-left: 3px solid var(--naranja);
   border-radius: 6px;
   background: #fbf1ea;
   font-size: 0.85rem;
@@ -139,10 +139,10 @@ textarea:focus {
 
 .principal {
   border: none;
-  background: #c57a45;
+  background: var(--naranja);
   color: #fff;
 }
 
 .principal:hover {
-  background: #b06a38;
+  background: var(--naranja-texto);
 }

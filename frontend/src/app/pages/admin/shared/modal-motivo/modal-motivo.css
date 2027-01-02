@@ -59,7 +59,7 @@ textarea {
 }
 
 textarea:focus {
-  outline: 2px solid #5e8a57;
+  outline: 2px solid var(--verde);
   outline-offset: 1px;
 }
 
@@ -99,19 +99,19 @@ textarea:focus {
 }
 
 .cancelar {
-  border: 1px solid #5e8a57;
+  border: 1px solid var(--verde);
   background: transparent;
-  color: #5e8a57;
+  color: var(--verde);
 }
 
 .confirmar {
   border: none;
-  background: #5e8a57;
+  background: var(--verde);
   color: #fff;
 }
 
 .confirmar.peligro {
-  background: #c8784a;
+  background: var(--naranja);
 }
 
 @media (max-width: 480px) {

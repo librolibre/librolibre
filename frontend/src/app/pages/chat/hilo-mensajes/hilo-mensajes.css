@@ -15,10 +15,10 @@
   display: block;
   margin: 0 auto 12px;
   padding: 6px 14px;
-  border: 1px solid #5d8a52;
+  border: 1px solid var(--verde);
   border-radius: 999px;
   background: #fff;
-  color: #5d8a52;
+  color: var(--verde);
   font: inherit;
   font-size: 0.75rem;
   cursor: pointer;
@@ -44,7 +44,7 @@
   align-items: center;
   gap: 12px;
   margin: 16px 0;
-  color: var(--chat-acento, #c57a45);
+  color: var(--chat-acento, var(--naranja));
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -54,7 +54,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--chat-acento, #c57a45);
+  background: var(--chat-acento, var(--naranja));
 }
 
 .vacio {
@@ -72,7 +72,7 @@
   padding: 8px 14px;
   border: none;
   border-radius: 999px;
-  background: var(--chat-acento, #c57a45);
+  background: var(--chat-acento, var(--naranja));
   color: #fff;
   font: inherit;
   font-size: 0.78rem;

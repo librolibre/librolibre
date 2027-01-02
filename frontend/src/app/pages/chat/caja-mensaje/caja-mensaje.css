@@ -15,7 +15,7 @@ textarea {
   height: 44px;
   max-height: 120px;
   padding: 11px 18px;
-  border: 1px solid var(--chat-acento, #c57a45);
+  border: 1px solid var(--chat-acento, var(--naranja));
   border-radius: 22px;
   background: #fff;
   color: #232427;
@@ -26,7 +26,7 @@ textarea {
 }
 
 textarea:focus {
-  outline: 2px solid var(--chat-acento, #c57a45);
+  outline: 2px solid var(--chat-acento, var(--naranja));
   outline-offset: 1px;
 }
 
@@ -38,7 +38,7 @@ textarea:focus {
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: var(--chat-acento, #c57a45);
+  background: var(--chat-acento, var(--naranja));
   color: #fff;
   cursor: pointer;
 }

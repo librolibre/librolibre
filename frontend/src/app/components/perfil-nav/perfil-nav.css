@@ -37,7 +37,7 @@
 }
 
 .subnav-link {
-  color: var(--gris);
+  color: #fff;
   text-decoration: none;
   font-family: var(--font-sans);
   font-size: 0.95rem;
@@ -55,7 +55,7 @@
 
 .subnav-link.activo {
   font-weight: 600;
-  border-bottom-color: var(--gris);
+  border-bottom-color: #fff;
 }
 
 @media (max-width: 600px) {

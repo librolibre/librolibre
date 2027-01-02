@@ -43,7 +43,7 @@
 
 .avatar {
   --tam: 28px;
-  --fondo: #c8784a;
+  --fondo: var(--naranja);
   --texto: #fff;
 }
 

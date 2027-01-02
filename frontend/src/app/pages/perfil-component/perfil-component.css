@@ -29,7 +29,7 @@
 
 .btn-cerrar-sesion {
   background: var(--naranja);
-  color: var(--gris);
+  color: #fff;
   border: none;
   border-radius: 999px;
   padding: 8px 28px;
@@ -122,7 +122,7 @@
   height: 36px;
   background: var(--gris);
   color: var(--oscuro);
-  border: 1.5px solid var(--naranja);
+  border: 1.5px solid var(--naranja-claro);
   border-radius: 8px;
   padding: 0 12px;
   font-family: var(--font-sans);
@@ -162,8 +162,8 @@
 
 .btn-cambiar-foto {
   background: transparent;
-  color: var(--naranja);
-  border: 1.5px solid var(--naranja);
+  color: var(--naranja-claro);
+  border: 1.5px solid var(--naranja-claro);
   border-radius: 999px;
   padding: 5px 18px;
   font-family: var(--font-sans);
@@ -177,7 +177,7 @@
 
 .btn-cambiar-foto:hover {
   background: var(--naranja);
-  color: var(--gris);
+  color: #fff;
 }
 
 .fila-ubicacion {
@@ -314,7 +314,7 @@
 
 .btn-guardar {
   background: var(--verde);
-  color: var(--gris);
+  color: #fff;
   border: none;
   border-radius: 999px;
   padding: 8px 42px;
