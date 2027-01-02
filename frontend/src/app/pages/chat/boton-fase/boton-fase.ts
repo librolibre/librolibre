@@ -13,7 +13,7 @@ type Fase = 'aceptar' | 'esperando' | 'entregar' | 'entregada' | 'valorar' | 'ni
 @Component({
   selector: 'app-boton-fase',
   templateUrl: './boton-fase.html',
-  styleUrl: './boton-fase.css',
+  styleUrls: ['../styles/boton-chat.css', './boton-fase.css'],
 })
 export class BotonFase {
   readonly solicitud = input.required<Offer>();

@@ -11,9 +11,11 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid #5d8a52;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #e9ece7;
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.12),
+    0 2px 6px rgb(0 0 0 / 0.07);
 }
 
 .hilo {
@@ -41,7 +43,7 @@
 
   .hilo {
     overflow: hidden;
-    border-radius: 13px 13px 0 0;
+    border-radius: 16px 16px 0 0;
   }
 }
 

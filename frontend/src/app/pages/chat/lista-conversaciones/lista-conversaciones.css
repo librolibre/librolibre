@@ -1,27 +1,33 @@
 :host {
   display: block;
   overflow-y: auto;
-  padding: 20px 12px;
-  border-radius: 0 24px 24px 0;
-  background: #5d8a52;
+  border-radius: 16px;
+  background: #fbfbf8;
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 0.14),
+    0 2px 6px rgb(0 0 0 / 0.08);
+  color: var(--oscuro);
+}
+
+.titulo {
+  padding: 16px 18px 14px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.14)), var(--verde);
   color: #fff;
 }
 
 h1 {
-  margin: 0 0 2px 8px;
+  margin: 0 0 2px;
   font-size: 1.3rem;
 }
 
-.subtitulo {
-  margin: 0 0 16px 8px;
-  font-size: 0.78rem;
-  opacity: 0.85;
+.titulo p {
+  margin: 0;
+  font-size: 0.8rem;
 }
 
 .lista {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -30,28 +36,30 @@ h1 {
 .fila {
   display: flex;
   gap: 12px;
-  padding: 12px;
-  border-radius: 10px;
+  padding: 14px 16px 14px 12px;
+  border-bottom: 1px solid #e4e6e0;
+  border-left: 4px solid transparent;
   color: inherit;
   text-decoration: none;
 }
 
 .fila:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #f1f4ee;
 }
 
 .fila:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--naranja);
   outline-offset: -2px;
 }
 
 .fila.activa {
-  background: #d9d9d9;
-  color: #232427;
+  border-left-color: var(--verde);
+  background: #e6efe4;
 }
 
-.fila.cerrada:not(.activa) {
-  opacity: 0.6;
+.fila.cerrada .avatar {
+  filter: grayscale(0.7);
+  opacity: 0.7;
 }
 
 .avatar {
@@ -93,8 +101,8 @@ h1 {
 
 .hora {
   flex-shrink: 0;
-  font-size: 0.74rem;
-  opacity: 0.8;
+  color: #5b5e66;
+  font-size: 0.78rem;
 }
 
 .detalle {
@@ -107,24 +115,36 @@ h1 {
 
 .libro {
   overflow: hidden;
+  color: #5b5e66;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.85;
 }
 
+/* Los mismos colores que en la página de ofertas */
 .estado {
   flex-shrink: 0;
-  padding: 1px 8px;
-  border: 1px solid currentColor;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  background: #e6e6e6;
+  color: #4a4a4a;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
-.estado.aceptada {
-  border-color: #fff;
-  background: #fff;
-  color: #2e5229;
+.estado-pending,
+.estado-counteroffer {
+  background: #fbeccd;
+  color: #7a5410;
+}
+
+.estado-accepted {
+  background: #4a7045;
+  color: #fff;
+}
+
+.estado-completed {
+  background: #dfeedb;
+  color: #2f5d2a;
 }
 
 .vista-previa {
@@ -147,18 +167,18 @@ h1 {
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: #c57a45;
+  background: var(--naranja);
   color: #fff;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .vacia,
 .aviso {
-  padding: 12px 8px;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  opacity: 0.85;
+  margin: 0;
+  padding: 16px 18px;
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .esqueleto {
@@ -168,7 +188,7 @@ h1 {
 .sk {
   display: block;
   border-radius: 4px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.15) 25%, rgba(255, 255, 255, 0.3) 50%, rgba(255, 255, 255, 0.15) 75%);
+  background: linear-gradient(90deg, #e4e6e0 25%, #f1f3ee 50%, #e4e6e0 75%);
   background-size: 200% 100%;
   animation: brillo 1.2s infinite;
 }
@@ -201,13 +221,9 @@ h1 {
 }
 
 @media (max-width: 480px) {
-  :host {
-    padding: 16px 8px;
-  }
-
   .fila {
     gap: 10px;
-    padding: 10px;
+    padding: 12px 12px 12px 8px;
   }
 
   .avatar {

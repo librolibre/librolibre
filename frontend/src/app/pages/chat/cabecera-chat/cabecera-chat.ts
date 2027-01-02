@@ -8,7 +8,7 @@ import { BotonFase } from '../boton-fase/boton-fase';
   selector: 'app-cabecera-chat',
   imports: [SelectorFondo, BotonFase],
   templateUrl: './cabecera-chat.html',
-  styleUrl: './cabecera-chat.css',
+  styleUrls: ['../styles/boton-chat.css', './cabecera-chat.css'],
 })
 export class CabeceraChat {
   readonly solicitud = input.required<Offer>();
