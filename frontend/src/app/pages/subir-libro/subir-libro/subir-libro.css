@@ -128,3 +128,9 @@ form {
 .oculto {
   display: none;
 }
+
+@media (max-width: 600px) {
+  .chip {
+    padding: 9px 14px;
+  }
+}

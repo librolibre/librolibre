@@ -60,7 +60,7 @@
 
 @media (max-width: 600px) {
   .subnav {
-    padding: 12px 14px;
+    padding: 4px 14px 8px;
   }
 
   .subnav-contenedor {
@@ -70,6 +70,7 @@
   }
 
   .subnav-link {
+    padding-top: 10px;
     font-size: 0.85rem;
     white-space: nowrap;
   }
