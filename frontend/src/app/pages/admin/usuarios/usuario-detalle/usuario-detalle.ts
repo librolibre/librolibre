@@ -75,8 +75,11 @@ export class UsuarioDetalle {
   protected estadoLibro(estado: string): string {
     const nombres: Record<string, string> = {
       available: 'Disponible',
+      reserved: 'Reservado',
       paused: 'Pausado',
       hidden: 'Oculto',
+      delivered: 'Entregado',
+      withdrawn: 'Retirado',
     };
     return nombres[estado] ?? estado;
   }

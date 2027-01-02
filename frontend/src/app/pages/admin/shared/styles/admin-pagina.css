@@ -11,12 +11,17 @@
   transition: grid-template-columns 0.25s ease;
 }
 
+.pagina > * {
+  min-width: 0;
+}
+
 .pagina.con-detalle {
   grid-template-columns: minmax(0, 1fr) 420px;
 }
 
 .filtros {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-bottom: 28px;
@@ -41,6 +46,7 @@
   color: #444;
   font-weight: 600;
   text-align: left;
+  white-space: nowrap;
 }
 
 .tabla td {
@@ -100,3 +106,65 @@
 .sk-badge   { width: 72px; height: 18px; border-radius: 999px; }
 .sk-texto   { width: 60%;  height: 12px; }
 .sk-texto.corto { width: 40%; height: 10px; margin-top: 6px; }
+
+@media (max-width: 1100px) {
+  .pagina {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .pagina.con-detalle {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+@media (max-width: 900px) {
+  .pagina,
+  .pagina.con-detalle {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  app-usuario-detalle,
+  app-libro-detalle,
+  app-denuncia-detalle {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    width: min(480px, 100%);
+    max-height: none;
+    overflow-y: auto;
+    box-sizing: border-box;
+    border-radius: 0;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, 0.3);
+  }
+
+  .tabla {
+    min-width: 640px;
+  }
+
+  .tabla td {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .pagina {
+    padding: 12px;
+  }
+
+  .filtros {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .filtros > app-admin-buscador {
+    flex: 1 1 100%;
+  }
+
+  .filtros > app-admin-filtro {
+    flex: 1 1 auto;
+  }
+}

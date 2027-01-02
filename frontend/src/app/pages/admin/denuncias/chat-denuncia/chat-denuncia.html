@@ -7,11 +7,17 @@
     (click)="$event.stopPropagation()"
   >
     <header class="cabecera">
-      <div>
+      <div class="textos">
         <h2 id="titulo-chat-denuncia">Conversación de la solicitud #{{ offerId() }}</h2>
         <p class="leyenda">
-          <span class="punto denunciante"></span> {{ denunciante().username }} (denunciante)
-          <span class="punto denunciado"></span> {{ denunciado().username }} (denunciado)
+          <span class="persona">
+            <span class="punto denunciante" aria-hidden="true"></span>
+            {{ denunciante().username }} (denunciante)
+          </span>
+          <span class="persona">
+            <span class="punto denunciado" aria-hidden="true"></span>
+            {{ denunciado().username }} (denunciado)
+          </span>
         </p>
       </div>
       <button type="button" class="cerrar" aria-label="Cerrar conversación" (click)="cerrar.emit()">×</button>
