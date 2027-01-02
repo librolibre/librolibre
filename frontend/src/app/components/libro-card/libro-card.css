@@ -33,6 +33,22 @@
   overflow: hidden;
 }
 
+/* Se ve mientras carga la imagen, o si no hay */
+.titulo-portada {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 1.2rem 0.8rem;
+  overflow: hidden;
+  background: var(--verde);
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .portada img {
   position: absolute;
   inset: 0;

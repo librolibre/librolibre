@@ -250,6 +250,22 @@ h2 {
   background: #e4dfd2;
 }
 
+/* Shown while the image loads */
+.cover-title {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 1.2rem 0.8rem;
+  overflow: hidden;
+  background: var(--verde);
+  color: #fff;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .cover img {
   position: absolute;
   inset: 0;

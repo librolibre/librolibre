@@ -5,17 +5,18 @@
       @for (book of books(); track book.title + book.author) {
         <li>
           <a [routerLink]="book.link" [queryParams]="book.queryParams">
-            @if (book.cover; as cover) {
-              <img
-                [src]="cover"
-                alt=""
-                loading="lazy"
-                (load)="checkCover(cover, $event)"
-                (error)="discardCover(cover)"
-              />
-            } @else {
+            <span class="cover">
               <span class="drawn-cover" aria-hidden="true">{{ book.title }}</span>
-            }
+              @if (book.cover; as cover) {
+                <img
+                  [src]="cover"
+                  alt=""
+                  loading="lazy"
+                  (load)="checkCover(cover, $event)"
+                  (error)="discardCover(cover)"
+                />
+              }
+            </span>
             <span class="title">{{ book.title }}</span>
             <span class="author">{{ book.author }}</span>
           </a>

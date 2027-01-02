@@ -23,18 +23,26 @@ a:hover .title {
   text-decoration: underline;
 }
 
-img,
-.drawn-cover {
+.cover {
+  position: relative;
   display: block;
-  width: 100%;
   aspect-ratio: 2 / 3;
-  box-sizing: border-box;
   margin-bottom: 0.5rem;
+  overflow: hidden;
   border-radius: 4px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
 }
 
-img {
+.cover img,
+.drawn-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.cover img {
   object-fit: cover;
 }
 
