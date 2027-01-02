@@ -48,6 +48,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Deja sitio a la etiqueta «Donación» */
+.tarjeta:has(.donacion) .titulo-portada {
+  padding-top: 3rem;
+}
+
 .portada img {
   position: absolute;
   inset: 0;
