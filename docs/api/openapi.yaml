@@ -569,7 +569,8 @@ paths:
       description: |
         RF-20, RF-22. Crea una solicitud en status de `pending`, abre su chat y notifica al propietario.
         Reglas: RN-02 (no se piden libros propios), RN-03 (un libro ofrecido y uno pedido),
-        RN-04 (con `is_donation`, solo donación; sin él, solo trueque), RN-05 y RN-07 (el ofrecido queda bloqueado).
+        RN-04 (con `is_donation`, solo donación; sin él, solo trueque), RN-05 y RN-07 (el ofrecido queda
+        `locked`; puede estar en 10 solicitudes abiertas a la vez, y en la siguiente da `409 OFFER_LIMIT_REACHED`).
       requestBody:
         required: true
         content:
@@ -600,10 +601,11 @@ paths:
       description: |
         RF-21, RF-23. El propietario acepta una solicitud `pending`, o el solicitante acepta la `counteroffer`.
         Los dos libros pasan a `reserved` (RN-08). Las demás solicitudes abiertas que piden alguno de ellos pasan a
-        `rejected` (RN-06), y la que ofrecía alguno de ellos a `cancelled` (RN-07); los libros que esas solicitudes
-        tenían bloqueados vuelven a `available`. Cada solicitud cerrada recibe su tarjeta (`payload.reason: book_reserved`)
+        `rejected` (RN-06), y las que ofrecían alguno de ellos a `cancelled` (RN-07); los libros que esas solicitudes
+        tenían bloqueados vuelven a `available` si no siguen en otra solicitud abierta. Cada solicitud cerrada recibe su tarjeta (`payload.reason: book_reserved`)
         y quien no ha actuado, su notificación (`offer_rejected` u `offer_cancelled`), salvo si había pedido un libro que
-        consigue en este intercambio; la otra parte de esta, `offer_accepted`.
+        consigue en este intercambio; la otra parte de esta, `offer_accepted`. Quien había ofrecido uno de los libros en
+        otras solicitudes recibe un solo `offer_cancelled` por todas.
 
         En una donación solo se reserva el libro pedido: así se elige a quién se regala (RF-23); las demás
         solicitudes del libro se listan con `GET /offers?inbox=received&book_id=…`.
@@ -625,7 +627,7 @@ paths:
       summary: Rechazar una solicitud o una contraoferta
       description: |
         El propietario rechaza una solicitud `pending`, o el solicitante rechaza la `counteroffer`. El libro ofrecido
-        vuelve a `available` (el pedido no cambia); el chat recibe la tarjeta `rejected` y la otra parte, `offer_rejected`.
+        vuelve a `available` si no está en otra solicitud abierta (el pedido no cambia); el chat recibe la tarjeta `rejected` y la otra parte, `offer_rejected`.
         Quien no es parte de la solicitud recibe `404`; la parte a la que no le toca, o un administrador, `403`.
         Una solicitud que ya no está abierta, 409 `INVALID_STATUS`.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
@@ -641,12 +643,12 @@ paths:
       summary: Hacer una contraoferta
       description: |
         RN-09. Solo el propietario, solo en trueques `pending` y solo una vez: pide otro libro `available` del solicitante
-        en lugar del ofrecido. El libro anterior vuelve a `available`, el nuevo pasa a `locked`, la solicitud pasa a
+        en lugar del ofrecido. El libro anterior vuelve a `available` si no está en otra solicitud abierta, el nuevo pasa a `locked`, la solicitud pasa a
         `counteroffer` y vuelven a contar los 3 días (`expires_at`, RN-10). El chat recibe la tarjeta `counteroffer`
         y el solicitante, `counteroffer_received`. Después, el solicitante solo acepta o rechaza.
 
-        `422` si el libro no es del solicitante o es el mismo que ofrecía. `409` con `BOOK_LOCKED` si ya está ofrecido
-        en otro trueque, `BOOK_NOT_AVAILABLE` si no está disponible, `DONATION_ONLY` si es solo para donación, `COUNTEROFFER_ALREADY_MADE` en una segunda
+        `422` si el libro no es del solicitante o es el mismo que ofrecía. `409` con `OFFER_LIMIT_REACHED` si ya está ofrecido
+        en 10 solicitudes abiertas, `BOOK_NOT_AVAILABLE` si no está disponible, `DONATION_ONLY` si es solo para donación, `COUNTEROFFER_ALREADY_MADE` en una segunda
         contraoferta, e `INVALID_STATUS` en una donación o en una solicitud que ya no está pendiente.
         El solicitante y los administradores reciben `403`; quien no es parte de la solicitud, `404`.
       parameters: [{ $ref: '#/components/parameters/OfferId' }]
@@ -1374,7 +1376,7 @@ components:
       type: object
       required: [message, code]
       properties:
-        message: { type: string, example: Este libro ya está ofrecido en otro trueque pendiente. }
+        message: { type: string, example: Ese libro ya está en 10 ofertas. Elige otro. }
         code:
           type: string
           description: Código estable para que el front end muestre el mensaje adecuado.
@@ -1383,7 +1385,7 @@ components:
             - BOOK_NOT_AVAILABLE        # CU-07 4a
             - TRADE_ONLY                # RN-04
             - DONATION_ONLY             # RN-04
-            - BOOK_LOCKED               # RN-07
+            - OFFER_LIMIT_REACHED       # RN-07: el libro ofrecido ya está en 10 solicitudes abiertas
             - OFFER_ALREADY_PENDING     # una sola solicitud abierta por libro y solicitante
             - BOOK_RESERVED             # RN-08 / CU-19 4b
             - COUNTEROFFER_ALREADY_MADE # RN-09
@@ -1395,7 +1397,7 @@ components:
             - REPORT_NOT_ALLOWED        # RN-21
             - REPORT_ALREADY_OPEN       # RN-22
             - ADMIN_PROTECTED           # RN-19
-          example: BOOK_LOCKED
+          example: OFFER_LIMIT_REACHED
 
     # ---------------------------------------------------------------- enums
     BookCondition:

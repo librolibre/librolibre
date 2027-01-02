@@ -21,7 +21,8 @@ use Tests\TestCase;
  * and the requester the counteroffer_received notification.
  *
  * Only the owner: the requester gets 403, an admin 403, anyone else 404.
- * The book must be the requester's and a different one (422), and available (409 BOOK_LOCKED / BOOK_NOT_AVAILABLE).
+ * The book must be the requester's and a different one (422), available (409 BOOK_NOT_AVAILABLE) and in fewer than
+ * 10 open offers (409 OFFER_LIMIT_REACHED).
  */
 class CounterofferTest extends TestCase
 {
@@ -247,16 +248,23 @@ class CounterofferTest extends TestCase
         $this->assertNothingChanged();
     }
 
-    /** Already offered in another trade: 409 BOOK_LOCKED. */
-    public function test_the_book_cannot_be_locked(): void
+    /** Already offered in 10 open offers: 409 OFFER_LIMIT_REACHED. With 9, it can still be asked for. */
+    public function test_the_book_cannot_be_in_ten_open_offers(): void
     {
         $this->other->forceFill(['status' => 'locked'])->save();
+        $open = Offer::factory()->count(10)->create([
+            'requester_id' => $this->mikel->id,
+            'book_offered_id' => $this->other->id,
+            'offer_status_id' => $this->statusId('pending'),
+        ]);
 
         $this->counteroffer()
             ->assertConflict()
-            ->assertJsonPath('code', 'BOOK_LOCKED');
-
+            ->assertJsonPath('code', 'OFFER_LIMIT_REACHED');
         $this->assertNothingChanged();
+
+        $open->first()->forceFill(['offer_status_id' => $this->statusId('cancelled')])->save();
+        $this->counteroffer()->assertOk();
     }
 
     /** @return array<string, array{string}> */

@@ -16,12 +16,12 @@ use Tests\TestCase;
 /**
  * POST /offers with type: trade (#55, RF-20, CU-07): I offer one of my books for someone else's.
  *
- * The request is created as pending, my offered book becomes locked (RN-07: it can't be offered in another
- * trade, but it can still be requested), the owner gets a notification and the chat starts with the
+ * The request is created as pending, my offered book becomes locked (RN-07: it can be offered in up to 10 open
+ * trades, and it can still be requested), the owner gets a notification and the chat starts with the
  * offer_created card. The optional message stays in offers.message (the card shows it).
  *
  * Order of the checks: 401 → 422 (the form) → 409, in this order: OWN_BOOK → USER_BLOCKED →
- * requested book not available → OFFER_ALREADY_PENDING → offered book BOOK_LOCKED / not available.
+ * requested book not available → OFFER_ALREADY_PENDING → offered book not available / OFFER_LIMIT_REACHED.
  */
 class StoreTradeOfferTest extends TestCase
 {
@@ -363,16 +363,28 @@ class StoreTradeOfferTest extends TestCase
         $this->assertNothingCreated();
     }
 
-    /** RN-07: offering a book I already offered in another pending trade is 409 BOOK_LOCKED. */
-    public function test_offering_a_locked_book_is_book_locked(): void
+    /** RN-07: the same book can be in 10 open offers (closed ones don't count); the next one is 409 OFFER_LIMIT_REACHED. */
+    public function test_a_book_can_be_offered_in_ten_open_offers(): void
     {
         $this->mine->forceFill(['status' => 'locked'])->save();
+        $offers = fn (int $count, string $status) => Offer::factory()->count($count)->create([
+            'requester_id' => $this->me->id,
+            'book_offered_id' => $this->mine->id,
+            'offer_status_id' => $this->statusId($status),
+        ]);
+        $offers(8, 'pending');
+        $offers(1, 'counteroffer');
+        $offers(3, 'cancelled');
 
-        $this->propose($this->trade())
+        $this->propose($this->trade())->assertCreated();
+
+        $another = Book::factory()->for($this->owner)->create();
+        $this->propose($this->trade(['requested_book_id' => $another->id]))
             ->assertConflict()
-            ->assertJsonPath('code', 'BOOK_LOCKED');
+            ->assertJsonPath('code', 'OFFER_LIMIT_REACHED')
+            ->assertJsonPath('message', 'Ya has ofrecido «Rayuela» en 10 ofertas. Cancela una para hacer otra.');
 
-        $this->assertNothingCreated(mineStatus: 'locked');
+        $this->assertDatabaseCount('offers', 13);
     }
 
     /** Offering a book of mine that isn't available (paused, reserved…) is 409 BOOK_NOT_AVAILABLE. */

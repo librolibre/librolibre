@@ -16,6 +16,7 @@ use App\Notifications\OfferAccepted;
 use App\Notifications\OfferCancelled;
 use App\Notifications\OfferReceived;
 use App\Notifications\OfferRejected;
+use App\Notifications\OtherOffersCancelled;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,7 @@ class OfferService
             $this->ensureNoOpenOffer($requester, $requested);
             if ($offered !== null) {
                 $this->ensureOfferable($offered);
+                $this->ensureUnderOfferLimit($offered, 'Ya has ofrecido «'.$offered->title.'» en '.Offer::MAX_PER_OFFERED_BOOK.' ofertas. Cancela una para hacer otra.');
             }
 
             $offer = $requester->offers()->make([
@@ -93,7 +95,8 @@ class OfferService
 
     /**
      * The requester withdraws a pending request (RF-24), or either party cancels an accepted exchange before it is
-     * completed (#63). The books it had locked or reserved are available again. OfferPolicy::cancel already checked who.
+     * completed (#63). Its books are available again, unless the offered one is still in another offer.
+     * OfferPolicy::cancel already checked who.
      *
      * @throws BusinessRuleException INVALID_STATUS
      */
@@ -189,7 +192,7 @@ class OfferService
     /**
      * RF-21, RF-23: the owner accepts a pending request, or the requester accepts the counteroffer.
      * Both books become reserved (RN-08). Every other open offer that asks for one of them is rejected (RN-06),
-     * and the one where one of them was offered is cancelled (RN-07); the books those offers locked are free again.
+     * and the ones where one of them was offered are cancelled (RN-07); the books those offers locked are free again.
      *
      * @throws BusinessRuleException INVALID_STATUS when it isn't $actor's turn any more,
      *                               BOOK_NOT_AVAILABLE when a book or a user changed since the request was made
@@ -197,7 +200,7 @@ class OfferService
     public function accept(Offer $offer, User $actor): Offer
     {
         DB::transaction(function () use ($offer, $actor) {
-            $locked = $this->lockOffer($offer);
+            $locked = $this->lockOffer($offer, $this->bookIds($this->othersWith($offer, [$offer->book_requested_id, $offer->book_offered_id])->get()));
             $this->ensureTurn($locked, $actor);
             $this->ensureStillPossible($locked);
 
@@ -219,7 +222,7 @@ class OfferService
 
     /**
      * The owner rejects a pending request, or the requester rejects the counteroffer.
-     * The book offered in it is free again; the requested one doesn't change.
+     * The book offered in it is free again if no other offer uses it; the requested one doesn't change.
      *
      * @throws BusinessRuleException INVALID_STATUS when it isn't $actor's turn any more
      */
@@ -247,7 +250,7 @@ class OfferService
      * That the new book is the requester's and a different one was checked by the controller (422).
      *
      * @throws BusinessRuleException INVALID_STATUS (not pending, or a donation), COUNTEROFFER_ALREADY_MADE,
-     *                               BOOK_LOCKED, BOOK_NOT_AVAILABLE or DONATION_ONLY (the new book)
+     *                               OFFER_LIMIT_REACHED, BOOK_NOT_AVAILABLE or DONATION_ONLY (the new book)
      */
     public function counteroffer(Offer $offer, int $newBookId): Offer
     {
@@ -269,6 +272,7 @@ class OfferService
             /** @var Book $newBook */
             $newBook = Book::findOrFail($newBookId);
             $this->ensureOfferable($newBook);
+            $this->ensureUnderOfferLimit($newBook, 'Ese libro ya está en '.Offer::MAX_PER_OFFERED_BOOK.' ofertas. Elige otro.');
 
             $previous = $locked->offeredBook;
             $this->releaseOfferedBook($locked);
@@ -491,20 +495,22 @@ class OfferService
     /**
      * After accepting: every other open offer that asks for one of the reserved books is rejected (RN-06),
      * and any where one of them was offered is cancelled (RN-07). Each gets its card, says why in its payload,
-     * and frees the book it had locked; the person who didn't act is notified, unless they asked for a book that
-     * they are getting in the accepted exchange.
+     * and frees the book it had locked. Whoever was waiting for one of the books is notified, unless they are getting it
+     * in the accepted exchange; whoever had offered it gets a single notification for all its offers.
      *
      * @param  list<int>  $bookIds  the books just reserved
      */
     private function closeOffersForReservedBooks(Offer $accepted, array $bookIds): void
     {
-        $others = Offer::with(['status', 'requester', 'requestedBook.user', 'offeredBook'])
-            ->whereKeyNot($accepted->id)
-            ->withStatus(self::OPEN_STATUSES)
-            ->where(fn ($q) => $q->whereIn('book_requested_id', $bookIds)->orWhereIn('book_offered_id', $bookIds))
+        // accept() has locked them already, except those of an offer made at the same time
+        $this->lockBooks($this->bookIds($this->othersWith($accepted, $bookIds)->get()));
+
+        $others = $this->othersWith($accepted, $bookIds)
+            ->with(['status', 'requester', 'requestedBook.user', 'offeredBook'])
             ->orderBy('id')
             ->lockForUpdate()
             ->get();
+        $cancelled = [];
 
         foreach ($others as $other) {
             $rejected = in_array($other->book_requested_id, $bookIds, true);
@@ -515,24 +521,56 @@ class OfferService
 
             $other->messages()->create(['type' => $rejected ? 'rejected' : 'cancelled', 'payload' => ['reason' => 'book_reserved']]);
 
-            if ($rejected) {
-                $newOwnerId = $other->book_requested_id === $accepted->book_requested_id
-                    ? $accepted->requester_id
-                    : $accepted->requestedBook->user_id;
+            $reservedBookId = $rejected ? $other->book_requested_id : $other->book_offered_id;
+            $newOwnerId = $reservedBookId === $accepted->book_requested_id ? $accepted->requester_id : $accepted->requestedBook->user_id;
+            $waiting = $rejected ? $other->requester : $other->requestedBook->user;
 
-                if ($other->requester_id !== $newOwnerId) {
-                    $other->requester->notify(new OfferRejected($other, 'book_reserved'));
-                }
-            } else {
-                $other->requestedBook->user->notify(new OfferCancelled($other, 'book_reserved'));
+            if ($waiting->id !== $newOwnerId) {
+                $waiting->notify($rejected ? new OfferRejected($other, 'book_reserved') : new OfferCancelled($other, 'book_reserved'));
             }
+            if (! $rejected) {
+                $cancelled[$reservedBookId][] = $other;
+            }
+        }
+
+        foreach ($cancelled as $offers) {
+            $offers[0]->requester->notify(new OtherOffersCancelled($accepted, $offers[0]->offeredBook, count($offers)));
         }
     }
 
-    /** The book offered in it, locked by this offer (RN-07), is available again. */
+    /**
+     * The other open offers that ask for one of these books or offer it.
+     *
+     * @param  list<int|null>  $bookIds
+     * @return Builder<Offer>
+     */
+    private function othersWith(Offer $offer, array $bookIds): Builder
+    {
+        $ids = array_filter($bookIds);
+
+        return Offer::query()
+            ->whereKeyNot($offer->id)
+            ->withStatus(self::OPEN_STATUSES)
+            ->where(fn ($q) => $q->whereIn('book_requested_id', $ids)->orWhereIn('book_offered_id', $ids));
+    }
+
+    /**
+     * The book offered in it is available again, unless it is still offered in another open offer (RN-07).
+     * The book must already be locked in this transaction, so no offer can be made with it meanwhile.
+     */
     private function releaseOfferedBook(Offer $offer): void
     {
-        if ($offer->book_offered_id !== null) {
+        if ($offer->book_offered_id === null) {
+            return;
+        }
+
+        $stillOffered = Offer::query()
+            ->whereKeyNot($offer->id)
+            ->where('book_offered_id', $offer->book_offered_id)
+            ->withStatus(self::OPEN_STATUSES)
+            ->exists();
+
+        if (! $stillOffered) {
             Book::whereKey($offer->book_offered_id)->where('status', 'locked')->update(['status' => 'available']);
         }
     }
@@ -668,23 +706,34 @@ class OfferService
     }
 
     /**
-     * The book I offer is available, and not a donation: locked means it is already in another trade (RN-07).
+     * The book I offer is available or already offered in another trade (locked, RN-07), and not a donation.
      * (That it is mine was already checked by StoreOfferRequest.)
      *
-     * @throws BusinessRuleException BOOK_LOCKED, BOOK_NOT_AVAILABLE or DONATION_ONLY
+     * @throws BusinessRuleException BOOK_NOT_AVAILABLE or DONATION_ONLY
      */
     private function ensureOfferable(Book $offered): void
     {
-        if ($offered->status === 'locked') {
-            throw new BusinessRuleException('BOOK_LOCKED', 'Ese libro ya está ofrecido en otro intercambio pendiente.');
-        }
-
-        if ($offered->status !== 'available') {
+        if (! in_array($offered->status, self::REQUESTABLE_STATUSES, true)) {
             throw new BusinessRuleException('BOOK_NOT_AVAILABLE', 'Ese libro no está disponible para ofrecerlo.');
         }
 
         if ($offered->is_donation) {
             throw new BusinessRuleException('DONATION_ONLY', 'Ese libro es solo para donación: no se puede ofrecer a cambio de otro.');
+        }
+    }
+
+    /**
+     * RN-07: a book can be offered in up to 10 open offers at once. The book is locked, so two offers made at the
+     * same time can't both take the last place.
+     *
+     * @throws BusinessRuleException OFFER_LIMIT_REACHED
+     */
+    private function ensureUnderOfferLimit(Book $offered, string $message): void
+    {
+        $open = Offer::query()->where('book_offered_id', $offered->id)->withStatus(self::OPEN_STATUSES)->count();
+
+        if ($open >= Offer::MAX_PER_OFFERED_BOOK) {
+            throw new BusinessRuleException('OFFER_LIMIT_REACHED', $message);
         }
     }
 }
