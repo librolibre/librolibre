@@ -37,6 +37,12 @@
   gap: 0.55rem;
 }
 
+.resumen-media:not(:has(.nota-grande)) {
+  padding: 0;
+  background: none;
+  color: #4a4a4a;
+}
+
 .nota-grande {
   font-size: 1.65rem;
   font-weight: 700;
@@ -68,8 +74,8 @@
   grid-template-columns: 52px 1fr auto;
   align-items: center;
   gap: 1.15rem;
-  background: var(--oscuro, #232528);
-  border: 1px solid rgba(38, 38, 38, 0.16);
+  background: var(--claro);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.1);
   border-radius: 14px;
   padding: 1.1rem 1.35rem;
 }
@@ -112,7 +118,6 @@
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--gris, #4a4a4a);
 }
 
 .estrellas {
@@ -127,18 +132,18 @@
 }
 
 .estrella.llena {
-  color: var(--naranja-claro);
+  color: var(--naranja);
 }
 
 .comentario {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.45;
-  color: var(--gris, #4a4a4a);
+  color: #3a3a3a;
 }
 
 .sin-comentario {
-  color: var(--gris, #4a4a4a);
+  color: #5a5a5a;
   font-style: italic;
 }
 
@@ -147,7 +152,7 @@
   flex-direction: column;
   align-items: flex-end;
   font-size: 0.85rem;
-  color: var(--gris, #4a4a4a);
+  color: #4a4a4a;
   white-space: nowrap;
 }
 
@@ -155,7 +160,6 @@
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  opacity: 0.75;
 }
 
 .vacio {

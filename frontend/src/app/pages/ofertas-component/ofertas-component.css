@@ -74,14 +74,14 @@
   gap: 1rem;
 }
 
-/* Tarjeta oscura con portada pegada a la izquierda, igual que Tu catálogo */
+/* Tarjeta con portada pegada a la izquierda, igual que Tu catálogo */
 .fila {
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  background: var(--oscuro, #232528);
-  color: #f4f4f0;
+  background: var(--claro);
   border-radius: 12px;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.1);
   overflow: hidden;
   padding: 0 1.35rem 0 0;
   min-height: 96px;
@@ -99,7 +99,9 @@
 }
 
 .fila-oferta.aceptada {
-  box-shadow: inset 6px 0 0 #6fa066;
+  box-shadow:
+    inset 6px 0 0 var(--verde),
+    0 3px 8px rgb(0 0 0 / 0.1);
 }
 
 .fila.ocupada {
@@ -124,7 +126,7 @@
   height: 96px;
   object-fit: cover;
   flex-shrink: 0;
-  background: #3a3a3a;
+  background: #dfe5dc;
   display: block;
 }
 
@@ -141,7 +143,7 @@
   height: 52px;
   border-radius: 50%;
   background: var(--gris, #232528);
-  color: #fff;
+  color: var(--oscuro);
   font-weight: 700;
   font-size: 1.2rem;
   overflow: hidden;
@@ -167,7 +169,6 @@
   margin: 0 0 0.2rem;
   font-size: 1.05rem;
   font-weight: 700;
-  color: #ffffff;
 }
 
 .titulo a,
@@ -183,40 +184,39 @@
 .detalle {
   margin: 0;
   font-size: 0.85rem;
-  color: #c8cbd0;
+  color: #4a4a4a;
 }
 
 .mensaje {
   margin: 0.3rem 0 0;
   font-size: 0.85rem;
   font-style: italic;
-  color: #e4e6e9;
+  color: #3a3a3a;
 }
 
 .entrega {
   margin: 0.4rem 0 0;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #ffffff;
 }
 
 .nota {
   margin-left: 0.4rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #c8cbd0;
+  color: #4a4a4a;
 }
 
 .btn-ver-ofertas {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--naranja-claro);
+  color: var(--naranja-texto);
   white-space: nowrap;
 }
 
 .sin-ofertas {
   font-size: 0.85rem;
-  color: #c8cbd0;
+  color: #5a5a5a;
   white-space: nowrap;
 }
 
@@ -259,7 +259,6 @@
   flex-direction: column;
   align-items: center;
   font-size: 0.82rem;
-  color: #f4f4f0;
   white-space: nowrap;
   min-width: 74px;
 }
@@ -285,7 +284,7 @@
   padding: 0.5rem 0;
   border: none;
   background: none;
-  color: #c9c9c6;
+  color: #4a4a4a;
   font-family: var(--font-sans);
   font-size: 0.8rem;
   text-decoration: underline;
@@ -293,7 +292,7 @@
 }
 
 .btn-denunciar:hover {
-  color: #fff;
+  color: var(--oscuro);
 }
 
 .btn-accion {
@@ -320,8 +319,8 @@
 }
 
 .btn-accion.chat {
-  background: #3a3d42;
-  color: #f4f4f0;
+  background: #dfe2da;
+  color: var(--oscuro);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -329,7 +328,7 @@
 }
 
 .btn-accion.chat:hover {
-  background: #4b4f56;
+  background: #d2d6cc;
 }
 
 .btn-accion.aceptar {
@@ -399,8 +398,8 @@
 }
 
 .btn-accion.chat {
-  background: #3a3d42;
-  color: #f4f4f0;
+  background: #dfe2da;
+  color: var(--oscuro);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -408,7 +407,7 @@
 }
 
 .btn-accion.chat:hover {
-  background: #4b4f56;
+  background: #d2d6cc;
 }
 
 .btn-accion.contraofertar {
@@ -702,7 +701,7 @@
 
 /* Skeletons */
 .sk {
-  background: linear-gradient(90deg, #3a3a3a 25%, #4d4d4d 50%, #3a3a3a 75%);
+  background: linear-gradient(90deg, #dfe2da 25%, #eceee8 50%, #dfe2da 75%);
   background-size: 200% 100%;
   animation: sk-wave 1.4s ease-in-out infinite;
 }

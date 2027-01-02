@@ -90,9 +90,8 @@ h1 {
   overflow: hidden;
   padding-right: 20px;
   border-radius: 10px;
-  background: #232427;
-  color: #fff;
-  box-shadow: 0 3px 6px rgb(0 0 0 / 0.14);
+  background: var(--claro);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.1);
 }
 
 .fila.ocupada {
@@ -109,13 +108,13 @@ h1 {
   width: 64px;
   height: 88px;
   object-fit: cover;
-  background: #3a3b3f;
+  background: #dfe5dc;
 }
 
 .sin-imagen {
   display: grid;
   place-items: center;
-  color: #9a9a9a;
+  color: #5a5a5a;
   font-size: 1.6rem;
   font-weight: 600;
 }
@@ -129,7 +128,7 @@ h1 {
   margin: 0 0 4px;
   overflow: hidden;
   font-size: 0.95rem;
-  font-weight: 500;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -145,13 +144,13 @@ h1 {
 
 .detalle {
   margin: 0;
-  color: #b5b5b5;
-  font-size: 0.72rem;
+  color: #4a4a4a;
+  font-size: 0.8rem;
 }
 
 .motivo {
   margin: 0.35rem 0 0;
-  color: #f0d9a8;
+  color: #7a5410;
   font-size: 0.82rem;
 }
 
@@ -165,7 +164,7 @@ h1 {
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
   background: rgba(201, 115, 67, 0.2);
-  color: #f0a87f;
+  color: var(--naranja-texto);
   font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
@@ -196,12 +195,12 @@ h1 {
 }
 
 .estado-available { background: #e3f1df; color: #2e6b2a; }
-.estado-locked    { background: #ececec; color: #555; }
+.estado-locked    { background: #dfe2da; color: #444; }
 .estado-reserved  { background: #fbeccd; color: #7a5410; }
 .estado-delivered { background: #dde8f7; color: #284f86; }
-.estado-paused    { background: #ececec; color: #555; }
+.estado-paused    { background: #dfe2da; color: #444; }
 .estado-hidden    { background: #f8e1d9; color: #8a2b2b; }
-.estado-withdrawn { background: #ececec; color: #555; }
+.estado-withdrawn { background: #dfe2da; color: #444; }
 
 .acciones {
   display: flex;
@@ -248,13 +247,13 @@ h1 {
 }
 
 .accion:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--oscuro);
   outline-offset: 2px;
 }
 
 .sk {
   border-radius: 4px;
-  background: linear-gradient(90deg, #2f3034 25%, #3a3b3f 50%, #2f3034 75%);
+  background: linear-gradient(90deg, #dfe2da 25%, #eceee8 50%, #dfe2da 75%);
   background-size: 200% 100%;
   animation: brillo 1.2s infinite;
 }
