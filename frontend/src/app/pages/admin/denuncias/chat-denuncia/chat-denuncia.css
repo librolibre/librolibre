@@ -17,15 +17,27 @@
   overflow: hidden;
   border-radius: 14px;
   background: #e9ece7;
+
+  --chat-mia-fondo: #d6e0d2;
+  --chat-mia-borde: #5d8a52;
+  --chat-mia-texto: #232427;
+  --chat-suya-fondo: #232427;
+  --chat-suya-texto: #ffffff;
+  --chat-acento: #c57a45;
 }
 
 .cabecera {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
   padding: 16px 20px;
   background: #232427;
   color: #fff;
+}
+
+.textos {
+  min-width: 0;
 }
 
 h2 {
@@ -36,23 +48,24 @@ h2 {
 .leyenda {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  gap: 4px 14px;
   margin: 0;
   font-size: 0.75rem;
   color: #cfcfcf;
 }
 
-.punto {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-left: 8px;
-  border-radius: 50%;
+.persona {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
-.punto:first-child {
-  margin-left: 0;
+.punto {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 
 .punto.denunciante {
@@ -66,6 +79,7 @@ h2 {
 }
 
 .cerrar {
+  flex-shrink: 0;
   border: none;
   background: none;
   color: #fff;
@@ -76,6 +90,7 @@ h2 {
 
 .hilo {
   flex: 1;
+  background: #e9ece7 !important;
 }
 
 .cargando,
@@ -96,4 +111,23 @@ h2 {
   color: #6b6d70;
   font-size: 0.72rem;
   text-align: center;
+}
+
+@media (max-width: 480px) {
+  .fondo {
+    padding: 8px;
+  }
+
+  .modal {
+    height: calc(100dvh - 16px);
+    border-radius: 12px;
+  }
+
+  .cabecera {
+    padding: 12px 14px;
+  }
+
+  .nota {
+    padding: 8px 14px;
+  }
 }

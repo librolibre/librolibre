@@ -5,6 +5,8 @@
 }
 
 .catalogo {
+  box-sizing: border-box;
+  width: 100%;
   max-width: 980px;
   margin: 0 auto;
   padding: 32px 24px;
@@ -34,6 +36,7 @@ h1 {
   background: #c57a45;
   color: #fff;
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -46,9 +49,16 @@ h1 {
   display: flex;
   gap: 24px;
   margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pestanas::-webkit-scrollbar {
+  display: none;
 }
 
 .pestana {
+  flex-shrink: 0;
   padding: 4px 0;
   border: none;
   border-bottom: 2px solid transparent;
@@ -56,6 +66,7 @@ h1 {
   color: #232427;
   font: inherit;
   font-size: 0.85rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -82,6 +93,11 @@ h1 {
   background: #232427;
   color: #fff;
   box-shadow: 0 3px 6px rgb(0 0 0 / 0.14);
+}
+
+.fila.ocupada {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .miniatura-enlace {
@@ -137,10 +153,10 @@ h1 {
   margin-top: 0.35rem;
   padding: 0.15rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
   background: rgba(201, 115, 67, 0.2);
   color: #f0a87f;
+  font-size: 0.78rem;
+  font-weight: 600;
   text-decoration: none;
   transition: background 0.15s ease;
 }
@@ -168,33 +184,61 @@ h1 {
   white-space: nowrap;
 }
 
-.estado-available {
-  background: #e3f1df;
-  color: #2e6b2a;
+.estado-available { background: #e3f1df; color: #2e6b2a; }
+.estado-locked    { background: #ececec; color: #555; }
+.estado-reserved  { background: #fbeccd; color: #7a5410; }
+.estado-delivered { background: #dde8f7; color: #284f86; }
+.estado-paused    { background: #ececec; color: #555; }
+.estado-hidden    { background: #f8e1d9; color: #8a2b2b; }
+.estado-withdrawn { background: #ececec; color: #555; }
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 118px;
 }
-.estado-locked {
-  background: #ececec;
-  color: #555;
+
+.accion {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
 }
-.estado-reserved {
-  background: #fbeccd;
-  color: #7a5410;
+
+.accion svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
 }
-.estado-delivered {
-  background: #dde8f7;
-  color: #284f86;
+
+.accion.retirar svg,
+.accion.editar svg {
+  fill: none;
 }
-.estado-paused {
-  background: #ececec;
-  color: #555;
+
+.accion.editar,
+.accion.pausar,
+.accion.reactivar {
+  background: #5d8a52;
 }
-.estado-hidden {
-  background: #f8e1d9;
-  color: #8a2b2b;
+
+.accion.retirar {
+  background: #c57a45;
 }
-.estado-withdrawn {
-  background: #ececec;
-  color: #555;
+
+.accion:hover {
+  filter: brightness(1.1);
+}
+
+.accion:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .sk {
@@ -243,11 +287,15 @@ h1 {
   color: #8a2b2b;
 }
 
-.acciones {
-  display: flex;
-  gap: 8px;
-  min-width: 118px;
-  justify-content: flex-end;
+@media (max-width: 900px) {
+  .catalogo {
+    padding: 28px 16px;
+  }
+
+  .fila {
+    gap: 14px;
+    padding-right: 14px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -257,10 +305,17 @@ h1 {
 
   .cabecera {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
   }
 
-  /* Dos líneas junto a la portada: título y detalles; estado y botones */
+  h1 {
+    font-size: 1.45rem;
+  }
+
+  .pestanas {
+    gap: 18px;
+  }
+
   .fila {
     grid-template-columns: 64px 1fr auto;
     gap: 10px;
@@ -303,54 +358,4 @@ h1 {
   .fecha {
     display: none;
   }
-}
-
-.accion {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: none;
-  border-radius: 50%;
-  color: #fff;
-  cursor: pointer;
-}
-
-.accion svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-}
-
-.accion.retirar svg {
-  fill: none;
-}
-
-.accion.editar,
-.accion.pausar,
-.accion.reactivar {
-  background: #5d8a52;
-}
-
-.accion.editar svg {
-  fill: none;
-}
-
-.accion.retirar {
-  background: #c57a45;
-}
-
-.accion:hover {
-  filter: brightness(1.1);
-}
-
-.accion:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
-.fila.ocupada {
-  opacity: 0.6;
-  pointer-events: none;
 }

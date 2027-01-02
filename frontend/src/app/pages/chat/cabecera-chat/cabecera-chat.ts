@@ -2,10 +2,11 @@ import { Component, computed, input, output } from '@angular/core';
 import { BookOwner, Offer, OfferBookSummary, UserSummary } from '../../../core/models';
 import { NOMBRES_ESTADO_SOLICITUD } from '../utils/estados-solicitud';
 import { SelectorFondo } from '../selector-fondo/selector-fondo';
+import { BotonFase } from '../boton-fase/boton-fase';
 
 @Component({
   selector: 'app-cabecera-chat',
-  imports: [SelectorFondo],
+  imports: [SelectorFondo, BotonFase],
   templateUrl: './cabecera-chat.html',
   styleUrl: './cabecera-chat.css',
 })
@@ -15,6 +16,7 @@ export class CabeceraChat {
 
   readonly verSolicitud = output<void>();
   readonly denunciar = output<void>();
+  readonly actualizada = output<Offer>();
 
   protected readonly nombresEstado = NOMBRES_ESTADO_SOLICITUD;
 

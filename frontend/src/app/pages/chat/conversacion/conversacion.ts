@@ -122,6 +122,11 @@ export class Conversacion {
     });
   }
 
+  protected alActualizarSolicitud(actualizada: Offer): void {
+    this.solicitud.set(actualizada);
+    this.refrescar(actualizada.id);
+  }
+
   private reiniciar(): void {
     this.solicitud.set(null);
     this.mensajes.set([]);

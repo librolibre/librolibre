@@ -1,0 +1,51 @@
+@let s = solicitud();
+
+@if (fase() === 'esperando') {
+  <span class="pastilla" [title]="otro().username + ' todavía no ha respondido a tu solicitud'">
+    ⏳ Esperando respuesta
+  </span>
+}
+
+@if (fase() === 'entregada') {
+  <span
+    class="pastilla"
+    [title]="'Esperando a que ' + otro().username + ' lo confirme. Si no lo hace, se completará solo en 3 días.'"
+  >
+    ✓ Entrega confirmada
+  </span>
+}
+
+@if (fase() === 'valorar') {
+  <button type="button" class="boton destacado" (click)="valorar()">
+    <span aria-hidden="true">★</span> Valorar a {{ otro().username }}
+  </button>
+}
+
+@if (fase() === 'aceptar' || fase() === 'entregar') {
+  @if (!preguntando()) {
+    <button
+      type="button"
+      class="boton destacado"
+      [title]="
+        fase() === 'aceptar'
+          ? 'Acepta para poder quedar y hacer el intercambio'
+          : s.delivery_confirmed_by_other
+            ? otro().username + ' ya la ha confirmado: solo faltas tú'
+            : 'Confírmalo cuando ya tengas el libro'
+      "
+      (click)="preguntando.set(true)"
+    >
+      @if (fase() === 'aceptar') {
+        <span aria-hidden="true">✓</span> Aceptar
+      } @else {
+        <span aria-hidden="true">📦</span> Confirmar entrega
+      }
+    </button>
+  } @else {
+    <span class="pregunta">¿Seguro?</span>
+    <button type="button" class="boton destacado" [class.cargando]="enviando()" (click)="confirmar()">
+      {{ enviando() ? '…' : 'Sí' }}
+    </button>
+    <button type="button" class="boton" (click)="preguntando.set(false)">No</button>
+  }
+}

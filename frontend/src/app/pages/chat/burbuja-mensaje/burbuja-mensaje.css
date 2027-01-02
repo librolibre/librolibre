@@ -38,3 +38,10 @@
   color: #6b6d70;
   font-size: 0.68rem;
 }
+
+@media (max-width: 480px) {
+  .burbuja {
+    max-width: 85%;
+    padding: 8px 12px;
+  }
+}
