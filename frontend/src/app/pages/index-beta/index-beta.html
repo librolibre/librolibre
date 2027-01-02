@@ -95,6 +95,7 @@
         @for (book of featured(); track book.id) {
           <a class="book" [routerLink]="['/libros', book.id]">
             <div class="cover">
+              <span class="cover-title" aria-hidden="true">{{ book.title }}</span>
               <img
                 [src]="book.cover"
                 alt=""

@@ -1,7 +1,15 @@
 <a class="tarjeta" [routerLink]="['/libros', libro().id]">
   <div class="portada">
+    <span class="titulo-portada" aria-hidden="true">{{ libro().titulo }}</span>
     @if (libro().portada && !portadaRota()) {
-      <img [src]="libro().portada" [alt]="libro().titulo" (error)="portadaRota.set(true)" />
+      <!-- Open Library responde con una imagen de 1x1 cuando no tiene la portada -->
+      <img
+        #imagen
+        [src]="libro().portada"
+        [alt]="libro().titulo"
+        (load)="portadaRota.set(imagen.naturalWidth <= 1)"
+        (error)="portadaRota.set(true)"
+      />
     }
   </div>
   <div class="info">
