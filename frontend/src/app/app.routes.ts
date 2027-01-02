@@ -20,69 +20,103 @@ import { SubirLibro } from './pages/subir-libro/subir-libro/subir-libro';
 import { ValoracionesComponent } from './pages/valoraciones-component/valoraciones-component';
 
 export const routes: Routes = [
-  { path: '', component: IndexBeta },
-  { path: 'login', component: LoginComponent, canActivate: [loginGuard] },
-  { path: 'privacidad', component: Privacy, canActivate: [authGuard] },
+  { path: '', title: 'LibroLibre: intercambia y regala libros', component: IndexBeta },
+  {
+    path: 'login',
+    title: 'Entrar · LibroLibre',
+    component: LoginComponent,
+    canActivate: [loginGuard],
+  },
+  {
+    path: 'privacidad',
+    title: 'Privacidad · LibroLibre',
+    component: Privacy,
+    canActivate: [authGuard],
+  },
   {
     path: 'creditos',
+    title: 'Créditos y licencias · LibroLibre',
     loadComponent: () => import('./pages/credits/credits').then((m) => m.Credits),
   },
-  { path: 'auth/callback', component: AuthCallback },
+  { path: 'auth/callback', title: 'LibroLibre', component: AuthCallback },
   {
     path: 'admin',
     component: AdminLayout,
     canActivate: [authGuard, adminGuard],
     children: [
       { path: '', redirectTo: 'usuarios', pathMatch: 'full' },
-      { path: 'usuarios', component: AdminUsuarios },
-      { path: 'libros', component: AdminLibros },
-      { path: 'denuncias', component: AdminDenuncias },
+      { path: 'usuarios', title: 'Usuarios (admin) · LibroLibre', component: AdminUsuarios },
+      { path: 'libros', title: 'Libros (admin) · LibroLibre', component: AdminLibros },
+      { path: 'denuncias', title: 'Denuncias (admin) · LibroLibre', component: AdminDenuncias },
     ],
   },
   {
     path: 'perfil',
+    title: 'Tu perfil · LibroLibre',
     canActivate: [authGuard],
     component: PerfilComponent,
   },
-  { path: 'subir-libro', component: SubirLibro, canActivate: [authGuard] },
-  { path: 'perfil/catalogo', component: MisLibros, canActivate: [authGuard] },
+  {
+    path: 'subir-libro',
+    title: 'Subir un libro · LibroLibre',
+    component: SubirLibro,
+    canActivate: [authGuard],
+  },
+  {
+    path: 'perfil/catalogo',
+    title: 'Tu catálogo · LibroLibre',
+    component: MisLibros,
+    canActivate: [authGuard],
+  },
   {
     path: 'perfil/valoraciones',
+    title: 'Tus valoraciones · LibroLibre',
     canActivate: [authGuard],
     component: ValoracionesComponent,
   },
   {
     path: 'perfil/ofertas',
+    title: 'Ofertas · LibroLibre',
     canActivate: [authGuard],
     component: OfertasComponent,
   },
-  { path: 'perfil/catalogo/:id/editar', component: SubirLibro, canActivate: [authGuard] },
+  {
+    path: 'perfil/catalogo/:id/editar',
+    title: 'Editar libro · LibroLibre',
+    component: SubirLibro,
+    canActivate: [authGuard],
+  },
   {
     path: 'usuarios/:id',
+    title: 'Perfil · LibroLibre',
     component: PerfilComponent,
   },
   {
     path: 'usuarios/:id/catalogo',
+    title: 'Catálogo de usuario · LibroLibre',
     component: MisLibros,
   },
   {
     path: 'usuarios/:id/valoraciones',
+    title: 'Valoraciones · LibroLibre',
     component: ValoracionesComponent,
   },
-  { path: 'catalogo', component: CatalogoComponent },
-  { path: 'libros/:id', component: LibroDetalleComponent },
+  { path: 'catalogo', title: 'Catálogo · LibroLibre', component: CatalogoComponent },
+  { path: 'libros/:id', title: 'Libro · LibroLibre', component: LibroDetalleComponent },
 
-   {
+  {
     path: 'mensajes',
+    title: 'Mensajes · LibroLibre',
     loadComponent: () => import('./pages/chat/mensajes/mensajes').then((m) => m.Mensajes),
     canActivate: [authGuard],
   },
   {
     path: 'mensajes/:id',
+    title: 'Mensajes · LibroLibre',
     loadComponent: () => import('./pages/chat/mensajes/mensajes').then((m) => m.Mensajes),
     canActivate: [authGuard],
   },
   // Chat básico (#70). Lazy: Echo y pusher-js solo se descargan al abrir un chat
-  {path: 'solicitudes/:id/chat', redirectTo: 'mensajes/:id' },
+  { path: 'solicitudes/:id/chat', redirectTo: 'mensajes/:id' },
   { path: '**', redirectTo: '' },
 ];

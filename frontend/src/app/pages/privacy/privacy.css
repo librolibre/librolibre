@@ -48,6 +48,7 @@
 
 .privacidad-caja {
   width: 100%;
+  box-sizing: border-box;
   background: var(--oscuro, #232528);
   color: #f4f4f0;
   border-radius: 14px;
