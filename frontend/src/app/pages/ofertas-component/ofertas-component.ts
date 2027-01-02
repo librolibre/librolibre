@@ -1,12 +1,12 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, filter, forkJoin, of } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { HeaderComponent } from '../../components/header/header';
 import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
+import { ModalValoracion } from '../../components/modal-valoracion/modal-valoracion';
 import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 import { AuthService } from '../../core/auth.service';
 import { AvisoService } from '../../core/aviso.service';
@@ -52,12 +52,12 @@ interface Confirmacion {
   imports: [
     DatePipe,
     NgTemplateOutlet,
-    FormsModule,
     RouterLink,
     HeaderComponent,
     Footer,
     PerfilNav,
     AdminAviso,
+    ModalValoracion,
     ModalDenuncia,
   ],
   templateUrl: './ofertas-component.html',
@@ -77,7 +77,6 @@ export class OfertasComponent implements OnInit {
   protected readonly iconosEstado = ICONO_ESTADO;
   protected readonly motivos = MOTIVO_NO_DISPONIBLE;
   protected readonly filasFalsas = [1, 2, 3];
-  protected readonly estrellasArray = [1, 2, 3, 4, 5];
   protected readonly vistas: { id: Vista; nombre: string }[] = [
     { id: 'recibidas', nombre: 'Recibidas' },
     { id: 'enviadas', nombre: 'Enviadas' },
@@ -106,18 +105,12 @@ export class OfertasComponent implements OnInit {
   protected readonly porConfirmar = signal<Confirmacion | null>(null);
   protected readonly denunciando = signal<{ usuario: UserSummary; ofertaId: number } | null>(null);
 
-  // Modal de valoración (al completarse una entrega)
   protected readonly ofertaAValorar = signal<OfferItem | null>(null);
-  protected readonly puntuacion = signal(5);
-  protected readonly comentario = signal('');
-  protected readonly enviandoValoracion = signal(false);
 
-  // Modal de contraoferta
   protected readonly ofertaAContraofertar = signal<OfferItem | null>(null);
   protected readonly librosDelSolicitante = signal<AdminBook[]>([]);
   protected readonly cargandoLibrosSolicitante = signal(false);
   protected readonly libroContraofertaId = signal<number | null>(null);
-  protected readonly mensajeContraoferta = signal('');
   protected readonly enviandoContraoferta = signal(false);
 
   protected readonly recibidasDelLibro = computed(() => this.recibidasPor(this.libroId()));
@@ -184,7 +177,6 @@ export class OfertasComponent implements OnInit {
 
   protected onEscape(): void {
     this.porConfirmar.set(null);
-    this.cerrarModalValoracion();
     this.cerrarContraoferta();
   }
 
@@ -390,8 +382,8 @@ export class OfertasComponent implements OnInit {
         const actualizada: OfferItem = res?.data ?? res ?? oferta;
 
         if (actualizada.status === 'completed') {
-          this.avisos.exito('¡Intercambio completado! Ya puedes valorar al usuario.');
-          this.abrirModalValoracion(actualizada);
+          this.avisos.exito('¡Intercambio completado!');
+          this.ofertaAValorar.set(actualizada);
         } else {
           this.avisos.exito('Entrega confirmada. Esperando a la otra persona.');
         }
@@ -422,40 +414,9 @@ export class OfertasComponent implements OnInit {
     });
   }
 
-  protected abrirModalValoracion(oferta: OfferItem): void {
-    this.ofertaAValorar.set(oferta);
-    this.puntuacion.set(5);
-    this.comentario.set('');
-  }
-
-  protected cerrarModalValoracion(): void {
-    if (this.enviandoValoracion()) return;
+  protected alValorar(): void {
     this.ofertaAValorar.set(null);
-  }
-
-  protected enviarValoracion(): void {
-    const oferta = this.ofertaAValorar();
-    if (!oferta || this.enviandoValoracion()) return;
-
-    this.enviandoValoracion.set(true);
-
-    this.perfilService
-      .crearValoracion(oferta.id, {
-        score: this.puntuacion(),
-        comment: this.comentario().trim() || null,
-      })
-      .subscribe({
-        next: () => {
-          this.enviandoValoracion.set(false);
-          this.ofertaAValorar.set(null);
-          this.avisos.exito('¡Gracias por tu valoración!');
-          this.cargar();
-        },
-        error: (err) => {
-          this.enviandoValoracion.set(false);
-          this.avisos.error(err?.error?.message ?? 'No se pudo guardar la valoración.');
-        },
-      });
+    this.cargar();
   }
 
   protected abrirContraoferta(oferta: OfferItem): void {
@@ -464,7 +425,6 @@ export class OfertasComponent implements OnInit {
 
     this.ofertaAContraofertar.set(oferta);
     this.libroContraofertaId.set(null);
-    this.mensajeContraoferta.set('');
     this.cargandoLibrosSolicitante.set(true);
 
     this.librosService.librosDeUsuario(userId).subscribe({
@@ -501,7 +461,6 @@ export class OfertasComponent implements OnInit {
     this.ofertasService
       .contraofertar(oferta.id, {
         offered_book_id: bookId,
-        message: this.mensajeContraoferta().trim() || null,
       })
       .subscribe({
         next: () => {

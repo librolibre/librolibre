@@ -72,7 +72,7 @@ export class OfertasService {
 
   contraofertar(
     id: number,
-    payload: { offered_book_id: number; message?: string | null },
+    payload: { offered_book_id: number },
   ): Observable<OfferItem> {
     return this.http.post<OfferItem>(`${this.api}/offers/${id}/counteroffer`, payload);
   }

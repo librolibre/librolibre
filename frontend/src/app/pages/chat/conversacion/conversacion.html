@@ -8,6 +8,7 @@
     [miId]="miId()"
     (verSolicitud)="abrirSolicitud(s)"
     (denunciar)="denunciando.set(true)"
+    (valorar)="valorando.set(true)"
     (actualizada)="alActualizarSolicitud($event)"
   />
 }
@@ -33,4 +34,13 @@
 
 @if (denunciando() && otraPersona(); as persona) {
   <app-modal-denuncia [usuario]="persona" [offerId]="offerId()" (cerrar)="denunciando.set(false)" />
+}
+
+@if (valorando() && solicitud(); as s) {
+  <app-modal-valoracion
+    [nombre]="otraPersona()!.username"
+    [ofertas]="[s]"
+    (cerrar)="valorando.set(false)"
+    (valorada)="alValorar($event)"
+  />
 }
