@@ -1,17 +1,29 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { GoogleMap } from '../../components/google-map/google-map';
 import { HeaderComponent } from '../../components/header/header';
 import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 import { AuthService } from '../../core/auth.service';
+import { AvisoService } from '../../core/aviso.service';
+import { BloqueosService } from '../../core/bloqueos.service';
 import { LatLng } from '../../core/google-maps.service';
-import { OwnUser, UpdatePerfilDto } from '../../core/models';
+import { OwnUser, UpdatePerfilDto, UserSummary } from '../../core/models';
 import { PerfilService } from '../../core/perfil.service';
+import { AdminAviso } from '../admin/shared/admin-aviso/admin-aviso';
 
 @Component({
-  imports: [HeaderComponent, Footer, ReactiveFormsModule, PerfilNav, GoogleMap],
+  imports: [
+    HeaderComponent,
+    Footer,
+    ReactiveFormsModule,
+    RouterLink,
+    PerfilNav,
+    GoogleMap,
+    AdminAviso,
+  ],
   selector: 'app-perfil-component',
   styleUrl: './perfil-component.css',
   templateUrl: './perfil-component.html',
@@ -19,6 +31,8 @@ import { PerfilService } from '../../core/perfil.service';
 export class PerfilComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly perfilService = inject(PerfilService);
+  private readonly bloqueos = inject(BloqueosService);
+  private readonly avisos = inject(AvisoService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
 
@@ -31,6 +45,11 @@ export class PerfilComponent implements OnInit {
 
   /** El usuario del perfil cuando no es el propio. */
   protected readonly otro = signal<OwnUser | null>(null);
+  protected readonly noEncontrado = signal(false);
+
+  /** Las personas que he bloqueado; null mientras se cargan. */
+  protected readonly bloqueados = signal<UserSummary[] | null>(null);
+  protected readonly cambiandoBloqueo = signal(false);
 
   /** El centro del círculo del mapa; null si todavía no hay código postal. */
   protected readonly zona = computed<LatLng | null>(() => {
@@ -64,10 +83,16 @@ export class PerfilComponent implements OnInit {
         this.perfilService.getMe().subscribe({
           next: (usuario) => this.rellenarFormulario(usuario),
         });
+        this.bloqueos.bloqueados().subscribe({
+          next: (usuarios) => this.bloqueados.set(usuarios),
+          error: () => this.avisos.error('No se han podido cargar los usuarios bloqueados.'),
+        });
       } else if (id) {
         this.otro.set(null);
+        this.noEncontrado.set(false);
         this.perfilService.getUser(id).subscribe({
           next: (usuario) => this.otro.set(usuario),
+          error: () => this.noEncontrado.set(true),
         });
       }
     });
@@ -96,6 +121,29 @@ export class PerfilComponent implements OnInit {
     this.perfilService.updatePhoto(file).subscribe({
       next: () => this.mostrarMensaje('Foto actualizada'),
       error: () => this.mostrarMensaje('Error al subir la foto'),
+    });
+  }
+
+  protected cambiarBloqueo(usuario: UserSummary, bloquear: boolean): void {
+    if (this.cambiandoBloqueo()) return;
+    this.cambiandoBloqueo.set(true);
+
+    const peticion = bloquear
+      ? this.bloqueos.bloquear(usuario.id)
+      : this.bloqueos.desbloquear(usuario.id);
+
+    peticion.pipe(finalize(() => this.cambiandoBloqueo.set(false))).subscribe({
+      next: () => {
+        this.otro.update((otro) => otro && { ...otro, blocked_by_me: bloquear });
+        this.bloqueados.update((lista) => lista && lista.filter(({ id }) => id !== usuario.id));
+        this.avisos.exito(
+          bloquear
+            ? `Has bloqueado a ${usuario.username}.`
+            : `Has desbloqueado a ${usuario.username}.`,
+        );
+      },
+      error: (err) =>
+        this.avisos.error(err?.error?.message ?? 'No se ha podido cambiar el bloqueo.'),
     });
   }
 

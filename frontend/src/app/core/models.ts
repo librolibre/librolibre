@@ -16,6 +16,8 @@ export interface OwnUser {
   role: 'user' | 'admin';
   privacy_accepted: boolean;
   postal_code: string | null;
+  /** Solo en el perfil de otra persona, con la sesión iniciada. */
+  blocked_by_me?: boolean;
 }
 
 /** POST /auth/token: the only response that is not wrapped in `data`. */
