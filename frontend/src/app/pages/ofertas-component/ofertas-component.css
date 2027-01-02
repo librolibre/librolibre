@@ -98,6 +98,10 @@
   flex-basis: 100%;
 }
 
+.fila-oferta.aceptada {
+  box-shadow: inset 6px 0 0 #6fa066;
+}
+
 .fila.ocupada {
   opacity: 0.6;
   pointer-events: none;
@@ -229,9 +233,17 @@
   white-space: nowrap;
 }
 
-.estado-accepted,
-.estado-completed,
 .estado-pending {
+  background: #fbeccd;
+  color: #7a5410;
+}
+
+.estado-accepted {
+  background: #4a7045;
+  color: #fff;
+}
+
+.estado-completed {
   background: #dcead9;
   color: #2e5229;
 }
@@ -581,8 +593,16 @@
 
 .opcion-libro.bloqueado,
 .opcion-libro:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.opcion-libro.bloqueado .opcion-check {
+  color: #c8cbd0;
+}
+
+.opcion-libro.bloqueado .opcion-miniatura,
+.opcion-libro.bloqueado .opcion-titulo {
+  opacity: 0.5;
 }
 
 .opcion-miniatura {

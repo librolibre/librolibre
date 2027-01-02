@@ -331,6 +331,12 @@
   font-size: 0.9rem;
 }
 
+.badge-propio.aceptada {
+  background: #4a7045;
+  color: #fff;
+  font-weight: 600;
+}
+
 .card-usuario {
   display: flex;
   align-items: center;
@@ -739,8 +745,16 @@
 
 .opcion-libro.bloqueado,
 .opcion-libro:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.opcion-libro.bloqueado .opcion-check {
+  color: #c8cbd0;
+}
+
+.opcion-libro.bloqueado .opcion-miniatura,
+.opcion-libro.bloqueado .opcion-titulo {
+  opacity: 0.5;
 }
 
 .modal-mensaje-grupo {

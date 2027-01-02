@@ -13,6 +13,7 @@ import { AdminBook, BookStatus } from '../../../core/models';
 import { OfertasService } from '../../../core/ofertas.service';
 import { AdminAviso } from '../../admin/shared/admin-aviso/admin-aviso';
 import { ModalMotivo } from '../../admin/shared/modal-motivo/modal-motivo';
+import { MOTIVO_NO_DISPONIBLE } from '../../../core/motivo-libro';
 import { NOMBRES_ESTADO_LIBRO } from '../../admin/shared/utils/admin-formato';
 
 type Pestana = 'catalogo' | 'historial';
@@ -52,6 +53,7 @@ export class MisLibros {
   protected readonly errorRetirar = signal<string | null>(null);
 
   protected readonly nombresEstado = NOMBRES_ESTADO_LIBRO;
+  protected readonly motivos = MOTIVO_NO_DISPONIBLE;
   protected readonly filasFalsas = [1, 2, 3, 4];
 
   private readonly ofertasService = inject(OfertasService);

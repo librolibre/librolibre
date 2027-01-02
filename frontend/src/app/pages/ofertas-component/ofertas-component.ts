@@ -10,6 +10,7 @@ import { PerfilNav } from '../../components/perfil-nav/perfil-nav';
 import { AuthService } from '../../core/auth.service';
 import { AvisoService } from '../../core/aviso.service';
 import { LibrosService } from '../../core/libros.service';
+import { MOTIVO_NO_DISPONIBLE } from '../../core/motivo-libro';
 import { AdminBook, OfferItem, OfferStatus, Paginated, UserSummary } from '../../core/models';
 import { OfertasService } from '../../core/ofertas.service';
 import { PerfilService } from '../../core/perfil.service';
@@ -72,6 +73,7 @@ export class OfertasComponent implements OnInit {
 
   protected readonly nombresEstado = ETIQUETA_ESTADO;
   protected readonly iconosEstado = ICONO_ESTADO;
+  protected readonly motivos = MOTIVO_NO_DISPONIBLE;
   protected readonly filasFalsas = [1, 2, 3];
   protected readonly vistas: { id: Vista; nombre: string }[] = [
     { id: 'recibidas', nombre: 'Recibidas' },

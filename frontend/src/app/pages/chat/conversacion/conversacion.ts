@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { Subscription, forkJoin, interval } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { ChatService } from '../../../core/chat.service';
@@ -20,11 +21,13 @@ const POLLING_MS = 10_000;
 export class Conversacion {
   readonly offerId = input.required<number>();
 
-  readonly verSolicitud = output<number>();
   readonly leida = output<number>();
+  /** La solicitud ha cambiado de estado (aceptada, entregada…). */
+  readonly cambiada = output<void>();
 
   private readonly chat = inject(ChatService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly caja = viewChild(CajaMensaje);
 
   protected readonly solicitud = signal<Offer | null>(null);
@@ -68,7 +71,7 @@ export class Conversacion {
       suscripciones.add(
         this.chat.listen(id).subscribe({
           next: (mensaje) => {
-            this.anadir([mensaje]);
+            this.recibir(id, [mensaje]);
             if (mensaje.sender?.id !== this.miId()) {
               this.marcarLeida(id);
             }
@@ -127,6 +130,19 @@ export class Conversacion {
     this.refrescar(actualizada.id);
   }
 
+  /** Abre la solicitud en la página de ofertas, en la pestaña donde está. */
+  protected abrirSolicitud(s: Offer): void {
+    if (!['pending', 'counteroffer', 'accepted'].includes(s.status)) {
+      this.router.navigate(['/perfil/ofertas'], { queryParams: { tab: 'historial' } });
+      return;
+    }
+
+    const soySolicitante = s.requester.id === this.miId();
+    const miLibro = soySolicitante ? s.offered_book : s.requested_book;
+    const tab = soySolicitante ? 'enviadas' : 'recibidas';
+    this.router.navigate(['/perfil/ofertas'], { queryParams: { book_id: miLibro?.id, tab } });
+  }
+
   private reiniciar(): void {
     this.solicitud.set(null);
     this.mensajes.set([]);
@@ -138,10 +154,23 @@ export class Conversacion {
   private refrescar(id: number): void {
     this.chat.messages(id).subscribe((pagina) => {
       const antes = this.mensajes().length;
-      this.anadir(pagina.data);
+      this.recibir(id, pagina.data);
       if (this.mensajes().length > antes) {
         this.marcarLeida(id);
       }
+    });
+  }
+
+  /** Añade los mensajes nuevos; si alguno es un cambio de estado, vuelve a pedir la solicitud. */
+  private recibir(id: number, nuevos: Message[]): void {
+    const conocidos = new Set(this.mensajes().map((m) => m.id));
+    const cambio = nuevos.some((m) => m.type !== 'text' && !conocidos.has(m.id));
+    this.anadir(nuevos);
+    if (!cambio) return;
+
+    this.cambiada.emit();
+    this.chat.offer(id).subscribe((solicitud) => {
+      if (this.offerId() === id) this.solicitud.set(solicitud);
     });
   }
 

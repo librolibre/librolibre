@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth.service';
 import { CatalogService } from '../../core/catalog.service';
 import { largeCover, originalCover } from '../../core/cover';
 import { BookDetail } from '../../core/models';
+import { MOTIVO_NO_DISPONIBLE } from '../../core/motivo-libro';
 
 import { ModalDenuncia } from '../../components/modal-denuncia/modal-denuncia';
 import { AvisoService } from '../../core/aviso.service';
@@ -59,6 +60,8 @@ export class LibroDetalleComponent implements OnInit {
   protected readonly enviandoOferta = signal(false);
 
   protected readonly ofertaActivaId = signal<number | null>(null);
+  protected readonly ofertaAceptada = signal(false);
+  protected readonly motivos = MOTIVO_NO_DISPONIBLE;
   protected readonly ofertaActiva = computed(() => this.ofertaActivaId() !== null);
   protected readonly denunciando = signal(false);
 
@@ -120,7 +123,7 @@ export class LibroDetalleComponent implements OnInit {
       case 'locked':
         return null;
       case 'reserved':
-        return 'Reservado';
+        return 'Reservado en otro intercambio';
       case 'delivered':
         return 'Ya entregado';
       default:
@@ -190,6 +193,7 @@ export class LibroDetalleComponent implements OnInit {
       this.proporcion.set(2 / 3);
       this.avatarRoto.set(false);
       this.ofertaActivaId.set(null);
+      this.ofertaAceptada.set(false);
 
       this.catalogService.getBook(id).subscribe({
         next: (data) => {
@@ -332,6 +336,7 @@ export class LibroDetalleComponent implements OnInit {
       next: (res) => {
         const activa = res.data.find((o) => o.requested_book?.id === libroId);
         this.ofertaActivaId.set(activa?.id ?? null);
+        this.ofertaAceptada.set(activa?.status === 'accepted');
       },
     });
   }

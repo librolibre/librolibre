@@ -6,7 +6,7 @@
   <section class="principal">
     @if (offerId(); as id) {
       <a routerLink="/mensajes" class="volver"><span aria-hidden="true">←</span> Todos los mensajes</a>
-      <app-conversacion class="conversacion" [offerId]="id" (leida)="lista.marcarLeida($event)" />
+      <app-conversacion class="conversacion" [offerId]="id" (leida)="lista.marcarLeida($event)" (cambiada)="lista.cargar()" />
     } @else {
       <p class="vacio">Elige una conversación de la lista.</p>
     }

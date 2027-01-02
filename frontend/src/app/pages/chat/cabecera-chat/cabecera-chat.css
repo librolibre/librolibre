@@ -125,7 +125,11 @@
 
 .estado-pending,
 .estado-counteroffer { color: #e0a06f; }
-.estado-accepted { color: #8fc283; }
+.estado-accepted {
+  border-color: #8fc283;
+  background: #8fc283;
+  color: #1d2b1a;
+}
 .estado-completed { color: #8fb4e3; }
 .estado-rejected,
 .estado-cancelled { color: #b5b5b5; }

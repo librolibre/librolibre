@@ -65,7 +65,7 @@ export class ListaConversaciones {
     return mensaje.sent_by_me && mensaje.type === 'text' ? `Tú: ${texto}` : texto;
   }
 
-  private cargar(): void {
+  cargar(): void {
     forkJoin({
       activas: this.chat.conversaciones('chats'),
       cerradas: this.chat.conversaciones('history'),
