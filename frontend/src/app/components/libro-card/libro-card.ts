@@ -1,4 +1,4 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Libro } from '../../interfaces/libro';
 
@@ -11,4 +11,9 @@ import { Libro } from '../../interfaces/libro';
 export class LibroCard {
   libro = input.required<Libro>();
   protected readonly portadaRota = signal(false);
+  protected readonly distancia = computed(() => {
+    const km = this.libro().distanciaKm;
+    if (km == null) return '';
+    return km < 1 ? 'a menos de 1 km' : `a ${km.toFixed(1).replace('.', ',')} km`;
+  });
 }
