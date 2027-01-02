@@ -85,7 +85,11 @@
               }
             </ul>
 
-            @if (!b.is_mine) {
+            @if (b.is_mine) {
+              <span class="badge-propio">Es tu libro</span>
+            } @else if (noDisponible(); as motivo) {
+              <span class="badge-propio">{{ motivo }}</span>
+            } @else {
               <button
                 type="button"
                 class="btn-ofertar"
@@ -100,8 +104,6 @@
                   {{ b.is_donation ? 'Solicitar donación' : 'Ofertar' }}
                 }
               </button>
-            } @else {
-              <span class="badge-propio">Es tu libro</span>
             }
           </div>
 

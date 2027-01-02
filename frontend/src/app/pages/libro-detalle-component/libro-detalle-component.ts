@@ -113,6 +113,21 @@ export class LibroDetalleComponent implements OnInit {
     return libro.status !== 'available';
   }
 
+  /** Por qué no se puede pedir; null si se puede. Un libro `locked` todavía admite ofertas. */
+  protected readonly noDisponible = computed(() => {
+    switch (this.libro()?.status) {
+      case 'available':
+      case 'locked':
+        return null;
+      case 'reserved':
+        return 'Reservado';
+      case 'delivered':
+        return 'Ya entregado';
+      default:
+        return 'No disponible';
+    }
+  });
+
   protected readonly etiquetas = computed(() => {
     const b = this.libro();
     if (!b) return [];
