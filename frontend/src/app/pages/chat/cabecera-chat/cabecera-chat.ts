@@ -17,6 +17,7 @@ export class CabeceraChat {
   readonly verSolicitud = output<void>();
   readonly denunciar = output<void>();
   readonly actualizada = output<Offer>();
+  readonly valorar = output<void>();
 
   protected readonly nombresEstado = NOMBRES_ESTADO_SOLICITUD;
 

@@ -16,7 +16,7 @@
 }
 
 @if (fase() === 'valorar') {
-  <button type="button" class="boton destacado" (click)="valorar()">
+  <button type="button" class="boton destacado" (click)="valorar.emit()">
     <span aria-hidden="true">★</span> Valorar a {{ otro().username }}
   </button>
 }

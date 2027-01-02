@@ -51,7 +51,12 @@
 
   <div class="acciones">
     <span class="estado" [class]="'estado estado-' + s.status">{{ nombresEstado[s.status] }}</span>
-    <app-boton-fase [solicitud]="s" [miId]="miId()" (actualizada)="actualizada.emit($event)" />
+    <app-boton-fase
+      [solicitud]="s"
+      [miId]="miId()"
+      (actualizada)="actualizada.emit($event)"
+      (valorar)="valorar.emit()"
+    />
     <app-selector-fondo />
     <button type="button" class="boton" (click)="verSolicitud.emit()">Ver solicitud</button>
     <button type="button" class="boton" (click)="denunciar.emit()">Denunciar</button>

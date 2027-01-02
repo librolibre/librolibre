@@ -9,12 +9,13 @@ import { CabeceraChat } from '../cabecera-chat/cabecera-chat';
 import { CajaMensaje } from '../caja-mensaje/caja-mensaje';
 import { HiloMensajes } from '../hilo-mensajes/hilo-mensajes';
 import { ModalDenuncia } from '../../../components/modal-denuncia/modal-denuncia';
+import { ModalValoracion } from '../../../components/modal-valoracion/modal-valoracion';
 
 const POLLING_MS = 10_000;
 
 @Component({
   selector: 'app-conversacion',
-  imports: [CabeceraChat, HiloMensajes, CajaMensaje, ModalDenuncia],
+  imports: [CabeceraChat, HiloMensajes, CajaMensaje, ModalDenuncia, ModalValoracion],
   templateUrl: './conversacion.html',
   styleUrl: './conversacion.css',
 })
@@ -41,6 +42,7 @@ export class Conversacion {
 
   protected readonly miId = computed(() => this.auth.user()?.id ?? null);
   protected readonly denunciando = signal(false);
+  protected readonly valorando = signal(false);
   protected readonly otraPersona = computed(() => {
     const s = this.solicitud();
     if (!s) {
@@ -127,7 +129,13 @@ export class Conversacion {
 
   protected alActualizarSolicitud(actualizada: Offer): void {
     this.solicitud.set(actualizada);
+    this.valorando.set(actualizada.status === 'completed' && !!actualizada.can_rate);
     this.refrescar(actualizada.id);
+  }
+
+  protected alValorar(id: number): void {
+    this.valorando.set(false);
+    this.refrescar(id);
   }
 
   /** Abre la solicitud en la página de ofertas, en la pestaña donde está. */
@@ -145,6 +153,7 @@ export class Conversacion {
 
   private reiniciar(): void {
     this.solicitud.set(null);
+    this.valorando.set(false);
     this.mensajes.set([]);
     this.cursorAnteriores.set(null);
     this.noLeidosAlAbrir.set(0);

@@ -1,0 +1,74 @@
+<div class="fondo" (click)="salir()">
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-valoracion"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="cabecera">
+      <h2 id="titulo-valoracion">Valorar a {{ nombre() }}</h2>
+      <button type="button" class="cerrar" aria-label="Cerrar" (click)="salir()">✕</button>
+    </div>
+
+    @if (ofertas().length === 1) {
+      <p class="texto">
+        ¿Qué tal ha ido el intercambio de <strong>«{{ ofertas()[0].requested_book.title }}»</strong>?
+        Tu valoración se publicará cuando la otra persona también te valore.
+      </p>
+    } @else {
+      <p class="texto">
+        Elige el intercambio. Tu valoración se publicará cuando la otra persona también te valore.
+      </p>
+      <label class="etiqueta" for="valoracion-intercambio">Intercambio</label>
+      <select id="valoracion-intercambio" (change)="elegir($event)">
+        <option value="" disabled selected>Elige un intercambio</option>
+        @for (oferta of ofertas(); track oferta.id) {
+          <option [value]="oferta.id">
+            «{{ oferta.requested_book.title }}»{{
+              oferta.offered_book ? ' ⇄ «' + oferta.offered_book.title + '»' : ''
+            }}
+          </option>
+        }
+      </select>
+    }
+
+    <div class="estrellas" role="group" aria-label="Puntuación">
+      @for (n of estrellas; track n) {
+        <button
+          type="button"
+          class="estrella"
+          [class.llena]="n <= puntuacion()"
+          [attr.aria-label]="n === 1 ? '1 estrella' : n + ' estrellas'"
+          [attr.aria-pressed]="n === puntuacion()"
+          (click)="puntuacion.set(n)"
+        >
+          ★
+        </button>
+      }
+      @if (!puntuacion()) {
+        <span class="ayuda">Elige una puntuación</span>
+      }
+    </div>
+
+    <div class="fila">
+      <label class="etiqueta" for="valoracion-comentario">Comentario (opcional)</label>
+      <span class="contador">{{ comentario().length }} / {{ maximo }}</span>
+    </div>
+    <textarea
+      id="valoracion-comentario"
+      rows="3"
+      [attr.maxlength]="maximo"
+      placeholder="¿Cómo ha sido el intercambio?"
+      [value]="comentario()"
+      (input)="alEscribir($event)"
+    ></textarea>
+
+    <div class="botones">
+      <button type="button" class="secundario" (click)="salir()">Ahora no</button>
+      <button type="button" class="principal" [disabled]="!valida() || enviando()" (click)="enviar()">
+        {{ enviando() ? 'Enviando…' : 'Enviar valoración' }}
+      </button>
+    </div>
+  </div>
+</div>

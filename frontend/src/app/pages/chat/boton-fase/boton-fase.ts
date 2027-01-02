@@ -1,6 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { Observable, switchMap } from 'rxjs';
 import { AvisoService } from '../../../core/aviso.service';
 import { ChatService } from '../../../core/chat.service';
@@ -20,11 +19,11 @@ export class BotonFase {
   readonly miId = input<number | null>(null);
 
   readonly actualizada = output<Offer>();
+  readonly valorar = output<void>();
 
   private readonly chat = inject(ChatService);
   private readonly ofertas = inject(OfertasService);
   private readonly avisos = inject(AvisoService);
-  private readonly router = inject(Router);
 
   protected readonly preguntando = signal(false);
   protected readonly enviando = signal(false);
@@ -72,12 +71,6 @@ export class BotonFase {
         this.enviando.set(false);
         this.avisos.error(err.error?.message ?? 'No se ha podido completar la acción.');
       },
-    });
-  }
-
-  protected valorar(): void {
-    this.router.navigate(['/usuarios', this.otro().id, 'valoraciones'], {
-      queryParams: { valorar: this.solicitud().id },
     });
   }
 
